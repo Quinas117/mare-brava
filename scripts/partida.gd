@@ -1,0 +1,421 @@
+class_name Partida
+extends RefCounted
+## Regras da partida. Não sabe nada de ecrã, por isso também corre nos testes.
+
+const L := 32.0
+const A := 14.0
+const MARGEM_E := 15.0
+const MARGEM_D := 17.0
+const PASSO := 1.0 / 30.0
+const DURACAO := 180.0
+const EXTRA := 90.0  # minuto e meio final, com energia a dobrar
+const MAX_ENERGIA := 10.0
+const MARE_BAIXA := 20.0
+const MARE_ALTA := 25.0
+const PASSAGENS := [
+	{"y": 2.5, "meia": 1.0, "mare": false},
+	{"y": 11.5, "meia": 1.0, "mare": false},
+	{"y": 7.0, "meia": 1.1, "mare": true},
+]
+
+var t := 0.0
+var tropas: Array[Tropa] = []
+var tiros: Array[Dictionary] = []
+var carris: Array[Dictionary] = []  # elétricos em andamento
+var eventos: Array[Dictionary] = []
+var energia := [5.0, 5.0]
+var ganho := [1.0, 1.0]
+var mao := [[], []]
+var fila := [[], []]
+var acabou := false
+var vencedor := -1  # -1 = empate
+var prolongamento := false
+var motivo := ""  # como acabou: "castelo", "torres" ou "vida"
+var castelo_acordado := [false, false]
+var rng := RandomNumberGenerator.new()
+var _id := 0
+
+func _init(semente: int, baralhos: Array, ganhos := [1.0, 1.0]) -> void:
+	rng.seed = semente
+	ganho = ganhos
+	for lado in 2:
+		var b: Array = baralhos[lado].duplicate()
+		for i in range(b.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var x = b[i]
+			b[i] = b[j]
+			b[j] = x
+		var n := mini(4, b.size() - 1)  # fica sempre pelo menos uma carta "a seguir"
+		mao[lado] = b.slice(0, n)
+		fila[lado] = b.slice(n)
+		_torre("guarita", lado, Vector2(6, 2.5))
+		_torre("guarita", lado, Vector2(6, 11.5))
+		_torre("castelo", lado, Vector2(2.5, 7))
+
+static func espelho(lado: int, p: Vector2) -> Vector2:
+	return Vector2(L - p.x, p.y) if lado == 1 else p
+
+func _nova(tipo: String, d: Dictionary, lado: int, p: Vector2) -> Tropa:
+	var u := Tropa.new()
+	_id += 1
+	u.id = _id
+	u.tipo = tipo
+	u.d = d
+	u.lado = lado
+	u.pos = p
+	u.antes = p
+	u.vida = d.vida
+	u.virada = -1.0 if lado == 1 else 1.0
+	tropas.append(u)
+	return u
+
+func _torre(tipo: String, lado: int, p: Vector2) -> void:
+	var u := _nova(tipo, Cartas.TORRES[tipo], lado, espelho(lado, p))
+	u.torre = true
+	u.edificio = true
+
+func _evento(tipo: String, p := Vector2.ZERO, mais := {}) -> void:
+	var e := {"tipo": tipo, "pos": p}
+	e.merge(mais)
+	eventos.append(e)
+
+## Estado da maré: baixa, segundos até mudar e nível da água (0 a 1).
+func mare() -> Dictionary:
+	var p := fmod(t + MARE_ALTA - 12.0, MARE_ALTA + MARE_BAIXA)
+	var baixa := p >= MARE_ALTA
+	var falta := (MARE_ALTA + MARE_BAIXA - p) if baixa else (MARE_ALTA - p)
+	var k := minf(1.0, (p - MARE_ALTA if baixa else p) / 2.0)
+	return {"baixa": baixa, "falta": falta, "nivel": 1.0 - k if baixa else k}
+
+func tempo_restante() -> float:
+	return maxf(0.0, (DURACAO + EXTRA if prolongamento else DURACAO) - t)
+
+func energia_dupla() -> bool:
+	return prolongamento
+
+func torres(lado: int) -> Array[Tropa]:
+	return tropas.filter(func(u): return u.torre and u.lado == lado)
+
+func pontos(lado: int) -> int:
+	return 3 - torres(1 - lado).size()
+
+func limite(lado: int, y: float) -> float:
+	for u in tropas:
+		if u.tipo == "guarita" and u.lado != lado and (u.pos.y < A / 2) == (y < A / 2):
+			return MARGEM_E - 0.3
+	return 22.0  # terreno ganho ao derrubar a guarita desse lado
+
+func pode_por(lado: int, p: Vector2, carta := "caretos") -> bool:
+	if p.y < 0.3 or p.y > A - 0.3 or p.x < 0.3 or p.x > L - 0.3:
+		return false
+	var d: Dictionary = Cartas.CARTAS[carta]
+	var tipo: String = d.get("tipo", "tropa")
+	if tipo == "cura" or tipo == "linha":
+		return true
+	var x := espelho(lado, p).x
+	if x > limite(lado, p.y) or (x > MARGEM_E - 0.3 and x < MARGEM_D + 0.3):
+		return false
+	var folga: float = d.raio if tipo == "edificio" else 0.1
+	for u in tropas:
+		if u.edificio and u.pos.distance_to(p) < u.d.raio + folga:
+			return false
+	return true
+
+func jogar(lado: int, casa: int, p: Vector2) -> bool:
+	if acabou or casa < 0 or casa >= mao[lado].size():
+		return false
+	var carta: String = mao[lado][casa]
+	var d: Dictionary = Cartas.CARTAS[carta]
+	if energia[lado] < d.custo or not pode_por(lado, p, carta):
+		return false
+	energia[lado] -= d.custo
+	fila[lado].append(carta)
+	mao[lado][casa] = fila[lado].pop_front()
+	match d.get("tipo", "tropa"):
+		"cura":
+			for u in tropas:
+				if u.lado == lado and not u.edificio and u.pos.distance_to(p) < d.raio + u.d.raio:
+					u.vida = minf(u.d.vida, u.vida + d.cura)
+			_evento("cura", p, {"raio": d.raio})
+			return true
+		"linha":
+			carris.append({"pos": p, "antes": p, "lado": lado, "rumo": -1.0 if lado == 1 else 1.0, "falta": d.comprimento, "d": d, "feitos": {}})
+			_evento("eletrico", p, {"lado": lado})
+			return true
+		"edificio":
+			var u := _nova(carta, d, lado, p)
+			u.edificio = true
+			u.chegada = 1.0
+		_:
+			for i in d.quantos:
+				var desvio := Vector2.ZERO
+				if d.quantos > 1:
+					desvio = Vector2.from_angle(TAU * i / d.quantos) * (0.3 + d.quantos * 0.09)
+				var q := p + desvio
+				q.y = clampf(q.y, 0.3, A - 0.3)
+				_nova(carta, d, lado, q).chegada = 1.0
+	_evento("entrada", p, {"lado": lado})
+	return true
+
+func passo() -> void:
+	if acabou:
+		return
+	var antes_baixa: bool = mare().baixa
+	t += PASSO
+	if mare().baixa != antes_baixa:
+		_evento("mare", Vector2.ZERO, {"baixa": not antes_baixa})
+	for lado in 2:
+		energia[lado] = minf(MAX_ENERGIA, energia[lado] + PASSO / 2.6 * ganho[lado] * (2.0 if energia_dupla() else 1.0))
+	for u in tropas:
+		u.antes = u.pos
+	for u in tropas:
+		_agir(u)
+	_afastar()
+	_mover_tiros()
+	_mover_carris()
+	for u in tropas:
+		if u.vida <= 0 and u.d.has("renasce") and not u.renasceu:
+			u.renasceu = true
+			u.a_renascer = true
+			u.vida = u.d.vida * u.d.renasce
+			u.chegada = 1.2
+			_evento("renascer", u.pos, {"lado": u.lado})
+		elif u.vida <= 0:
+			_evento("torre" if u.torre else "queda", u.pos, {"lado": u.lado, "quem": u.tipo})
+			if u.tipo == "guarita" and not castelo_acordado[u.lado]:
+				castelo_acordado[u.lado] = true
+				_evento("acordar", espelho(u.lado, Vector2(2.5, 7)), {"lado": u.lado})
+	tropas = tropas.filter(func(u): return u.vida > 0)
+	_arbitrar()
+
+func _agir(u: Tropa) -> void:
+	u.anda = false
+	u.golpe = maxf(0, u.golpe - PASSO)
+	u.dor = maxf(0, u.dor - PASSO)
+	if u.vida <= 0:
+		return
+	if u.tipo == "castelo" and not castelo_acordado[u.lado]:
+		return  # só defende depois de cair uma das guaritas
+	if u.chegada > 0:
+		u.chegada -= PASSO
+		return
+	u.a_renascer = false
+	if u.d.has("dura"):
+		u.vida -= u.d.vida / u.d.dura * PASSO
+	if u.d.has("incentivo"):
+		for a in tropas:
+			if a.lado == u.lado and a != u and not a.edificio and a.pos.distance_to(u.pos) < u.d.incentivo:
+				a.pressa = 0.2
+	u.lento = maxf(0, u.lento - PASSO)
+	u.pressa = maxf(0, u.pressa - PASSO)
+	var ritmo := (0.6 if u.lento > 0 else 1.0) * (1.35 if u.pressa > 0 else 1.0)
+	u.espera -= PASSO * ritmo
+	u.procura -= PASSO
+	if u.procura <= 0 or u.alvo == null or u.alvo.vida <= 0:
+		u.alvo = _procurar(u)
+		u.procura = 0.25
+	var g := u.alvo
+	if g == null:
+		return
+	if u.pos.distance_to(g.pos) - u.d.raio - g.d.raio <= u.d.alcance:
+		if absf(g.pos.x - u.pos.x) > 0.1:
+			u.virada = signf(g.pos.x - u.pos.x)
+		if u.espera <= 0:
+			u.espera = u.d.ritmo
+			u.golpe = 0.3
+			_bater(u, g)
+		return
+	if u.d.vel <= 0:
+		return
+	var destino := _caminho(u, g)
+	if u.d.get("balanco", false):
+		u.balanco = minf(1.0, u.balanco + PASSO * 0.4)
+	if absf(destino.x - u.pos.x) > 0.05:
+		u.virada = signf(destino.x - u.pos.x)
+	u.pos = u.pos.move_toward(destino, u.d.vel * ritmo * (1.0 + u.balanco * 1.1) * PASSO)
+	u.anda = true
+
+func _procurar(u: Tropa) -> Tropa:
+	var fixa: bool = u.d.vel <= 0
+	var visao: float = u.d.alcance + u.d.raio if fixa else 5.5
+	if u.alvo != null and u.alvo.vida > 0 and u.pos.distance_to(u.alvo.pos) - u.d.raio - u.alvo.d.raio <= u.d.alcance:
+		return u.alvo
+	var perto: Tropa = null
+	var dp := INF
+	var longe: Tropa = null
+	var dl := INF
+	for e in tropas:
+		if e.lado == u.lado or e.vida <= 0 or not _alcanca(u.d, e):
+			continue
+		var dist: float = u.pos.distance_to(e.pos) - e.d.raio
+		if dist < visao and dist < dp:
+			dp = dist
+			perto = e
+		if e.torre and dist < dl:
+			dl = dist
+			longe = e
+	if perto != null or fixa:
+		return perto
+	return longe
+
+static func _alcanca(d: Dictionary, e: Tropa) -> bool:
+	return e.edificio if d.alvo == "torres" else (not e.voa() or d.get("ar", false))
+
+static func _margem(x: float) -> int:
+	return -1 if x <= MARGEM_E else (1 if x >= MARGEM_D else 0)
+
+## O rio só se passa pelas pontes ou, na maré baixa, pelo banco de areia.
+func _caminho(u: Tropa, g: Tropa) -> Vector2:
+	if u.voa():
+		return g.pos
+	var a := _margem(u.pos.x)
+	var b := _margem(g.pos.x)
+	if a != 0 and a == b:
+		return g.pos
+	if a == 0:
+		if b == 0 and absf(g.pos.y - u.pos.y) < 2:
+			return g.pos
+		var para := b if b != 0 else (-1 if u.lado == 1 else 1)
+		return Vector2(MARGEM_E - 0.2 if para < 0 else MARGEM_D + 0.2, u.pos.y)
+	var ca := MARGEM_E if a < 0 else MARGEM_D
+	var la := MARGEM_D if a < 0 else MARGEM_E
+	var melhor: Dictionary = PASSAGENS[0]
+	var md := INF
+	var baixa: bool = mare().baixa
+	for c in PASSAGENS:
+		if c.mare and not baixa:
+			continue
+		var dist: float = u.pos.distance_to(Vector2(ca, c.y)) + g.pos.distance_to(Vector2(la, c.y))
+		if dist < md:
+			md = dist
+			melhor = c
+	if absf(u.pos.y - melhor.y) < melhor.meia * 0.75 and absf(u.pos.x - ca) < 0.6:
+		return Vector2(la - a * 0.3, u.pos.y)
+	return Vector2(ca + a * 0.15, melhor.y + clampf(u.pos.y - melhor.y, -melhor.meia * 0.6, melhor.meia * 0.6))
+
+func _bater(u: Tropa, g: Tropa) -> void:
+	var dano: float = u.d.dano * (2.0 if u.balanco > 0.9 else 1.0)
+	u.balanco = 0
+	_evento("golpe", u.pos, {"quem": u.tipo, "forte": dano > 100})
+	if u.d.get("tiro", false):
+		tiros.append({"inicio": u.pos, "pos": u.pos, "antes": u.pos, "alvo": g, "dano": dano, "lado": u.lado, "de": u.tipo, "d": u.d, "forte": dano > 100, "fim": false})
+	elif u.d.has("area"):
+		_rebentar(u.lado, u.pos, u.d, dano)
+		_evento("varrer", u.pos, {"raio": u.d.area})
+	else:
+		g.magoar(dano)
+		_evento("toque", (u.pos + g.pos) / 2, {"forte": dano > 100})
+
+func _rebentar(lado: int, p: Vector2, d: Dictionary, dano: float) -> void:
+	for e in tropas:
+		if e.lado != lado and e.vida > 0 and _alcanca(d, e) and e.pos.distance_to(p) < d.area + e.d.raio:
+			e.magoar(dano)
+			if d.has("lento"):
+				e.lento = d.lento
+
+func _mover_carris() -> void:
+	for c in carris:
+		c.antes = c.pos
+		var v: float = 7.0 * PASSO
+		c.pos.x += c.rumo * v
+		c.falta -= v
+		for u in tropas:
+			if u.lado == c.lado or u.voa() or u.vida <= 0 or absf(u.pos.y - c.pos.y) > c.d.raio + u.d.raio * 0.5 or absf(u.pos.x - c.pos.x) > 1.1 + u.d.raio:
+				continue
+			if not c.feitos.has(u.id):
+				c.feitos[u.id] = true
+				u.magoar(c.d.dano * (0.4 if u.edificio else 1.0))
+				u.balanco = 0
+				_evento("toque", u.pos, {"forte": true})
+			if not u.edificio:
+				u.pos.x += c.rumo * v * (0.15 if u.d.raio > 0.6 else 0.45)
+	carris = carris.filter(func(c): return c.falta > 0 and c.pos.x > 0 and c.pos.x < L)
+
+func _mover_tiros() -> void:
+	for s in tiros:
+		s.antes = s.pos
+		s.pos = s.pos.move_toward(s.alvo.pos, 11.0 * PASSO)
+		if s.pos.distance_to(s.alvo.pos) < 0.05:
+			s.fim = true
+			if s.d.has("area"):
+				_rebentar(s.lado, s.pos, s.d, s.dano)
+				_evento("varrer", s.pos, {"raio": s.d.area})
+			elif s.alvo.vida > 0:
+				s.alvo.magoar(s.dano)
+			_evento("toque", s.pos, {"forte": s.forte})
+	tiros = tiros.filter(func(s): return not s.fim)
+
+func _afastar() -> void:
+	for i in tropas.size():
+		var a := tropas[i]
+		for j in range(i + 1, tropas.size()):
+			var b := tropas[j]
+			if (a.edificio and b.edificio) or a.voa() != b.voa():
+				continue
+			var v := b.pos - a.pos
+			var minimo: float = (a.d.raio + b.d.raio) * (1.0 if a.edificio or b.edificio else 0.85)
+			if v.length_squared() >= minimo * minimo:
+				continue
+			if v.length() < 0.01:
+				v = Vector2(0.01, 0.01 if a.id % 2 else -0.01)
+			var n := v.normalized()
+			var falta := minimo - v.length()
+			if a.edificio or b.edificio:  # contorna a torre em vez de ficar presa
+				var u := b if a.edificio else a
+				var fora := n if a.edificio else -n
+				var volta := signf(fora.y) if absf(fora.y) > 0.01 else (1.0 if u.id % 2 else -1.0)
+				u.pos += fora * falta
+				if u.anda:
+					u.pos.y += volta * 0.03
+			else:
+				var ma: float = a.d.raio * a.d.raio
+				var mb: float = b.d.raio * b.d.raio
+				var k := minf(falta, 0.12) / (ma + mb)
+				a.pos -= n * k * mb
+				b.pos += n * k * ma
+	for u in tropas:
+		if u.edificio:
+			continue
+		u.pos = u.pos.clamp(Vector2(0.3, 0.3), Vector2(L - 0.3, A - 0.3))
+		if not u.voa() and _margem(u.pos.x) == 0:
+			_segurar_na_passagem(u)
+
+func _segurar_na_passagem(u: Tropa) -> void:
+	for c in PASSAGENS:
+		var fora: float = absf(u.pos.y - c.y)
+		if fora <= c.meia:
+			return
+		if fora <= c.meia + 0.4:
+			u.pos.y = c.y + signf(u.pos.y - c.y) * c.meia
+			return
+	u.pos.x = MARGEM_E if u.pos.x < L / 2 else MARGEM_D
+
+func _arbitrar() -> void:
+	var c0 := tropas.any(func(u): return u.tipo == "castelo" and u.lado == 0)
+	var c1 := tropas.any(func(u): return u.tipo == "castelo" and u.lado == 1)
+	if not c0 or not c1:
+		motivo = "castelo"
+		_fim(0 if c0 else (1 if c1 else -1))
+	elif t >= DURACAO + EXTRA:
+		if pontos(0) != pontos(1):
+			motivo = "torres"
+			_fim(0 if pontos(0) > pontos(1) else 1)
+		else:  # perde quem tiver a torre com menos vida
+			motivo = "vida"
+			var dif := mais_fraca(0) - mais_fraca(1)
+			_fim(-1 if absf(dif) < 0.5 else (0 if dif > 0 else 1))
+	elif t >= DURACAO and not prolongamento:
+		prolongamento = true
+		_evento("prolongamento")
+
+## Vida da torre mais estragada.
+func mais_fraca(lado: int) -> float:
+	var m := INF
+	for u in torres(lado):
+		m = minf(m, u.vida)
+	return m
+
+func _fim(quem: int) -> void:
+	acabou = true
+	vencedor = quem
+	_evento("fim")

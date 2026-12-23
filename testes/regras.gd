@@ -1,0 +1,144 @@
+extends SceneTree
+## Verifica as regras principais. Sai com código 1 se alguma falhar.
+var falhas := 0
+
+func _ver(ok: bool, nome: String) -> void:
+	print(("ok      " if ok else "FALHOU  ") + nome)
+	if not ok:
+		falhas += 1
+
+func _nova() -> Partida:
+	var chao := ["craque", "padeira", "caretos", "adamastor", "viriato"]  # só tropas de chão
+	return Partida.new(3, [chao, chao])
+
+func _init() -> void:
+	var p := _nova()
+	p.energia[0] = 10.0
+	var carta: String = p.mao[0][0]
+	_ver(p.jogar(0, 0, Vector2(12, 3)), "jogar no meu lado")
+	_ver(is_equal_approx(p.energia[0], 10.0 - Cartas.CARTAS[carta].custo), "a carta gasta energia")
+	_ver(p.mao[0][0] != carta, "a carta jogada sai da mão")
+	p.energia[0] = 10.0
+	_ver(not p.jogar(0, 0, Vector2(20, 3)), "recusa o lado inimigo")
+	_ver(not p.jogar(0, 0, Vector2(6, 2.5)), "recusa em cima de uma torre")
+	p.energia[0] = 0.0
+	_ver(not p.jogar(0, 0, Vector2(12, 3)), "recusa sem energia")
+	for u in p.torres(1):
+		if u.tipo == "guarita" and u.pos.y < 7:
+			u.vida = 0
+	p.passo()
+	_ver(p.pontos(0) == 1 and p.pode_por(0, Vector2(20, 3)) and not p.pode_por(0, Vector2(20, 11)), "derrubar uma guarita abre terreno só desse lado")
+
+	p = _nova()
+	var na_agua := false
+	for i in 40:
+		p.energia = [10.0, 10.0]
+		p.jogar(0, i % 3, Vector2(12, 1 + i % 12))
+		p.jogar(1, i % 3, Vector2(20, 1 + (i * 5) % 12))
+		for k in 60:
+			p.passo()
+			for u in p.tropas:
+				if u.pos.x > 15.01 and u.pos.x < 16.99 and not Partida.PASSAGENS.any(func(c): return absf(u.pos.y - c.y) <= c.meia + 0.01):
+					na_agua = true
+	_ver(not na_agua, "ninguém atravessa o rio fora das passagens")
+
+	p = _nova()
+	while not p.acabou:
+		p.passo()
+	_ver(p.vencedor == -1 and p.t > 269 and p.motivo == "vida", "sem jogadas dá empate depois do minuto e meio final")
+	p = _nova()
+	for u in p.torres(1):
+		if u.tipo == "castelo":
+			u.vida = 0
+	p.passo()
+	_ver(p.acabou and p.vencedor == 0, "derrubar o castelo ganha a partida")
+
+	p = _nova()
+	var c := p._nova("craque", Cartas.CARTAS.craque, 0, Vector2(20, 2.5))
+	var torre: Tropa = p.torres(1).filter(func(u): return u.tipo == "guarita" and u.pos.y < 7)[0]
+	while torre.vida == torre.d.vida and p.t < 20:
+		c.vida = 480.0
+		p.passo()
+	_ver(torre.vida < torre.d.vida and c.pos.distance_to(torre.pos) > 4.5, "o Craque remata à torre de longe")
+	p = _nova()
+	c = p._nova("craque", Cartas.CARTAS.craque, 0, Vector2(12, 7))
+	var rival := p._nova("adamastor", Cartas.CARTAS.adamastor, 1, Vector2(9, 5))
+	for i in 60:
+		p.passo()
+	_ver(rival.vida < rival.d.vida and c.alvo == rival, "o Craque pára para enfrentar inimigos no caminho")
+	p = _nova()
+	var galo := p._nova("galo", Cartas.CARTAS.galo, 0, Vector2(14, 6))
+	var padeira := p._nova("padeira", Cartas.CARTAS.padeira, 1, Vector2(14.5, 6))
+	for i in 45:
+		p.passo()
+	_ver(galo.vida == galo.d.vida and padeira.alvo != galo, "quem não acerta no ar ignora o Galo")
+	galo.vida = 0
+	p.passo()
+	_ver(galo.vida == 200.0 and galo.a_renascer, "o Galo levanta-se uma vez")
+	for i in 40:
+		p.passo()
+	galo.vida = 0
+	p.passo()
+	_ver(not p.tropas.has(galo), "à segunda, o Galo cai de vez")
+	p = _nova()
+	p.mao[0][0] = "pastel"
+	p.energia[0] = 10.0
+	var ferido := p._nova("viriato", Cartas.CARTAS.viriato, 0, Vector2(10, 7))
+	ferido.vida = 100
+	_ver(p.jogar(0, 0, Vector2(10, 7)) and ferido.vida == 420.0, "o pastel de nata cura")
+	p.mao[0][0] = "eletrico"
+	p.energia[0] = 10.0
+	var sardinha := p._nova("sardinhas", Cartas.CARTAS.sardinhas, 1, Vector2(24, 7))
+	_ver(p.jogar(0, 0, Vector2(20, 7)), "o elétrico pode arrancar em qualquer lado")
+	for i in 60:
+		p.passo()
+	_ver(sardinha.vida <= 0 and p.carris.is_empty(), "o elétrico atropela e desaparece")
+	p = _nova()
+	p.mao[0][0] = "caravela"
+	p.energia[0] = 10.0
+	_ver(p.jogar(0, 0, Vector2(11, 7)) and p.pontos(1) == 0, "a caravela entra em campo")
+	for i in 31 * 30 + 5:
+		p.passo()
+	_ver(p.pontos(1) == 0 and not p.tropas.any(func(u): return u.tipo == "caravela"), "a caravela dura 30 segundos e não conta como torre")
+	p = _nova()
+	var m := p._nova("mister", Cartas.CARTAS.mister, 0, Vector2(9, 7))
+	var v := p._nova("viriato", Cartas.CARTAS.viriato, 0, Vector2(10, 7))
+	p.passo()
+	p.passo()
+	_ver(v.pressa > 0 and m.pressa == 0, "o Mister apressa as tropas à volta")
+	p = _nova()
+	var f := p._nova("fadista", Cartas.CARTAS.fadista, 0, Vector2(10, 7))
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(13, 7))
+	for i in 25:
+		p.passo()
+	_ver(v.lento > 0 and f.vida > 0, "a Fadista abranda")
+	p = _nova()
+	var alvo_fixo := p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(5.5, 7))
+	alvo_fixo.chegada = 99.0
+	for u in p.tropas:
+		if u.tipo == "guarita":
+			u.espera = 999.0
+	for i in 60:
+		p.passo()
+	_ver(alvo_fixo.vida == alvo_fixo.d.vida, "o castelo não defende com as duas guaritas de pé")
+	p.torres(0).filter(func(u): return u.tipo == "guarita")[0].vida = 0
+	for i in 60:
+		p.passo()
+	_ver(alvo_fixo.vida < alvo_fixo.d.vida, "o castelo defende depois de cair uma guarita")
+	p = _nova()
+	p.t = 179.9
+	p.torres(1).filter(func(u): return u.tipo == "guarita")[0].vida = 0
+	_ver(not p.energia_dupla(), "energia normal no tempo normal")
+	for i in 10:
+		p.passo()
+	_ver(p.energia_dupla() and not p.acabou and p.tempo_restante() > 89, "o minuto e meio final começa sempre, com energia a dobrar")
+	p.t = 269.99
+	p.passo()
+	_ver(p.vencedor == 0 and p.motivo == "torres", "no fim ganha quem derrubou mais torres")
+	p = _nova()
+	p.torres(0)[0].vida = 500
+	p.torres(1)[2].vida = 501
+	p.t = 269.99
+	p.passo()
+	_ver(p.vencedor == 1 and p.motivo == "vida", "empatados em torres, perde quem tem a torre com menos vida")
+	quit(1 if falhas else 0)

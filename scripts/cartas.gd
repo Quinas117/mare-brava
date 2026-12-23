@@ -1,0 +1,45 @@
+class_name Cartas
+## Todos os números das cartas e das torres. Para equilibrar o jogo, mexe aqui.
+## alcance, vel (velocidade) e raio são em casas; ritmo é em segundos entre golpes.
+## cerco: o computador usa a carta para abrir ataques.
+## alvo: "chao" ataca tropas e edifícios, "torres" só edifícios.
+## voa: passa por cima do rio. ar: consegue acertar em quem voa.
+## tipo: "tropa" (se faltar), "edificio", "linha" (atropela em frente) ou "cura".
+
+const CARTAS := {
+	"craque": {"nome": "O Craque", "custo": 4, "quantos": 1, "vida": 480.0, "dano": 82.0, "ritmo": 1.4, "alcance": 4.5, "vel": 1.25, "raio": 0.42, "alvo": "chao", "balanco": true, "tiro": true, "ar": true, "cerco": true,
+		"texto": "Remata de longe contra tropas e torres. Depois de ganhar balanço, o primeiro remate vale a dobrar."},
+	"padeira": {"nome": "Padeira", "custo": 4, "quantos": 1, "vida": 680.0, "dano": 78.0, "ritmo": 1.3, "alcance": 0.8, "vel": 1.1, "raio": 0.46, "alvo": "chao", "area": 1.5,
+		"texto": "A pá acerta em todos os inimigos à volta."},
+	"caretos": {"nome": "Caretos", "custo": 2, "quantos": 3, "vida": 105.0, "dano": 40.0, "ritmo": 1.0, "alcance": 0.35, "vel": 1.7, "raio": 0.32, "alvo": "chao",
+		"texto": "Três mascarados rápidos. Bons para distrair e cercar."},
+	"adamastor": {"nome": "Adamastor", "custo": 6, "quantos": 1, "vida": 2300.0, "dano": 135.0, "ritmo": 1.6, "alcance": 0.4, "vel": 0.75, "raio": 0.7, "alvo": "torres", "cerco": true,
+		"texto": "Gigante lento. Aguenta o fogo enquanto as outras tropas avançam."},
+	"mister": {"nome": "O Mister", "custo": 3, "quantos": 1, "vida": 380.0, "dano": 34.0, "ritmo": 1.3, "alcance": 3.8, "vel": 1.1, "raio": 0.4, "alvo": "chao", "tiro": true, "ar": true, "incentivo": 3.0,
+		"texto": "Dá ordens da linha: as tropas à volta andam e atacam mais depressa."},
+	"viriato": {"nome": "Viriato", "custo": 5, "quantos": 1, "vida": 1350.0, "dano": 135.0, "ritmo": 1.3, "alcance": 0.7, "vel": 1.1, "raio": 0.5, "alvo": "chao",
+		"texto": "Guerreiro resistente que vai à frente e abre caminho à espada."},
+	"galo": {"nome": "Galo", "custo": 4, "quantos": 1, "vida": 400.0, "dano": 78.0, "ritmo": 1.1, "alcance": 0.8, "vel": 1.6, "raio": 0.42, "alvo": "chao", "voa": true, "ar": true, "renasce": 0.5, "cerco": true,
+		"texto": "Voa por cima do rio. Da primeira vez que cai, levanta-se com metade da vida."},
+	"fadista": {"nome": "Fadista", "custo": 3, "quantos": 1, "vida": 340.0, "dano": 38.0, "ritmo": 1.3, "alcance": 4.0, "vel": 1.05, "raio": 0.4, "alvo": "chao", "tiro": true, "ar": true, "area": 1.3, "lento": 1.6,
+		"texto": "O canto acerta em grupo, no chão e no ar, e deixa os inimigos lentos."},
+	"sardinhas": {"nome": "Sardinhas", "custo": 3, "quantos": 6, "vida": 72.0, "dano": 36.0, "ritmo": 1.0, "alcance": 0.3, "vel": 1.9, "raio": 0.25, "alvo": "chao",
+		"texto": "Cardume de seis. Cercam um alvo sozinho, mas caem com ataques em área."},
+	"eletrico": {"nome": "Elétrico", "custo": 4, "tipo": "linha", "quantos": 1, "dano": 210.0, "raio": 1.1, "comprimento": 10.0, "alvo": "chao",
+		"texto": "Arranca do sítio que escolheres, atropela dez casas em frente e empurra quem anda no chão."},
+	"caravela": {"nome": "Caravela", "custo": 4, "tipo": "edificio", "quantos": 1, "vida": 820.0, "dano": 74.0, "ritmo": 0.9, "alcance": 5.3, "vel": 0.0, "raio": 0.75, "alvo": "chao", "tiro": true, "ar": true, "dura": 30.0,
+		"texto": "Defende o teu lado durante 30 segundos, contra terra e ar."},
+	"pastel": {"nome": "Pastel de nata", "custo": 2, "tipo": "cura", "quantos": 1, "cura": 320.0, "raio": 2.6, "alvo": "chao",
+		"texto": "Cura logo as tuas tropas dentro do círculo."},
+}
+
+const TORRES := {
+	"guarita": {"nome": "Guarita", "vida": 1200.0, "dano": 52.0, "ritmo": 0.8, "alcance": 6.3, "vel": 0.0, "raio": 0.95, "alvo": "chao", "tiro": true, "ar": true},
+	"castelo": {"nome": "Castelo", "vida": 2200.0, "dano": 56.0, "ritmo": 1.0, "alcance": 6.5, "vel": 0.0, "raio": 1.3, "alvo": "chao", "tiro": true, "ar": true},
+}
+
+const BARALHO := ["craque", "padeira", "caretos", "adamastor", "galo", "fadista", "eletrico", "caravela"]
+const TAMANHO_BARALHO := 8
+
+static func e_tropa(id: String) -> bool:
+	return CARTAS[id].get("tipo", "tropa") == "tropa"

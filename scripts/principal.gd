@@ -1,0 +1,276 @@
+extends Node
+## Liga tudo: menus, rato e teclado, e o relógio da partida.
+
+var p: Partida
+var ia: Adversario
+var nivel := "calmo"
+var a_jogar := false
+var resto := 0.0
+var premida := Vector2.ZERO
+var arrasta := false
+var painel: Control
+var baralho: Array = Baralhos.ler()
+var tema := Theme.new()
+var titulo: Font = preload("res://fontes/titulo.woff2")
+var letra: Font = preload("res://fontes/texto.woff2")
+
+@onready var sons: Sons = $Sons
+@onready var arena: Arena = $Arena
+@onready var mao := $Interface/Mao
+
+func _ready() -> void:
+	tema.default_font = letra
+	tema.default_font_size = 24
+	for estado in ["normal", "hover", "pressed", "focus"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = {"normal": Desenho.COBALTO, "hover": Desenho.EQUIPA[0], "pressed": Desenho.FUNDO, "focus": Color.TRANSPARENT}[estado]
+		s.set_content_margin_all(12)
+		if estado == "focus":
+			s.set_border_width_all(4)
+			s.border_color = Desenho.OCRE
+		tema.set_stylebox(estado, "Button", s)
+	var parado := StyleBoxFlat.new()
+	parado.bg_color = Desenho.PEDRA
+	parado.set_content_margin_all(12)
+	tema.set_stylebox("disabled", "Button", parado)
+	tema.set_color("font_disabled_color", "Button", Desenho.VIDRADO)
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		tema.set_color(c, "Button", Desenho.VIDRADO)
+	tema.set_color("font_color", "Label", Desenho.FUNDO)
+	p = Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO])
+	arena.p = p
+	$Interface/Barras.arena = arena
+	_menu_inicial()
+
+func _abrir(cabeca: String, textos: Array, botoes: Array) -> void:
+	_fechar()
+	painel = PanelContainer.new()
+	painel.theme = tema
+	var s := StyleBoxFlat.new()
+	s.bg_color = Desenho.VIDRADO
+	s.set_border_width_all(6)
+	s.border_color = Desenho.OCRE
+	s.set_content_margin_all(30)
+	painel.add_theme_stylebox_override("panel", s)
+	painel.custom_minimum_size.x = 560
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 9)
+	painel.add_child(v)
+	var h := Label.new()
+	h.text = cabeca
+	h.add_theme_font_override("font", titulo)
+	h.add_theme_font_size_override("font_size", 46)
+	h.add_theme_color_override("font_color", Desenho.COBALTO)
+	v.add_child(h)
+	for x in textos:
+		var l := Label.new()
+		l.text = x
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 20)
+		l.custom_minimum_size.x = 490
+		v.add_child(l)
+	var linha: HBoxContainer = null
+	for b in botoes:
+		var bt := Button.new()
+		bt.text = b[0]
+		bt.pressed.connect(sons.tocar.bind("clique"))
+		bt.pressed.connect(b[1])
+		if b.size() < 3:
+			v.add_child(bt)
+			continue
+		if linha == null:  # os botões secundários ficam lado a lado
+			linha = HBoxContainer.new()
+			linha.add_theme_constant_override("separation", 9)
+			v.add_child(linha)
+		bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(bt)
+	$Menus.add_child(painel)
+	painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	painel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	painel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	(v.get_child(1 + textos.size()) as Button).grab_focus()
+
+func _fechar() -> void:
+	if painel != null:
+		painel.queue_free()
+		painel = null
+
+func _menu_inicial() -> void:
+	a_jogar = false
+	mao.p = null
+	sons.musica("menu")
+	p = Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO])
+	arena.limpar()
+	arena.p = p
+	mao.queue_redraw()
+	arena.carta = ""
+	_abrir("Maré Brava", [
+		"Derruba o castelo do adversário ou acaba com mais torres derrubadas. São 3 minutos, mais minuto e meio com energia a dobrar.",
+		"Arrasta uma carta para o teu lado do campo, ou carrega nela e depois no sítio. As tropas atacam sozinhas.",
+		"O castelo só começa a defender depois de cair uma das guaritas. Na maré baixa abre-se um banco de areia a meio do rio.",
+	], [
+		["Jogar com mar calmo (fácil)", _comecar.bind("calmo")],
+		["Jogar com mar vivo (médio)", _comecar.bind("vivo")],
+		["Jogar com mar bravo (difícil)", _comecar.bind("bravo")],
+		["Baralho", _menu_baralho, true],
+		["Som", _menu_som.bind(_menu_inicial), true],
+		["Sair", get_tree().quit, true],
+	])
+
+func _menu_baralho() -> void:
+	_fechar()
+	var e := EscolhaBaralho.new()
+	e.theme = tema
+	e.montar(baralho, mao.retratos)
+	e.guardado.connect(func(novo: Array):
+		baralho = novo
+		Baralhos.guardar(novo)
+		_menu_inicial())
+	e.cancelado.connect(_menu_inicial)
+	painel = e
+	$Menus.add_child(e)
+
+func _comecar(qual: String) -> void:
+	_fechar()
+	nivel = qual
+	var sorte := RandomNumberGenerator.new()
+	sorte.randomize()
+	p = Partida.new(randi(), [baralho, Adversario.baralho(sorte)], [1.0, Adversario.NIVEIS[qual].ganho])
+	ia = Adversario.new(p, 1, qual)
+	arena.p = p
+	arena.limpar()
+	mao.p = p
+	_escolher(-1)
+	resto = 0.0
+	sons.musica("partida")
+	a_jogar = true
+
+func _pausa() -> void:
+	a_jogar = false
+	_abrir("Pausa", [], [["Continuar", _continuar], ["Recomeçar", func(): _comecar(nivel)], ["Som", _menu_som.bind(_pausa)], ["Menu inicial", _menu_inicial]])
+
+func _menu_som(voltar: Callable) -> void:
+	_abrir("Som", [], [["Voltar", func():
+		sons.guardar()
+		voltar.call()]])
+	var v: VBoxContainer = painel.get_child(0)
+	var lugar := 1
+	for x in [["Música", "Musica"], ["Efeitos", "Efeitos"]]:
+		var l := Label.new()
+		l.text = x[0]
+		var s := HSlider.new()
+		s.max_value = 1.0
+		s.step = 0.05
+		s.value = sons.volume[x[1]]
+		s.custom_minimum_size = Vector2(490, 36)
+		s.value_changed.connect(func(valor: float):
+			sons.mudar(x[1], valor)
+			if x[1] == "Efeitos":
+				sons.tocar("remate"))
+		for n in [l, s]:
+			v.add_child(n)
+			v.move_child(n, lugar)
+			lugar += 1
+	var c := CheckButton.new()
+	c.text = "Sem som (tecla M)"
+	c.button_pressed = sons.mudo
+	c.add_theme_color_override("font_color", Desenho.VIDRADO)
+	c.toggled.connect(sons.calar)
+	v.add_child(c)
+	v.move_child(c, lugar)
+
+func _continuar() -> void:
+	_fechar()
+	a_jogar = true
+
+func _final() -> void:
+	a_jogar = false
+	var cabeca: String = {0: "Ganhaste!", 1: "Perdeste", -1: "Empate"}[p.vencedor]
+	sons.tocar("vitoria" if p.vencedor == 0 else "derrota")
+	sons.musica("menu")
+	var linhas := ["Torres derrubadas: tu %d, computador %d." % [p.pontos(0), p.pontos(1)]]
+	if p.motivo == "vida":
+		linhas.append("Decidiu a torre mais fraca: a tua com %d de vida, a do computador com %d." % [ceili(p.mais_fraca(0)), ceili(p.mais_fraca(1))])
+	_abrir(cabeca, linhas,
+		[["Jogar outra vez", func(): _comecar(nivel)], ["Menu inicial", _menu_inicial]])
+
+func _process(dt: float) -> void:
+	if a_jogar:
+		resto += minf(dt, 0.1)
+		while resto >= Partida.PASSO and not p.acabou:
+			resto -= Partida.PASSO
+			ia.passo()
+			p.passo()
+			_ouvir()
+		arena.fracao = clampf(resto / Partida.PASSO, 0, 1)
+		if p.acabou:
+			_escolher(-1)
+			_final()
+	arena.rato = get_viewport().get_mouse_position()
+	if a_jogar or p.acabou or mao.p == null:
+		arena.avancar(dt)
+	mao.avancar(dt)
+
+func _ouvir() -> void:
+	for e in p.eventos:
+		arena.acontecer(e)
+		sons.acontecer(e)
+		match e.tipo:
+			"mare": mao.avisar("A maré baixou: há passagem ao meio" if e.baixa else "A maré subiu: o meio fechou")
+			"prolongamento":
+				mao.avisar("Minuto e meio final: energia a dobrar")
+				sons.musica("final")
+			"acordar": mao.avisar("O teu castelo entrou na defesa" if e.lado == 0 else "O castelo inimigo entrou na defesa")
+	p.eventos.clear()
+
+func _escolher(i: int) -> void:
+	mao.escolhida = i
+	arena.carta = p.mao[0][i] if i >= 0 else ""
+
+func _largar(q: Vector2) -> void:
+	var i: int = mao.escolhida
+	var onde := arena.casa(q)
+	if i < 0 or not Rect2(0, 0, Partida.L, Partida.A).has_point(onde):
+		return
+	if p.energia[0] < Cartas.CARTAS[p.mao[0][i]].custo:
+		sons.tocar("erro")
+		mao.avisar("Ainda não tens energia que chegue")
+	elif p.jogar(0, i, onde):
+		_escolher(-1)
+	else:
+		sons.tocar("erro")
+		mao.avisar("Aí não podes pôr essa carta")
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_F11:
+			var w := get_window()
+			w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		elif e.keycode == KEY_M:
+			sons.calar(not sons.mudo)
+			mao.avisar("Sem som" if sons.mudo else "Som ligado")
+		elif e.keycode == KEY_ESCAPE:
+			if a_jogar:
+				_pausa()
+			elif painel is EscolhaBaralho:
+				_menu_inicial()
+			elif painel != null and mao.p != null and not p.acabou:
+				_continuar()
+		elif a_jogar and e.keycode >= KEY_1 and e.keycode < KEY_1 + p.mao[0].size():
+			_escolher(e.keycode - KEY_1)
+	if not a_jogar or not (e is InputEventMouseButton):
+		return
+	if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
+		_escolher(-1)
+	elif e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			var i: int = mao.carta_em(e.position)
+			arrasta = i >= 0
+			premida = e.position
+			if i >= 0:
+				_escolher(i)
+			else:
+				_largar(e.position)
+		elif arrasta and e.position.distance_to(premida) > 12:
+			arrasta = false
+			_largar(e.position)
