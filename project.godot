@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Maré Brava"
-config/version="1.0.0"
+config/version="1.0.1"
 run/main_scene="res://cenas/principal.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icone.svg"

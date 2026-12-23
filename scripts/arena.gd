@@ -14,6 +14,9 @@ var _bolas: Array[MeshInstance3D] = []
 var _linhas: Array[MeshInstance3D] = []
 var _cacos: Array[Dictionary] = []
 var _aneis: Array[Dictionary] = []
+var _monte: Enxame  # desenha os cacos
+var _ar: Enxame     # desenha pó, fumo, espuma e rasto
+var _argola: TorusMesh
 var _nuvens: Array[Dictionary] = []
 var _estrelas: Array[Dictionary] = []
 var _ruinas: Array[MeshInstance3D] = []
@@ -30,6 +33,24 @@ var _vermelho: StandardMaterial3D
 @onready var cenario: Cenario = $"../Cenario"
 
 func _ready() -> void:
+	var barro := StandardMaterial3D.new()  # igual a Bonecos.mat, mas com a cor de cada caco
+	barro.vertex_color_use_as_albedo = true
+	barro.vertex_color_is_srgb = true
+	barro.roughness = 0.22
+	barro.metallic_specular = 0.5
+	barro.rim_enabled = true
+	barro.rim = 0.12
+	var lasca := PrismMesh.new()
+	lasca.size = Vector3(0.22, 0.26, 0.07)
+	_monte = Enxame.new(lasca, barro, 600)
+	add_child(_monte)
+	var baco := _baco(Color.WHITE)
+	baco.vertex_color_use_as_albedo = true
+	baco.vertex_color_is_srgb = true
+	_ar = Enxame.new(Bonecos.bola(1.0, 10), baco, 161)
+	_ar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ar)
+	_argola = _anel(0.86, 1.0)
 	_clarao = _luz(Color(1, 1, 1, 0.55))
 	_frio = _luz(Color(0.25, 0.45, 1, 0.24))
 	_brio = _luz(Color(1, 0.75, 0.2, 0.2))
@@ -69,6 +90,8 @@ func _anel(dentro: float, fora: float) -> TorusMesh:
 	var m := TorusMesh.new()
 	m.inner_radius = dentro
 	m.outer_radius = fora
+	m.rings = 48
+	m.ring_segments = 10
 	return m
 
 func ecra(q: Vector2, alto := 0.0) -> Vector2:
@@ -92,10 +115,14 @@ func limpar() -> void:
 	for n in _ruinas:
 		n.queue_free()
 	_ruinas.clear()
-	for lista in [_cacos, _aneis, _nuvens, _estrelas]:
+	for lista in [_aneis, _estrelas]:
 		for x in lista:
 			x.no.queue_free()
 		lista.clear()
+	_cacos.clear()
+	_nuvens.clear()
+	_monte.comecar()
+	_ar.comecar()
 
 func avancar(dt: float) -> void:
 	t += dt
@@ -144,7 +171,7 @@ func _mostrar(u: Tropa, dt: float) -> void:
 			var alto := 4.0 if p.castelo_acordado[u.lado] else 3.05
 			x.partes.bandeira.position.y = move_toward(x.partes.bandeira.position.y, alto, dt * 1.2)
 		if u.torre and u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:  # torre em apuros deita fumo
-			_nuvem(no.position + Vector3(randf_range(-.4, .4), 2.4, randf_range(-.3, .3)), _cinza, 0.36, Vector3(0.5, 1.5, 0), 1.3)
+			_nuvem(no.position + Vector3(randf_range(-.4, .4), 2.4, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
 		no.scale = Vector3.ONE * (1.0 + u.dor * 0.12) * (1.0 if u.torre else TAMANHO.caravela)
 		if u.chegada > 0:
 			no.position.y = maxf(0, u.chegada - 0.65) * 14
@@ -170,7 +197,7 @@ func _mostrar(u: Tropa, dt: float) -> void:
 		bambo = sin(x.passo) * (0.07 if x.partes.has("perna_a") else 0.15)
 		if not u.voa() and int(antes / PI) != int(x.passo / PI) and absf(q.x - 16) > 1.3:  # pó a cada passada
 			for i in 3 if u.tipo == "adamastor" else 1:
-				_nuvem(Vector3(q.x, 0.12, q.y), _po, 0.34 if u.tipo == "adamastor" else 0.16, Vector3(randf_range(-.5, .5), .5, randf_range(-.3, .3)), 0.45)
+				_nuvem(Vector3(q.x, 0.12, q.y), PO, 0.34 if u.tipo == "adamastor" else 0.16, Vector3(randf_range(-.5, .5), .5, randf_range(-.3, .3)), 0.45)
 		salto = absf(cos(x.passo)) * (0.05 if u.tipo == "adamastor" else 0.13)
 	if u.voa():
 		salto = 1.1 + sin(t * 4.0 + u.id) * 0.14
@@ -275,7 +302,7 @@ func _mostrar_tiros() -> void:
 		n.position = Vector3(q.x, lerpf(de_cima, 2.1 if s.alvo.voa() else 1.0, k) + arco, q.y)
 		n.scale = Vector3.ONE * (1.5 if bola and s.forte else 1.1)
 		if bola and _fumo <= 0:
-			_nuvem(n.position, _fogo if s.forte else _espuma, 0.2 if s.forte else 0.13, Vector3.ZERO, 0.3)
+			_nuvem(n.position, FOGO if s.forte else ESPUMA, 0.2 if s.forte else 0.13, Vector3.ZERO, 0.3)
 		n.rotation = Vector3(0, 0, sin(t * 9) * 0.4) if s.de == "fadista" else Vector3(t * 11, t * 7, 0)
 
 func _mostrar_carris() -> void:
@@ -293,8 +320,8 @@ func _mostrar_carris() -> void:
 			n.position = Vector3(q.x, 0.05 + absf(sin(t * 22)) * 0.05, q.y)
 			n.rotation = Vector3(sin(t * 18) * 0.04, 0 if c.rumo > 0 else PI, 0)
 			if _fumo <= 0:
-				_nuvem(n.position + Vector3(-c.rumo * 1.1, .2, randf_range(-.5, .5)), _po, 0.3, Vector3(0, .6, 0), 0.5)
-				_nuvem(n.position + Vector3(-c.rumo * .85, 2.7, 0), _fogo, 0.1, Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)), 0.25)
+				_nuvem(n.position + Vector3(-c.rumo * 1.1, .2, randf_range(-.5, .5)), PO, 0.3, Vector3(0, .6, 0), 0.5)
+				_nuvem(n.position + Vector3(-c.rumo * .85, 2.7, 0), FOGO, 0.1, Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)), 0.25)
 			n.scale = Vector3.ONE * TAMANHO.eletrico * clampf(c.falta * 1.5, 0.05, 1)
 
 static var _feitas := {}
@@ -339,7 +366,7 @@ func acontecer(e: Dictionary) -> void:
 			_abrir_anel(q, e.raio, Desenho.VIDRADO, 0.3)
 			for i in 8:
 				var a := TAU * i / 8
-				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * e.raio * 0.6, _po, 0.18, Vector3(cos(a), .4, sin(a)) * 1.6, 0.4)
+				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * e.raio * 0.6, PO, 0.18, Vector3(cos(a), .4, sin(a)) * 1.6, 0.4)
 		"golpe":
 			if e.quem in ["guarita", "castelo", "caravela"]:
 				_estrela(q + Vector3(0, {"guarita": 2.7, "castelo": 3.1, "caravela": 1.6}[e.quem], 0.7), 0.5, Color("fff0b0"))
@@ -360,7 +387,7 @@ func acontecer(e: Dictionary) -> void:
 			_abrir_anel(q, 1.4, Desenho.EQUIPA[e.lado], 0.7)
 			for i in 7:
 				var a := TAU * i / 7
-				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .4, _po, 0.24, Vector3(cos(a), .5, sin(a)) * 1.8, 0.55, 0.35)
+				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .4, PO, 0.24, Vector3(cos(a), .5, sin(a)) * 1.8, 0.55, 0.35)
 		"queda":  # parte-se em cacos
 			_partir(q + Vector3(0, 0.7, 0), 26 if e.quem == "adamastor" else 12, [Desenho.EQUIPA[e.lado], Desenho.VIDRADO, Desenho.PEDRA if e.quem == "adamastor" else Desenho.EQUIPA_ESCURA[e.lado]], 1.0, 3.2)
 		"torre":
@@ -368,7 +395,7 @@ func acontecer(e: Dictionary) -> void:
 			_abrir_anel(q, 3.5, Desenho.VIDRADO, 0.6)
 			for i in 16:
 				var a := TAU * i / 16
-				_nuvem(q + Vector3(cos(a), randf(), sin(a)) * .6, _cinza if i % 2 else _po, 0.6, Vector3(cos(a), .9, sin(a)) * 2.0, 1.2)
+				_nuvem(q + Vector3(cos(a), randf(), sin(a)) * .6, CINZA if i % 2 else PO, 0.6, Vector3(cos(a), .9, sin(a)) * 2.0, 1.2)
 			var resto := MeshInstance3D.new()
 			resto.mesh = Bonecos.malha("ruina", e.lado)
 			resto.position = q
@@ -379,23 +406,16 @@ func acontecer(e: Dictionary) -> void:
 
 func _partir(q: Vector3, quantos: int, cores: Array, tam: float, forca: float) -> void:
 	for i in quantos:
-		var n := MeshInstance3D.new()
-		var m := PrismMesh.new()
-		m.size = Vector3(0.22, 0.26, 0.07) * tam * randf_range(0.6, 1.3)
-		n.mesh = m
-		n.material_override = Bonecos.mat(cores[i % cores.size()])
-		n.position = q
-		n.rotation = Vector3(randf(), randf(), randf()) * TAU
-		add_child(n)
+		var quanto := tam * randf_range(0.6, 1.3)
+		var rot := Vector3(randf(), randf(), randf()) * TAU
 		var v := Vector3(randf_range(-1, 1), randf_range(0.4, 1.5), randf_range(-1, 1)) * forca
-		_cacos.append({"no": n, "v": v, "gira": Vector3(randf_range(-9, 9), randf_range(-9, 9), 0), "t": randf_range(0.7, 1.4)})
+		_cacos.append({"pos": q, "rot": rot, "tam": quanto, "cor": cores[i % cores.size()], "v": v, "gira": Vector3(randf_range(-9, 9), randf_range(-9, 9), 0), "t": randf_range(0.7, 1.4)})
 
-static var _bolha: SphereMesh
 static var _forma_estrela: ArrayMesh
-var _po := _baco(Color("d8cdb8"))
-var _cinza := _baco(Color("7d8590"))
-var _espuma := _baco(Color("ffffff"))
-var _fogo := _baco(Color("ffc23a"))
+const PO := Color("d8cdb8")
+const CINZA := Color("7d8590")
+const ESPUMA := Color("ffffff")
+const FOGO := Color("ffc23a")
 
 func _baco(cor: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -404,19 +424,10 @@ func _baco(cor: Color) -> StandardMaterial3D:
 	return m
 
 ## Bolinha que cresce e encolhe: serve de pó, fumo, espuma e rasto.
-func _nuvem(q: Vector3, cor: Material, tam: float, v: Vector3, dura: float, atraso := 0.0) -> void:
+func _nuvem(q: Vector3, cor: Color, tam: float, v: Vector3, dura: float, atraso := 0.0) -> void:
 	if _nuvens.size() > 160:
 		return
-	if _bolha == null:
-		_bolha = Bonecos.bola(1.0, 10)
-	var n := MeshInstance3D.new()
-	n.mesh = _bolha
-	n.material_override = cor
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.position = q
-	n.scale = Vector3.ONE * 0.01
-	add_child(n)
-	_nuvens.append({"no": n, "v": v, "tam": tam * randf_range(.75, 1.2), "t": -atraso, "dura": dura})
+	_nuvens.append({"pos": q, "cor": cor, "v": v, "tam": tam * randf_range(.75, 1.2), "t": -atraso, "dura": dura})
 
 ## Estrela de impacto virada para a câmara.
 func _estrela(q: Vector3, tam: float, cor: Color) -> void:
@@ -444,22 +455,23 @@ func _estrela(q: Vector3, tam: float, cor: Color) -> void:
 
 func _abrir_anel(q: Vector3, raio: float, cor: Color, dura: float) -> void:
 	var n := MeshInstance3D.new()
-	n.mesh = _anel(0.86, 1.0)
+	n.mesh = _argola
 	n.material_override = _luz(cor)
 	n.position = q + Vector3(0, 0.12, 0)
 	add_child(n)
 	_aneis.append({"no": n, "raio": raio, "t": 0.0, "dura": dura})
 
 func _mover_efeitos(dt: float) -> void:
+	_ar.comecar()
 	for c in _nuvens:
 		c.t += dt
 		if c.t < 0:
 			continue
 		var k: float = minf(1, c.t / c.dura)
-		c.no.position += c.v * dt * (1 - k * 0.7)
-		c.no.scale = Vector3.ONE * maxf(0.01, c.tam * sin(pow(k, 0.5) * PI))
 		if k >= 1:
-			c.no.queue_free()
+			continue
+		c.pos += c.v * dt * (1 - k * 0.7)
+		_ar.juntar(Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.01, c.tam * sin(pow(k, 0.5) * PI))), c.pos), c.cor)
 	_nuvens = _nuvens.filter(func(c): return c.t < c.dura)
 	for e in _estrelas:
 		e.t += dt
@@ -469,18 +481,18 @@ func _mover_efeitos(dt: float) -> void:
 		if k >= 1:
 			e.no.queue_free()
 	_estrelas = _estrelas.filter(func(e): return e.t < 0.2)
+	_monte.comecar()
 	for c in _cacos:
 		c.t -= dt
 		c.v.y -= 12 * dt
-		c.no.position += c.v * dt
-		c.no.rotation += c.gira * dt
-		if c.no.position.y < 0.06 and c.v.y < 0:
-			c.no.position.y = 0.06
+		c.pos += c.v * dt
+		c.rot += c.gira * dt
+		if c.pos.y < 0.06 and c.v.y < 0:
+			c.pos.y = 0.06
 			c.v *= Vector3(0.5, -0.35, 0.5)
 			c.gira *= 0.5
-		c.no.scale = Vector3.ONE * clampf(c.t * 4, 0.01, 1)
-		if c.t <= 0:
-			c.no.queue_free()
+		if c.t > 0:
+			_monte.juntar(Transform3D(Basis.from_euler(c.rot) * Basis.from_scale(Vector3.ONE * c.tam * clampf(c.t * 4, 0.01, 1)), c.pos), c.cor)
 	_cacos = _cacos.filter(func(c): return c.t > 0)
 	for a in _aneis:
 		a.t += dt

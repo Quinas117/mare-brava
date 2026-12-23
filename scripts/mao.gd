@@ -6,12 +6,23 @@ var escolhida := -1
 var aviso := ""
 var aviso_t := 0.0
 var retratos := {}
+var _estudios := {}
 var titulo: Font = preload("res://fontes/titulo.woff2")
 var letra: Font = preload("res://fontes/texto.woff2")
 
 func _ready() -> void:
 	for id in Cartas.CARTAS:
 		retratos[id] = _retrato(id)
+	if DisplayServer.get_name() == "headless":
+		return
+	# depois de fotografadas, ficam só as imagens; as cenas 3D dos retratos já não fazem falta
+	await RenderingServer.frame_post_draw
+	for id in retratos:
+		var imagem: Image = retratos[id].get_image()
+		if imagem != null and not imagem.is_empty():
+			retratos[id] = ImageTexture.create_from_image(imagem)
+			_estudios[id].queue_free()
+	_estudios.clear()
 
 ## Fotografa a figura 3D uma vez, para servir de imagem da carta.
 func _retrato(id: String) -> Texture2D:
@@ -22,6 +33,7 @@ func _retrato(id: String) -> Texture2D:
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
+	_estudios[id] = vp
 	var amb := WorldEnvironment.new()
 	amb.environment = Cenario.ambiente(false)
 	amb.environment.ambient_light_energy = 0.62

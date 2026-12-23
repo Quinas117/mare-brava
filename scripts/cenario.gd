@@ -154,6 +154,7 @@ func _chao() -> void:
 		chao.mesh = plano
 		chao.material_override = m
 		chao.position = Vector3(x + 7.5, 0.002, 7)
+		chao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(chao)
 		Bonecos.por(fixo, Bonecos.caixa(Vector3(15, 1.4, 14)), Desenho.VIDRADO.darkened(0.08), Vector3(x + 7.5, -0.71, 7))
 		Bonecos.por(fixo, Bonecos.caixa(Vector3(0.3, 0.34, 14.5)), Desenho.OCRE, Vector3(-0.15 if x < 1 else 32.15, 0, 7))
@@ -201,6 +202,7 @@ void fragment(){
 	_agua.mesh = plano
 	_agua.material_override = m
 	_agua.position = Vector3(16, -0.4, 7)
+	_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_agua)
 	var g := Node3D.new()
 	Bonecos.por(g, Bonecos.bola(1.0), Desenho.AREIA, Vector3.ZERO, Vector3.ZERO, Vector3(1.55, 0.62, 1.35), 0.95)

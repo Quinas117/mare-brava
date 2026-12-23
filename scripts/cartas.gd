@@ -40,6 +40,3 @@ const TORRES := {
 
 const BARALHO := ["craque", "padeira", "caretos", "adamastor", "galo", "fadista", "eletrico", "caravela"]
 const TAMANHO_BARALHO := 8
-
-static func e_tropa(id: String) -> bool:
-	return CARTAS[id].get("tipo", "tropa") == "tropa"

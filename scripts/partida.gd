@@ -65,7 +65,6 @@ func _nova(tipo: String, d: Dictionary, lado: int, p: Vector2) -> Tropa:
 	u.pos = p
 	u.antes = p
 	u.vida = d.vida
-	u.virada = -1.0 if lado == 1 else 1.0
 	tropas.append(u)
 	return u
 
@@ -218,8 +217,6 @@ func _agir(u: Tropa) -> void:
 	if g == null:
 		return
 	if u.pos.distance_to(g.pos) - u.d.raio - g.d.raio <= u.d.alcance:
-		if absf(g.pos.x - u.pos.x) > 0.1:
-			u.virada = signf(g.pos.x - u.pos.x)
 		if u.espera <= 0:
 			u.espera = u.d.ritmo
 			u.golpe = 0.3
@@ -230,8 +227,6 @@ func _agir(u: Tropa) -> void:
 	var destino := _caminho(u, g)
 	if u.d.get("balanco", false):
 		u.balanco = minf(1.0, u.balanco + PASSO * 0.4)
-	if absf(destino.x - u.pos.x) > 0.05:
-		u.virada = signf(destino.x - u.pos.x)
 	u.pos = u.pos.move_toward(destino, u.d.vel * ritmo * (1.0 + u.balanco * 1.1) * PASSO)
 	u.anda = true
 

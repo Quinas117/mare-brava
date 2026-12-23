@@ -30,6 +30,20 @@ static func pecas(tipo: String, lado: int) -> Dictionary:
 		_partidas[chave] = {"corpo": juntar(g), "partes": partes}
 	return _partidas[chave]
 
+## Prepara mais uma figura que ainda falte. Devolve falso quando já estão todas.
+static func preparar() -> bool:
+	for lado in 2:
+		for tipo in Cartas.CARTAS.keys() + Cartas.TORRES.keys() + ["ruina"]:
+			var chave := "%s%d" % [tipo, lado]
+			if tipo in ["eletrico", "pastel", "ruina"]:
+				if not _malhas.has(chave):
+					malha(tipo, lado)
+					return true
+			elif not _partidas.has(chave):
+				pecas(tipo, lado)
+				return true
+	return false
+
 ## Cria uma parte móvel. As peças lá dentro usam as coordenadas da figura inteira.
 static func parte(g: Node3D, nome: String, pivo: Vector3) -> Node3D:
 	var n := Node3D.new()
@@ -82,11 +96,13 @@ static func juntar(g: Node3D, desvio := Vector3.ZERO) -> ArrayMesh:
 			var base := pontos.size()
 			var tr: Transform3D = Transform3D(Basis(), desvio) * n.transform
 			var nb: Basis = n.transform.basis.inverse().transposed()
-			for v in a[Mesh.ARRAY_VERTEX]:
-				pontos.append(tr * v)
-				cores.append(n.material_override.albedo_color)
-			for v in a[Mesh.ARRAY_NORMAL]:
-				normais.append((nb * v).normalized())
+			# contas feitas de uma vez para a peça inteira; o motor normaliza as normais ao guardar
+			pontos.append_array(tr * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+			normais.append_array(Transform3D(nb, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			cores.resize(pontos.size())
+			var cor: Color = n.material_override.albedo_color
+			for k in range(base, pontos.size()):
+				cores[k] = cor
 			for k in a[Mesh.ARRAY_INDEX]:
 				indices.append(base + k)
 		var arr := []
@@ -140,7 +156,12 @@ static func por(pai: Node3D, malha: PrimitiveMesh, cor: Color, pos: Vector3, rot
 	pai.add_child(n)
 	return n
 
+## Peças pequenas levam menos lados: ao tamanho a que se veem, ficam iguais.
+static func _lados(r: float, lados: int) -> int:
+	return mini(lados, 8 if r < 0.03 else (12 if r < 0.06 else (18 if r < 0.12 else 28)))
+
 static func bola(r: float, lados := 28) -> SphereMesh:
+	lados = _lados(r, lados)
 	var m := SphereMesh.new()
 	m.radius = r
 	m.height = r * 2
@@ -153,13 +174,16 @@ static func cone(baixo: float, cima: float, h: float, lados := 28) -> CylinderMe
 	m.bottom_radius = baixo
 	m.top_radius = cima
 	m.height = h
-	m.radial_segments = lados
+	m.radial_segments = lados if lados < 12 else maxi(12, _lados(maxf(baixo, cima), lados))
+	m.rings = 0
 	return m
 
 static func capsula(r: float, h: float) -> CapsuleMesh:
 	var m := CapsuleMesh.new()
 	m.radius = r
 	m.height = h
+	m.radial_segments = _lados(r, 24)
+	m.rings = 3 if r < 0.06 else 6
 	return m
 
 static func caixa(v: Vector3) -> BoxMesh:

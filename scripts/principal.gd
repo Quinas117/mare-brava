@@ -8,6 +8,7 @@ var a_jogar := false
 var resto := 0.0
 var premida := Vector2.ZERO
 var arrasta := false
+var _falta_preparar := true
 var painel: Control
 var baralho: Array = Baralhos.ler()
 var tema := Theme.new()
@@ -252,6 +253,8 @@ func _process(dt: float) -> void:
 		if p.acabou:
 			_escolher(-1)
 			_final()
+	elif _falta_preparar:  # nos menus, uma figura por imagem, para não haver soluços a jogar
+		_falta_preparar = Bonecos.preparar()
 	arena.rato = get_viewport().get_mouse_position()
 	if a_jogar or p.acabou or mao.p == null:
 		arena.avancar(dt)
