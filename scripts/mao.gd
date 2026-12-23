@@ -40,7 +40,7 @@ func _retrato(id: String) -> Texture2D:
 	amb.environment = Cenario.ambiente(false)
 	amb.environment.ambient_light_energy = 0.62
 	vp.add_child(amb)
-	var luz := Cenario.sol()
+	var luz := Cenario.sol_estudio()
 	luz.light_energy = 0.62
 	vp.add_child(luz)
 	var n := MeshInstance3D.new()

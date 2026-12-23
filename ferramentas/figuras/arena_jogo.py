@@ -14,6 +14,11 @@ def q(n,ps,uv=None,cor=(1,1,1),liso=False):
 def caixa(n,x,y,z,a,b,c,ang=0,ch=.02,cor=None,o=(0,0)):
     """caixa centrada em (x,y), base em z, com arestas chanfradas"""
     cor=cor or (R.uniform(.85,1),)*3;ca,sa=math.cos(ang),math.sin(ang);T=lambda p:V((x+p[0]*ca-p[1]*sa,y+p[0]*sa+p[1]*ca,z+p[2]))
+    if min(a,b)<.05:   # varões e grades: caixa simples
+        X,Y=a/2,b/2;B=[(-X,-Y),(X,-Y),(X,Y),(-X,Y)]
+        for k in range(4):
+            p,w=B[k],B[(k+1)%4];q(n,[T((*p,0)),T((*w,0)),T((*w,c)),T((*p,c))],None,cor)
+        q(n,[T((*p,c)) for p in B],None,cor);return
     def anel(e,h):
         X,Y=a/2-e,b/2-e;k=ch if e==0 else ch*.4;return[(-X+k,-Y,h),(X-k,-Y,h),(X,-Y+k,h),(X,Y-k,h),(X-k,Y,h),(-X+k,Y,h),(-X,Y-k,h),(-X,-Y+k,h)]
     A=[anel(ch,0),anel(0,ch),anel(0,c-ch),anel(ch,c)];ou=R.random()*3
@@ -32,7 +37,7 @@ def torno(n,x,y,perfil,seg=48,cor=(1,1,1),liso=True,a0=0,a1=tau):
             q(n,ps,uv,cor,liso)
         d+=e
 def telha(n,O,ao,lado,cima,L,r,cor):
-    seg=6;an=[]
+    seg=3 if n=='telha_c' else 4;an=[]
     for t,rr,h in((0,r,.012),(1,r*.82,0)):
         an.append([O+ao*L*t+lado*(rr*math.cos(math.pi*k/seg))+cima*(rr*math.sin(math.pi*k/seg)*.8+h) for k in range(seg+1)])
     for k in range(seg):q(n,[an[0][k+1],an[0][k],an[1][k],an[1][k+1]],[(0,0),(.1,0),(.1,.3),(0,.3)],cor,True)

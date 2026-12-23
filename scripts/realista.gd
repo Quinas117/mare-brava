@@ -5,11 +5,13 @@ extends RefCounted
 const PASTA := "res://realista/"
 const FIGURAS := ["craque", "padeira"]
 const TORRES := ["guarita", "castelo"]
+const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
 static var _feitos := {}
 static var _arena: Node3D
+static var _livres := {}   # figuras já feitas, à espera de entrar em campo
 static var _ruido: NoiseTexture2D
 
 static func tem(tipo: String) -> bool:
@@ -41,12 +43,17 @@ static func arrumar() -> void:
 	if _arena != null:
 		_arena.free()
 		_arena = null
+	for lista in _livres.values():
+		for f in lista:
+			f.free()
+	_livres.clear()
 	_feitos.clear()
 	_ruido = null
 
 # --- luz -------------------------------------------------------------------
 
-static func ambiente(luz_global: bool) -> Environment:
+## O que é ligado ou desligado está em qualidade.gd.
+static func ambiente() -> Environment:
 	var e := Environment.new()
 	var p := PanoramaSkyMaterial.new()
 	p.panorama = load(PASTA + "ceu.hdr")
@@ -58,32 +65,22 @@ static func ambiente(luz_global: bool) -> Environment:
 	e.ambient_light_energy = 0.7
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 0.95
-	e.ssao_enabled = true
 	e.ssao_radius = 0.7
 	e.ssao_intensity = 2.2
-	e.glow_enabled = true
 	e.glow_intensity = 0.35
 	e.glow_bloom = 0.02
 	e.adjustment_enabled = true
 	e.adjustment_saturation = 1.08
 	e.adjustment_contrast = 1.16
-	por_luz_global(e, luz_global)
-	return e
-
-## Luz que faz ricochete e reflexos na água. É a parte pesada.
-static func por_luz_global(e: Environment, sim: bool) -> void:
 	e.sdfgi_min_cell_size = 0.2
 	e.sdfgi_use_occlusion = true
-	e.sdfgi_enabled = sim
-	e.ssil_enabled = sim
-	e.ssr_enabled = sim
+	return e
 
 static func sol() -> DirectionalLight3D:
 	var s := DirectionalLight3D.new()
 	s.rotation_degrees = Vector3(-46, -40, 0)
 	s.light_color = Color("ffe3bd")
 	s.light_energy = 2.4
-	s.light_angular_distance = 0.6
 	s.shadow_enabled = true
 	s.directional_shadow_max_distance = 90
 	return s
@@ -182,7 +179,10 @@ static func peca(nome: String) -> Node3D:
 		_arena = load(PASTA + "arena.glb").instantiate()
 	var n: Node3D = _arena.get_node(nome).duplicate()
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = material(String(m.name).get_slice("__", 1))
+		var mt := String(m.name).get_slice("__", 1)
+		m.material_override = material(mt)
+		if mt in SEM_SOMBRA:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
 static func torre(tipo: String, lado: int) -> Node3D:
@@ -198,18 +198,45 @@ static func torre(tipo: String, lado: int) -> Node3D:
 
 # --- figuras ---------------------------------------------------------------
 
+## Dá uma figura pronta a entrar. Devolver com recolher() em vez de apagar.
 static func figura(tipo: String, lado: int) -> Node3D:
-	var f: Node3D = load(PASTA + tipo + ".glb").instantiate()
+	var lista: Array = _livres.get("%s%d" % [tipo, lado], [])
+	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado)
+	f.position = Vector3.ZERO
+	f.rotation = Vector3.ZERO
 	f.scale = Vector3.ONE * TAMANHO
-	for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
+	var ap: AnimationPlayer = f.get_meta("anim")
+	ap.stop()
+	ap.play("parado")
+	return f
+
+static func reservar(tipo: String, lado: int) -> void:
+	recolher(_nova_figura(tipo, lado))
+
+static func recolher(f: Node3D) -> void:
+	cobrir(f, null)
+	var chave: String = f.get_meta("chave")
+	if not _livres.has(chave):
+		_livres[chave] = []
+	_livres[chave].append(f)
+
+static func cobrir(f: Node3D, capa: Material) -> void:
+	for m: MeshInstance3D in f.get_meta("malhas"):
+		m.material_overlay = capa
+
+static func _nova_figura(tipo: String, lado: int) -> Node3D:
+	var f: Node3D = load(PASTA + tipo + ".glb").instantiate()
+	var malhas := f.find_children("*", "MeshInstance3D", true, false)
+	for m: MeshInstance3D in malhas:
 		for i in m.mesh.get_surface_count():
 			m.set_surface_override_material(i, _roupa(m.mesh.surface_get_material(i), tipo, lado))
 	var ap: AnimationPlayer = f.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for a in ["parado", "correr"]:
 		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-	ap.play("parado")
 	f.set_meta("anim", ap)
+	f.set_meta("malhas", malhas)
+	f.set_meta("chave", "%s%d" % [tipo, lado])
 	if tipo == "craque":
 		var b := bola()
 		b.name = "Bola"
@@ -241,9 +268,6 @@ static func _nova_roupa(v: StandardMaterial3D, n: String, lado: int) -> Material
 		return _pbr("tabuas", 0.8, Color(1.9, 1.6, 1.2), 0.35, false)
 	var m: StandardMaterial3D = v.duplicate()
 	if n.begins_with("pele"):
-		m.subsurf_scatter_enabled = true
-		m.subsurf_scatter_strength = 0.22
-		m.subsurf_scatter_skin_mode = true
 		m.roughness = 0.56
 		m.normal_scale = 0.9
 		m.rim_enabled = true

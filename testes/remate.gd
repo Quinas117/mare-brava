@@ -4,6 +4,7 @@ var n := 0
 var j: Node
 func _initialize() -> void:
 	j = load("res://cenas/principal.tscn").instantiate()
+	Preparacao.imediata = true
 	root.add_child(j)
 func _process(_d: float) -> bool:
 	n += 1

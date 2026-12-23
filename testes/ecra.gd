@@ -4,6 +4,7 @@ var n := 0
 var j: Node
 func _initialize() -> void:
 	j = load("res://cenas/principal.tscn").instantiate()
+	Preparacao.imediata = true
 	root.add_child(j)
 func _rato(q: Vector2, baixo: bool) -> void:
 	var e := InputEventMouseButton.new()

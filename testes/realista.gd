@@ -1,11 +1,12 @@
 extends SceneTree
-## Fotografa as figuras realistas numa partida: godot --path . -s res://testes/realista.gd -- --leve
+## Fotografa as figuras realistas numa partida: godot --path . -s res://testes/realista.gd -- [--maximos]
 var n := 0
 var j: Node
 const PERTO := [Vector3(15.5, 4.2, 18.5), Vector3(15.6, 1.7, 8.8), 30.0]
 
 func _initialize() -> void:
 	j = load("res://cenas/principal.tscn").instantiate()
+	Preparacao.imediata = true
 	root.add_child(j)
 
 func _foto(nome: String) -> void:

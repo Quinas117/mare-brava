@@ -110,9 +110,16 @@ func casa(e: Vector2) -> Vector2:
 func onde_esta(u: Tropa) -> Vector2:
 	return u.antes.lerp(u.pos, fracao)
 
+## Guarda a figura para a próxima vez em vez de a apagar.
+func _arrumar(x: Dictionary) -> void:
+	if x.has("anim"):
+		x.no.remove_child(x.fig)
+		Realista.recolher(x.fig)
+	x.no.queue_free()
+
 func limpar() -> void:
 	for x in _tropas.values():
-		x.no.queue_free()
+		_arrumar(x)
 	_tropas.clear()
 	for n in _linhas:
 		n.visible = false
@@ -120,7 +127,7 @@ func limpar() -> void:
 		n.queue_free()
 	_ruinas.clear()
 	for c in _caidos:
-		c.no.queue_free()
+		_arrumar(c)
 	_caidos.clear()
 	for lista in [_aneis, _estrelas]:
 		for x in lista:
@@ -145,7 +152,7 @@ func avancar(dt: float) -> void:
 			if _tropas[id].has("anim"):
 				Realista.cair(_tropas[id].fig)
 				_tropas[id].marca.hide()
-				_caidos.append({"no": _tropas[id].no, "fig": _tropas[id].fig, "t": 0.0})
+				_caidos.append({"no": _tropas[id].no, "fig": _tropas[id].fig, "anim": true, "t": 0.0})
 			else:
 				_tropas[id].no.queue_free()
 			_tropas.erase(id)
@@ -164,7 +171,7 @@ func _mover_caidos(dt: float) -> void:
 		if c.t > 1.8:
 			c.no.position.y -= dt * 0.9
 		if c.t > 2.6:
-			c.no.queue_free()
+			_arrumar(c)
 	_caidos = _caidos.filter(func(c): return c.t <= 2.6)
 
 func _novo_real(u: Tropa) -> Dictionary:
@@ -598,6 +605,18 @@ func _mover_efeitos(dt: float) -> void:
 			a.no.queue_free()
 	_aneis = _aneis.filter(func(a): return a.t < a.dura)
 
+## Figura transparente que mostra onde a carta vai cair.
+func sombra(tipo: String) -> Node3D:
+	if not _sombras.has(tipo):
+		var f := Realista.figura(tipo, 0)
+		f.rotation.y = PI / 2
+		for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
+			m.transparency = 0.45
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(f)
+		_sombras[tipo] = f
+	return _sombras[tipo]
+
 func _mostrar_escolha() -> void:
 	var livre: bool = carta != "" and Cartas.CARTAS[carta].get("tipo", "tropa") in ["linha", "cura"]
 	for i in 4:
@@ -618,14 +637,7 @@ func _mostrar_escolha() -> void:
 		_faixa.position = Vector3((q.x + ate) / 2, 0.03, q.y)
 		_faixa.scale = Vector3(ate - q.x, 1, Cartas.CARTAS.eletrico.raio * 2)
 	if pode and Realista.tem(carta):
-		if not _sombras.has(carta):
-			var f := Realista.figura(carta, 0)
-			f.rotation.y = PI / 2
-			for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
-				m.transparency = 0.45
-				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(f)
-			_sombras[carta] = f
+		sombra(carta)
 		_sombras[carta].position = Vector3(q.x, 0.05, q.y)
 		_sombras[carta].get_meta("anim").advance(get_process_delta_time())
 	elif pode:

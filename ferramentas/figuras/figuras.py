@@ -111,5 +111,21 @@ def exporta(nome,objs,an):
     for o in objs:o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f'/home/user/amostra/figuras/{nome}.glb',use_selection=True,export_apply=True,export_yup=True,export_animations=an,export_animation_mode='ACTIONS',export_force_sampling=False,export_rest_position_armature=True,export_image_format='AUTO')
 os.makedirs('/home/user/amostra/figuras',exist_ok=True)
-exporta(Q,[arm]+list(arm.children),True)
+def junta():
+    """Uma só malha por figura (cada malha à parte custa mais uma deformação e mais desenhos por sombra)."""
+    ms=[]
+    for o in list(arm.children):
+        if o.name.startswith(('teeth','tongue')):bpy.data.objects.remove(o);continue   # nunca se veem: a boca está fechada
+        for m in [m for m in o.modifiers if m.type=='ARMATURE']:o.modifiers.remove(m)
+        for u in o.data.uv_layers[1:]:o.data.uv_layers.remove(u)
+        if not o.data.uv_layers:o.data.uv_layers.new(name='UV')
+        o.data.uv_layers[0].name='UV'
+        if o.name.startswith('pele') and len(o.data.polygons)>5000:   # mãos, braços e pernas com menos detalhe; a cabeça fica inteira
+            hz=arm.data.bones['neck_01'].head_local.z;g=o.vertex_groups.new(name='simplifica');g.add([v.index for v in o.data.vertices if v.co.z<hz],1,'REPLACE');d=o.modifiers.new('d','DECIMATE');d.ratio=.62;d.vertex_group='simplifica';d.vertex_group_factor=1
+        ms.append(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in ms:o.select_set(True)
+    bpy.context.view_layer.objects.active=ms[0];bpy.ops.object.convert(target='MESH');bpy.ops.object.join();o=bpy.context.object;o.name=o.data.name=Q
+    m=o.modifiers.new('arm','ARMATURE');m.object=arm;print('triângulos',sum(len(p.vertices)-2 for p in o.data.polygons),'materiais',len(o.data.materials));return o
+exporta(Q,[arm,junta()],True)
 if Q=='craque':exporta('bola',[bola_o],False)

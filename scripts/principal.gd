@@ -8,7 +8,8 @@ var a_jogar := false
 var resto := 0.0
 var premida := Vector2.ZERO
 var arrasta := false
-var _falta_preparar := true
+var preparacao := Preparacao.new()
+var qualidade := Qualidade.new()
 var painel: Control
 var baralho: Array = Baralhos.ler()
 var tema := Theme.new()
@@ -49,9 +50,15 @@ func _ready() -> void:
 	var opcoes := ConfigFile.new()
 	if opcoes.load(Sons.FICHEIRO) == OK and bool(opcoes.get_value("ecra", "inteiro", false)):
 		_por_ecra_inteiro(true)
-	if not bool(opcoes.get_value("ecra", "luz_alta", true)):
-		_por_luz_alta(false, false)
+	add_child(qualidade)
+	qualidade.montar(arena.cenario)
+	qualidade.rotulo.add_theme_font_override("font", letra)
+	$Interface.add_child(qualidade.rotulo)
+	qualidade.baixou.connect(func(): mao.avisar("Baixei os gráficos para correr fluido"))
 	_menu_inicial()
+	if DisplayServer.get_name() != "headless":
+		add_child(preparacao)
+		preparacao.montar(arena, letra)
 
 func _abrir(cabeca: String, textos: Array, botoes: Array, a_esquerda := false) -> void:
 	_fechar()
@@ -104,6 +111,7 @@ func _fechar() -> void:
 
 func _menu_inicial() -> void:
 	a_jogar = false
+	qualidade.relatar()
 	mao.p = null
 	sons.musica("menu")
 	p = Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO])
@@ -176,17 +184,6 @@ func _pausa() -> void:
 	a_jogar = false
 	_abrir("Pausa", [], [["Continuar", _continuar], ["Recomeçar", func(): _comecar(nivel)], ["Opções", _menu_opcoes.bind(_pausa)], ["Menu inicial", _menu_inicial]])
 
-var _luz_alta := true
-
-func _por_luz_alta(sim: bool, guardar := true) -> void:
-	_luz_alta = sim
-	arena.cenario.graficos_altos(sim)
-	if guardar:
-		var o := ConfigFile.new()
-		o.load(Sons.FICHEIRO)
-		o.set_value("ecra", "luz_alta", sim)
-		o.save(Sons.FICHEIRO)
-
 func _menu_opcoes(voltar: Callable) -> void:
 	_abrir("Opções", [], [["Voltar", func():
 		sons.guardar()
@@ -216,20 +213,32 @@ func _menu_opcoes(voltar: Callable) -> void:
 	c.toggled.connect(sons.calar)
 	v.add_child(c)
 	v.move_child(c, lugar)
-	var g := CheckButton.new()
-	g.text = "Luz e reflexos no máximo"
-	g.button_pressed = _luz_alta
-	g.add_theme_color_override("font_color", Desenho.VIDRADO)
-	g.toggled.connect(_por_luz_alta)
+	var g := Button.new()
+	g.text = "Gráficos: " + Qualidade.NOMES[qualidade.nivel]
+	g.pressed.connect(func():
+		qualidade.escolher((qualidade.nivel + 1) % 3)
+		g.text = "Gráficos: " + Qualidade.NOMES[qualidade.nivel])
 	v.add_child(g)
 	v.move_child(g, lugar)
+	var h := CheckButton.new()
+	h.text = "Mostrar imagens por segundo"
+	h.button_pressed = qualidade.mostrar
+	h.add_theme_color_override("font_color", Desenho.VIDRADO)
+	h.toggled.connect(qualidade.por_contador)
+	v.add_child(h)
+	v.move_child(h, lugar + 1)
+	var placa := Label.new()
+	placa.text = "Placa gráfica: " + qualidade.placa()
+	placa.add_theme_font_size_override("font_size", 16)
+	v.add_child(placa)
+	v.move_child(placa, lugar + 2)
 	var f := CheckButton.new()
 	f.text = "Ecrã inteiro (tecla F11)"
 	f.button_pressed = _ecra_inteiro()
 	f.add_theme_color_override("font_color", Desenho.VIDRADO)
 	f.toggled.connect(_por_ecra_inteiro)
 	v.add_child(f)
-	v.move_child(f, lugar + 1)
+	v.move_child(f, lugar + 3)
 
 func _ecra_inteiro() -> bool:
 	return get_window().mode == Window.MODE_FULLSCREEN
@@ -252,6 +261,7 @@ func _continuar() -> void:
 
 func _final() -> void:
 	a_jogar = false
+	qualidade.relatar()
 	var cabeca: String = {0: "Ganhaste!", 1: "Perdeste", -1: "Empate"}[p.vencedor]
 	sons.tocar("vitoria" if p.vencedor == 0 else "derrota")
 	sons.musica("menu")
@@ -262,6 +272,7 @@ func _final() -> void:
 		[["Jogar outra vez", func(): _comecar(nivel)], ["Menu inicial", _menu_inicial]])
 
 func _process(dt: float) -> void:
+	qualidade.a_medir = a_jogar
 	if a_jogar:
 		resto += minf(dt, 0.1)
 		while resto >= Partida.PASSO and not p.acabou:
@@ -273,8 +284,6 @@ func _process(dt: float) -> void:
 		if p.acabou:
 			_escolher(-1)
 			_final()
-	elif _falta_preparar:  # nos menus, uma figura por imagem, para não haver soluços a jogar
-		_falta_preparar = Bonecos.preparar()
 	arena.rato = get_viewport().get_mouse_position()
 	if a_jogar or p.acabou or mao.p == null:
 		arena.avancar(dt)

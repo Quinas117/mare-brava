@@ -30,22 +30,6 @@ static func pecas(tipo: String, lado: int) -> Dictionary:
 		_partidas[chave] = {"corpo": juntar(g), "partes": partes}
 	return _partidas[chave]
 
-## Prepara mais uma figura que ainda falte. Devolve falso quando já estão todas.
-static func preparar() -> bool:
-	for lado in 2:
-		for tipo in Cartas.CARTAS.keys():
-			if Realista.tem(tipo):
-				continue
-			var chave := "%s%d" % [tipo, lado]
-			if tipo in ["eletrico", "pastel", "ruina"]:
-				if not _malhas.has(chave):
-					malha(tipo, lado)
-					return true
-			elif not _partidas.has(chave):
-				pecas(tipo, lado)
-				return true
-	return false
-
 ## Cria uma parte móvel. As peças lá dentro usam as coordenadas da figura inteira.
 static func parte(g: Node3D, nome: String, pivo: Vector3) -> Node3D:
 	var n := Node3D.new()

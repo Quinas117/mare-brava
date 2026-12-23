@@ -5,15 +5,16 @@ extends Node3D
 var camara: Camera3D
 var _agua: MeshInstance3D
 var _areia: MeshInstance3D
-var _mundo: WorldEnvironment
+var mundo: WorldEnvironment
+var sol: DirectionalLight3D
 var _abalo := 0.0
 var _vista := 1.0
 var _vista_alvo := 1.0
 var _t := 0.0
 const CAMARA_MENU := Vector3(18.4, 7.2, 21.5)
 const OLHAR_MENU := Vector3(18.4, 1.9, 8.0)
-const CAMARA := Vector3(16, 34, 40.2)
-const OLHAR := Vector3(16, 0, 8.75)
+const CAMARA := Vector3(16, 43.1, 29.4)
+const OLHAR := Vector3(16, 0, 8.35)
 
 func _ready() -> void:
 	_luz()
@@ -60,22 +61,19 @@ static func ambiente(ceu_visivel: bool) -> Environment:
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	return e
 
-static func sol() -> DirectionalLight3D:
+static func sol_estudio() -> DirectionalLight3D:
 	var s := DirectionalLight3D.new()
 	s.rotation_degrees = Vector3(-52, -38, 0)
 	s.light_color = Color("ffe9c8")
 	s.light_energy = 0.3
 	return s
 
-## Liga ou desliga a luz de ricochete e os reflexos, para computadores mais fracos.
-func graficos_altos(sim: bool) -> void:
-	Realista.por_luz_global(_mundo.environment, sim)
-
 func _luz() -> void:
-	_mundo = WorldEnvironment.new()
-	_mundo.environment = Realista.ambiente(not OS.get_cmdline_user_args().has("--leve"))
-	add_child(_mundo)
-	add_child(Realista.sol())
+	mundo = WorldEnvironment.new()
+	mundo.environment = Realista.ambiente()
+	add_child(mundo)
+	sol = Realista.sol()
+	add_child(sol)
 	camara = Camera3D.new()
 	add_child(camara)
 	camara.fov = 24
