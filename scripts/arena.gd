@@ -19,13 +19,16 @@ var _ar: Enxame     # desenha pó, fumo, espuma e rasto
 var _argola: TorusMesh
 var _nuvens: Array[Dictionary] = []
 var _estrelas: Array[Dictionary] = []
-var _ruinas: Array[MeshInstance3D] = []
+var _ruinas: Array[Node3D] = []
+var _caidos: Array[Dictionary] = []  # figuras realistas a cair
+var _sombras := {}                    # figura transparente da carta escolhida
 var _fumo := 0.0
 var _zonas: Array[MeshInstance3D] = []
 var _fantasma: MeshInstance3D
 var _mira: MeshInstance3D
 var _faixa: MeshInstance3D  # percurso do elétrico
 var _clarao: StandardMaterial3D
+var _clarao_leve: StandardMaterial3D
 var _frio: StandardMaterial3D  # abrandada
 var _brio: StandardMaterial3D  # apressada pelo Mister
 var _verde: StandardMaterial3D
@@ -51,7 +54,8 @@ func _ready() -> void:
 	_ar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ar)
 	_argola = _anel(0.86, 1.0)
-	_clarao = _luz(Color(1, 1, 1, 0.55))
+	_clarao = _luz(Color(1, 0.95, 0.9, 0.22))
+	_clarao_leve = _luz(Color(1, 0.85, 0.7, 0.11))
 	_frio = _luz(Color(0.25, 0.45, 1, 0.24))
 	_brio = _luz(Color(1, 0.75, 0.2, 0.2))
 	_verde = _luz(Color(Desenho.VERDE.lightened(0.25), 0.8))
@@ -115,6 +119,9 @@ func limpar() -> void:
 	for n in _ruinas:
 		n.queue_free()
 	_ruinas.clear()
+	for c in _caidos:
+		c.no.queue_free()
+	_caidos.clear()
 	for lista in [_aneis, _estrelas]:
 		for x in lista:
 			x.no.queue_free()
@@ -135,15 +142,99 @@ func avancar(dt: float) -> void:
 		_mostrar(u, dt)
 	for id in _tropas.keys():
 		if not vivas.has(id):
-			_tropas[id].no.queue_free()
+			if _tropas[id].has("anim"):
+				Realista.cair(_tropas[id].fig)
+				_tropas[id].marca.hide()
+				_caidos.append({"no": _tropas[id].no, "fig": _tropas[id].fig, "t": 0.0})
+			else:
+				_tropas[id].no.queue_free()
 			_tropas.erase(id)
+	_mover_caidos(dt)
 	_mostrar_tiros()
 	_fumo = 0.03 if _fumo <= 0 else _fumo - dt
 	_mostrar_carris()
 	_mover_efeitos(dt)
 	_mostrar_escolha()
 
+## Quem perde a vida fica um momento no chão e depois desaparece.
+func _mover_caidos(dt: float) -> void:
+	for c in _caidos:
+		c.t += dt
+		c.fig.get_meta("anim").advance(dt)
+		if c.t > 1.8:
+			c.no.position.y -= dt * 0.9
+		if c.t > 2.6:
+			c.no.queue_free()
+	_caidos = _caidos.filter(func(c): return c.t <= 2.6)
+
+func _novo_real(u: Tropa) -> Dictionary:
+	var no := Node3D.new()
+	add_child(no)
+	var x := {"no": no, "rumo": 0.0 if u.lado == 0 else PI, "capa": null, "passo": 0.0}
+	if u.torre:
+		x.fig = Realista.torre(u.tipo, u.lado)
+		x.bandeira = x.fig.get_node_or_null("Bandeira")
+	else:
+		x.fig = Realista.figura(u.tipo, u.lado)
+		x.fig.rotation.y = PI / 2  # os modelos olham para +z e o rumo 0 é +x
+		x.anim = true
+		x.marca = Realista.marca(u.lado, 0.95)
+		x.marca.position.y = 0.03
+		no.add_child(x.marca)
+	no.add_child(x.fig)
+	x.malhas = x.fig.find_children("*", "MeshInstance3D", true, false)
+	return x
+
+func _mostrar_real(u: Tropa, dt: float) -> void:
+	if not _tropas.has(u.id):
+		_tropas[u.id] = _novo_real(u)
+	var x: Dictionary = _tropas[u.id]
+	var q := onde_esta(u)
+	var capa: Material = _clarao_leve if u.dor > 0.05 else (_frio if u.lento > 0 else (_brio if u.pressa > 0 else null))
+	if x.capa != capa:
+		x.capa = capa
+		for m in x.malhas:
+			m.material_overlay = capa
+	x.no.position = Vector3(q.x, 0, q.y)
+	if u.torre:
+		if x.bandeira != null:  # arriada enquanto o castelo não entra na defesa
+			x.bandeira.position.y = move_toward(x.bandeira.position.y, 5.85 if p.castelo_acordado[u.lado] else 5.0, dt)
+		if u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:
+			_nuvem(x.no.position + Vector3(randf_range(-.4, .4), 3.2, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
+		return
+	if q.x > 14.6 and q.x < 17.4 and absf(q.y - 7) > 2:
+		x.no.position.y = 0.17
+	var para := Vector2.ZERO
+	if u.anda:
+		para = u.pos - u.antes
+	elif u.alvo != null:
+		para = u.alvo.pos - u.pos
+	if u.pose != INF:
+		x.rumo = u.pose
+	elif para.length() > 0.001:
+		x.rumo = lerp_angle(x.rumo, atan2(-para.y, para.x), minf(1, dt * 9))
+	x.no.rotation.y = x.rumo
+	if u.chegada > 0:  # entra a descer de um salto
+		x.no.position.y += pow(clampf(u.chegada, 0, 1), 2.0) * 3.0
+	Realista.animar(x.fig, u, dt)
+	if u.anda:
+		var antes: float = x.passo
+		x.passo += dt / 0.36
+		if int(antes) != int(x.passo) and absf(q.x - 16) > 1.3:
+			_nuvem(Vector3(q.x, 0.1, q.y), PO, 0.12, Vector3(randf_range(-.4, .4), .4, randf_range(-.3, .3)), 0.4)
+	var b: Node3D = x.fig.get_node_or_null("Bola")
+	if b != null:  # a bola sai mesmo do pé e só volta quando ele se prepara outra vez
+		var tem: bool = u.anda or u.espera < u.d.ritmo * 0.55 or u.alvo == null
+		b.visible = tem
+		b.scale = Vector3.ONE * (move_toward(b.scale.x, 1.0, dt * 6) if tem else 0.05)
+		b.position = Vector3(-0.1, 0.115, 0.6 + (sin(x.passo * PI) * 0.09 if u.anda else 0.0))
+		if u.anda:
+			b.rotation.x += dt * 9
+
 func _mostrar(u: Tropa, dt: float) -> void:
+	if u.torre or Realista.tem(u.tipo):
+		_mostrar_real(u, dt)
+		return
 	if not _tropas.has(u.id):
 		var no := MeshInstance3D.new()
 		var pecas := Bonecos.pecas(u.tipo, u.lado)
@@ -297,10 +388,11 @@ func _mostrar_tiros() -> void:
 		var k := ja / maxf(0.01, ja + q.distance_to(s.alvo.pos))
 		var bola: bool = s.de == "craque"
 		var arco := sin(k * PI) * (0.9 if bola else 0.4)
-		var de_cima: float = {"craque": 0.3, "guarita": 2.6, "castelo": 3.0}.get(s.de, 1.3)
+		var de_cima: float = {"craque": 0.3, "guarita": 3.4, "castelo": 4.0}.get(s.de, 1.3)
 		n.mesh = _malha_bola() if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
+		n.material_override = Realista.material("ferro") if s.de in ["guarita", "castelo"] else null
 		n.position = Vector3(q.x, lerpf(de_cima, 2.1 if s.alvo.voa() else 1.0, k) + arco, q.y)
-		n.scale = Vector3.ONE * (1.5 if bola and s.forte else 1.1)
+		n.scale = Vector3.ONE * (2.4 if s.forte else 1.9) if bola else Vector3.ONE * 1.1
 		if bola and _fumo <= 0:
 			_nuvem(n.position, FOGO if s.forte else ESPUMA, 0.2 if s.forte else 0.13, Vector3.ZERO, 0.3)
 		n.rotation = Vector3(0, 0, sin(t * 9) * 0.4) if s.de == "fadista" else Vector3(t * 11, t * 7, 0)
@@ -328,11 +420,10 @@ static var _feitas := {}
 
 func _malha_bola() -> Mesh:
 	if not _feitas.has("bola"):
-		var g := Node3D.new()
-		Bonecos.por(g, Bonecos.bola(0.19), Desenho.VIDRADO, Vector3.ZERO)
-		for d in [Vector3(1, 0, 0), Vector3(-1, 0.3, 0), Vector3(0, 1, 0.2), Vector3(0, -1, 0), Vector3(0.2, 0, 1), Vector3(0, 0.2, -1)]:
-			Bonecos.por(g, Bonecos.bola(0.06, 10), Desenho.FUNDO, d.normalized() * 0.15)
-		_feitas.bola = Bonecos.juntar(g)
+		var m: MeshInstance3D = Realista.bola().find_children("*", "MeshInstance3D", true, false)[0]
+		_feitas.bola = m.mesh.duplicate()
+		for i in m.mesh.get_surface_count():
+			_feitas.bola.surface_set_material(i, m.get_surface_override_material(i))
 	return _feitas.bola
 
 func _malha_nota(lado: int) -> Mesh:
@@ -358,8 +449,9 @@ func acontecer(e: Dictionary) -> void:
 	var q := Vector3(e.pos.x, 0, e.pos.y)
 	match e.tipo:
 		"toque":
-			_estrela(q + Vector3(0, 1.0, 0), 1.15 if e.forte else 0.6, Desenho.OCRE if e.forte else Desenho.VIDRADO)
-			_partir(q + Vector3(0, 0.9, 0), 6 if e.forte else 3, [Desenho.VIDRADO, Desenho.OCRE], 0.5, 2.2)
+			for i in 5 if e.forte else 3:
+				_nuvem(q + Vector3(randf_range(-.2, .2), randf_range(1.2, 1.9), randf_range(-.2, .2)), PO, 0.2 if e.forte else 0.13, Vector3(randf_range(-1.4, 1.4), randf_range(0, 1.2), randf_range(-1, 1)), 0.32)
+			_partir(q + Vector3(0, 1.3, 0), 6 if e.forte else 3, [Color("b9b1a0"), Color("8f8676")], 0.35, 2.4)
 			if e.forte:
 				cenario.abalar(0.25)
 		"varrer":
@@ -369,7 +461,7 @@ func acontecer(e: Dictionary) -> void:
 				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * e.raio * 0.6, PO, 0.18, Vector3(cos(a), .4, sin(a)) * 1.6, 0.4)
 		"golpe":
 			if e.quem in ["guarita", "castelo", "caravela"]:
-				_estrela(q + Vector3(0, {"guarita": 2.7, "castelo": 3.1, "caravela": 1.6}[e.quem], 0.7), 0.5, Color("fff0b0"))
+				_estrela(q + Vector3(0, {"guarita": 3.4, "castelo": 4.0, "caravela": 1.6}[e.quem], 0.7), 0.5, Color("fff0b0"))
 			elif e.quem == "adamastor":
 				_abrir_anel(q, 1.9, Desenho.PEDRA.lightened(.3), 0.4)
 				cenario.abalar(0.3)
@@ -388,16 +480,19 @@ func acontecer(e: Dictionary) -> void:
 			for i in 7:
 				var a := TAU * i / 7
 				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .4, PO, 0.24, Vector3(cos(a), .5, sin(a)) * 1.8, 0.55, 0.35)
-		"queda":  # parte-se em cacos
+		"queda" when Realista.tem(e.quem):
+			for i in 6:
+				var a := TAU * i / 6
+				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .5, PO, 0.26, Vector3(cos(a), .4, sin(a)) * 1.2, 0.7, 0.45)
+		"queda":  # as de loiça partem-se em cacos
 			_partir(q + Vector3(0, 0.7, 0), 26 if e.quem == "adamastor" else 12, [Desenho.EQUIPA[e.lado], Desenho.VIDRADO, Desenho.PEDRA if e.quem == "adamastor" else Desenho.EQUIPA_ESCURA[e.lado]], 1.0, 3.2)
 		"torre":
-			_partir(q + Vector3(0, 1.4, 0), 70, [Desenho.VIDRADO, Desenho.EQUIPA[e.lado], Desenho.VIDRADO], 2.0, 5.5)
+			_partir(q + Vector3(0, 1.4, 0), 70, [Color("b9b1a0"), Color("8f8676"), Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 2.0, 5.5)
 			_abrir_anel(q, 3.5, Desenho.VIDRADO, 0.6)
 			for i in 16:
 				var a := TAU * i / 16
 				_nuvem(q + Vector3(cos(a), randf(), sin(a)) * .6, CINZA if i % 2 else PO, 0.6, Vector3(cos(a), .9, sin(a)) * 2.0, 1.2)
-			var resto := MeshInstance3D.new()
-			resto.mesh = Bonecos.malha("ruina", e.lado)
+			var resto := Realista.peca("ruina_" + "ab"[e.lado])
 			resto.position = q
 			resto.scale = Vector3.ONE * (1.35 if e.quem == "castelo" else 1.0)
 			add_child(resto)
@@ -511,7 +606,9 @@ func _mostrar_escolha() -> void:
 	var dentro := carta != "" and Rect2(0, 0, Partida.L, Partida.A).has_point(q)
 	var pode := dentro and p.pode_por(0, q, carta)
 	_mira.visible = dentro
-	_fantasma.visible = pode
+	_fantasma.visible = pode and not Realista.tem(carta)
+	for k in _sombras:
+		_sombras[k].visible = pode and k == carta
 	_mira.position = Vector3(q.x, 0.1, q.y)
 	_mira.material_override = _verde if pode else _vermelho
 	_mira.scale = Vector3.ONE * (Cartas.CARTAS[carta].raio / 0.85 if livre else 1.0)
@@ -520,7 +617,18 @@ func _mostrar_escolha() -> void:
 		var ate: float = minf(Partida.L, q.x + Cartas.CARTAS.eletrico.comprimento)
 		_faixa.position = Vector3((q.x + ate) / 2, 0.03, q.y)
 		_faixa.scale = Vector3(ate - q.x, 1, Cartas.CARTAS.eletrico.raio * 2)
-	if pode:
+	if pode and Realista.tem(carta):
+		if not _sombras.has(carta):
+			var f := Realista.figura(carta, 0)
+			f.rotation.y = PI / 2
+			for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
+				m.transparency = 0.45
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(f)
+			_sombras[carta] = f
+		_sombras[carta].position = Vector3(q.x, 0.05, q.y)
+		_sombras[carta].get_meta("anim").advance(get_process_delta_time())
+	elif pode:
 		_fantasma.mesh = Bonecos.malha(carta, 0)
 		_fantasma.position = Vector3(q.x, 0.1 + sin(t * 5) * 0.05, q.y)
 		_fantasma.scale = Vector3.ONE * float(TAMANHO.get(carta, 1.2))

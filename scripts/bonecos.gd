@@ -33,7 +33,9 @@ static func pecas(tipo: String, lado: int) -> Dictionary:
 ## Prepara mais uma figura que ainda falte. Devolve falso quando já estão todas.
 static func preparar() -> bool:
 	for lado in 2:
-		for tipo in Cartas.CARTAS.keys() + Cartas.TORRES.keys() + ["ruina"]:
+		for tipo in Cartas.CARTAS.keys():
+			if Realista.tem(tipo):
+				continue
 			var chave := "%s%d" % [tipo, lado]
 			if tipo in ["eletrico", "pastel", "ruina"]:
 				if not _malhas.has(chave):

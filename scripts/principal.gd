@@ -49,6 +49,8 @@ func _ready() -> void:
 	var opcoes := ConfigFile.new()
 	if opcoes.load(Sons.FICHEIRO) == OK and bool(opcoes.get_value("ecra", "inteiro", false)):
 		_por_ecra_inteiro(true)
+	if not bool(opcoes.get_value("ecra", "luz_alta", true)):
+		_por_luz_alta(false, false)
 	_menu_inicial()
 
 func _abrir(cabeca: String, textos: Array, botoes: Array, a_esquerda := false) -> void:
@@ -113,7 +115,7 @@ func _menu_inicial() -> void:
 	arena.cenario.enquadrar(true)
 	_montra()
 	_abrir("Maré Brava", [
-		"Duelo de torres à beira-rio, com loiça que se parte.",
+		"Duelo de torres à beira-rio, entre azulejos e telhados.",
 	], [
 		["Jogar com mar calmo (fácil)", _comecar.bind("calmo")],
 		["Jogar com mar vivo (médio)", _comecar.bind("vivo")],
@@ -174,6 +176,17 @@ func _pausa() -> void:
 	a_jogar = false
 	_abrir("Pausa", [], [["Continuar", _continuar], ["Recomeçar", func(): _comecar(nivel)], ["Opções", _menu_opcoes.bind(_pausa)], ["Menu inicial", _menu_inicial]])
 
+var _luz_alta := true
+
+func _por_luz_alta(sim: bool, guardar := true) -> void:
+	_luz_alta = sim
+	arena.cenario.graficos_altos(sim)
+	if guardar:
+		var o := ConfigFile.new()
+		o.load(Sons.FICHEIRO)
+		o.set_value("ecra", "luz_alta", sim)
+		o.save(Sons.FICHEIRO)
+
 func _menu_opcoes(voltar: Callable) -> void:
 	_abrir("Opções", [], [["Voltar", func():
 		sons.guardar()
@@ -203,6 +216,13 @@ func _menu_opcoes(voltar: Callable) -> void:
 	c.toggled.connect(sons.calar)
 	v.add_child(c)
 	v.move_child(c, lugar)
+	var g := CheckButton.new()
+	g.text = "Luz e reflexos no máximo"
+	g.button_pressed = _luz_alta
+	g.add_theme_color_override("font_color", Desenho.VIDRADO)
+	g.toggled.connect(_por_luz_alta)
+	v.add_child(g)
+	v.move_child(g, lugar)
 	var f := CheckButton.new()
 	f.text = "Ecrã inteiro (tecla F11)"
 	f.button_pressed = _ecra_inteiro()

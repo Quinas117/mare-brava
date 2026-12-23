@@ -17,7 +17,7 @@ func _ready() -> void:
 		return
 	# depois de fotografadas, ficam só as imagens; as cenas 3D dos retratos já não fazem falta
 	await RenderingServer.frame_post_draw
-	for id in retratos:
+	for id in _estudios:
 		var imagem: Image = retratos[id].get_image()
 		if imagem != null and not imagem.is_empty():
 			retratos[id] = ImageTexture.create_from_image(imagem)
@@ -26,6 +26,8 @@ func _ready() -> void:
 
 ## Fotografa a figura 3D uma vez, para servir de imagem da carta.
 func _retrato(id: String) -> Texture2D:
+	if Realista.tem(id):
+		return Realista.retrato(id)
 	var vp := SubViewport.new()
 	vp.size = Vector2i(216, 216)
 	vp.own_world_3d = true

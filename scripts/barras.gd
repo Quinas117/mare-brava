@@ -1,7 +1,7 @@
 extends Node2D
 ## Barras de vida por cima das figuras.
 
-const ALTURA := {"craque": 2.5, "padeira": 2.6, "caretos": 2.1, "adamastor": 3.5, "guarita": 3.5, "castelo": 4.7, "mister": 2.7, "viriato": 3.1, "galo": 4.0, "fadista": 2.6, "sardinhas": 1.7, "caravela": 3.6}
+const ALTURA := {"craque": 3.7, "padeira": 3.6, "caretos": 2.1, "adamastor": 3.5, "guarita": 4.7, "castelo": 6.2, "mister": 2.7, "viriato": 3.1, "galo": 4.0, "fadista": 2.6, "sardinhas": 1.7, "caravela": 3.6}
 var arena: Arena
 var _pintadas := false
 var visiveis := false  # no menu não se mostram
