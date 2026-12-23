@@ -24,8 +24,11 @@ func _retrato(id: String) -> Texture2D:
 	add_child(vp)
 	var amb := WorldEnvironment.new()
 	amb.environment = Cenario.ambiente(false)
+	amb.environment.ambient_light_energy = 0.62
 	vp.add_child(amb)
-	vp.add_child(Cenario.sol())
+	var luz := Cenario.sol()
+	luz.light_energy = 0.62
+	vp.add_child(luz)
 	var n := MeshInstance3D.new()
 	n.mesh = Bonecos.malha(id, 0)
 	n.rotation_degrees.y = -52
@@ -109,8 +112,10 @@ func _carta(i: int) -> void:
 	draw_rect(r, Desenho.VIDRADO)
 	for q in [[r.position, 0.0], [r.position + Vector2(r.size.x, 0), PI / 2]]:
 		draw_arc(q[0], 34, q[1], q[1] + PI / 2, 12, Color(Desenho.COBALTO, 0.3), 4, true)
-	draw_texture_rect(retratos[id], Rect2(r.position + Vector2(2, 6), Vector2(104, 104)), false)
-	_texto(letra, r.position + Vector2(0, 130), d.nome, 19, Desenho.FUNDO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_texture_rect(retratos[id], Rect2(r.position + Vector2(3, 5), Vector2(102, 102)), false)
+	draw_rect(Rect2(r.position + Vector2(0, 112), Vector2(r.size.x, 26)), Desenho.COBALTO)
+	draw_rect(Rect2(r.position + Vector2(0, 110), Vector2(r.size.x, 3)), Desenho.OCRE)
+	_texto(letra, r.position + Vector2(0, 132), d.nome, 19 if d.nome.length() < 12 else 16, Desenho.VIDRADO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var falta: float = 1.0 - minf(1, p.energia[0] / d.custo)
 	if falta > 0:
 		draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * falta)), Color(Desenho.FUNDO, 0.55))

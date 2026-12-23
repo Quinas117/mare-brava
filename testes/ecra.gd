@@ -16,7 +16,13 @@ func _foto(nome: String) -> void:
 	root.get_texture().get_image().save_png("/tmp/foto_%s.png" % nome)
 func _process(_d: float) -> bool:
 	n += 1
-	if n == 10:
+	if n == 9:
+		_foto("menu0")
+		j._menu_ajuda()
+	if n == 11:
+		_foto("ajuda")
+		j._menu_inicial()
+	if n == 14:
 		_foto("menu")
 		j._menu_baralho()
 		var e: EscolhaBaralho = j.painel
@@ -25,11 +31,13 @@ func _process(_d: float) -> bool:
 		print("sem 8 cartas não guarda: ", e._guardar.disabled)
 		e._botoes[tirada].pressed.emit()
 		print("com 8 cartas guarda: ", not e._guardar.disabled and Baralhos.valido(e.escolhidas))
-	if n == 14:
+	if n == 18:
 		_foto("baralho")
-	if n == 15:
+	if n == 19:
 		j._comecar("vivo")
-	if n == 17:
+	if n == 22:
+		j.arena.cenario._vista = 0.0
+		j.arena.cenario.avancar(0.0, 1.0)
 		j.p.mao = [["craque", "viriato", "adamastor", "caravela"], ["galo", "fadista", "mister", "sardinhas"]]
 		j.p.energia = [10.0, 10.0]
 		var antes: int = j.p.tropas.size()
@@ -54,10 +62,10 @@ func _process(_d: float) -> bool:
 		for l in 2:
 			for q in [["mister", 9.0, 5.0], ["galo", 11.0, 6.5], ["fadista", 10.0, 9.0], ["sardinhas", 12.5, 8.0], ["viriato", 12.8, 4.6], ["sardinhas", 13.2, 9.0]]:
 				j.p._nova(q[0], Cartas.CARTAS[q[0]], l, Partida.espelho(l, Vector2(q[1], q[2])))
-	if n > 17 and n < 200:
+	if n > 22 and n < 200:
 		for k in 3:
 			j._process(1.0 / 30)
-	if n == 24: _foto("a")
+	if n == 30: _foto("a")
 	if n == 60:
 		for l in 2:
 			j.p.carris.append({"pos": Vector2(11 if l == 0 else 21, 4 + l * 5), "antes": Vector2(11, 4), "lado": l, "rumo": 1.0 if l == 0 else -1.0, "falta": 10.0, "d": Cartas.CARTAS.eletrico, "feitos": {}})

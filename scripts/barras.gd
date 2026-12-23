@@ -3,13 +3,14 @@ extends Node2D
 
 const ALTURA := {"craque": 2.5, "padeira": 2.6, "caretos": 2.1, "adamastor": 3.5, "guarita": 3.5, "castelo": 4.7, "mister": 2.7, "viriato": 3.1, "galo": 4.0, "fadista": 2.6, "sardinhas": 1.7, "caravela": 3.6}
 var arena: Arena
+var visiveis := false  # no menu não se mostram
 var letra: Font = preload("res://fontes/texto.woff2")
 
 func _process(_dt: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if arena == null or arena.p == null:
+	if arena == null or arena.p == null or not visiveis:
 		return
 	for u in arena.p.tropas:
 		if u.chegada > 0 or (not u.torre and u.vida >= u.d.vida):

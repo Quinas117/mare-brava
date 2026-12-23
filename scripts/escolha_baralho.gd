@@ -1,5 +1,5 @@
 class_name EscolhaBaralho
-extends PanelContainer
+extends Moldura
 ## Ecrã com as 12 cartas. Carregar numa carta põe-na ou tira-a do baralho.
 
 signal guardado(baralho: Array)
@@ -21,9 +21,6 @@ func _estilo(fundo: Color, borda: Color, grossura: int) -> StyleBoxFlat:
 
 func montar(atual: Array, retratos: Dictionary) -> void:
 	escolhidas = atual.duplicate()
-	var s := _estilo(Desenho.VIDRADO, Desenho.OCRE, 6)
-	s.set_content_margin_all(22)
-	add_theme_stylebox_override("panel", s)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -49,7 +46,7 @@ func montar(atual: Array, retratos: Dictionary) -> void:
 	for id in Cartas.CARTAS:
 		grelha.add_child(_carta(id, retratos[id]))
 	_detalhe = Label.new()
-	_detalhe.custom_minimum_size = Vector2(1000, 56)
+	_detalhe.custom_minimum_size = Vector2(1000, 30)
 	_detalhe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detalhe.add_theme_font_size_override("font_size", 21)
 	v.add_child(_detalhe)
@@ -75,7 +72,7 @@ func _ready() -> void:
 func _carta(id: String, retrato: Texture2D) -> Button:
 	var d: Dictionary = Cartas.CARTAS[id]
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(158, 172)
+	b.custom_minimum_size = Vector2(158, 168)
 	b.pressed.connect(_trocar.bind(id))
 	b.mouse_entered.connect(_mostrar.bind(id))
 	b.focus_entered.connect(_mostrar.bind(id))

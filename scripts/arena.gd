@@ -14,6 +14,10 @@ var _bolas: Array[MeshInstance3D] = []
 var _linhas: Array[MeshInstance3D] = []
 var _cacos: Array[Dictionary] = []
 var _aneis: Array[Dictionary] = []
+var _nuvens: Array[Dictionary] = []
+var _estrelas: Array[Dictionary] = []
+var _ruinas: Array[MeshInstance3D] = []
+var _fumo := 0.0
 var _zonas: Array[MeshInstance3D] = []
 var _fantasma: MeshInstance3D
 var _mira: MeshInstance3D
@@ -85,7 +89,10 @@ func limpar() -> void:
 	_tropas.clear()
 	for n in _linhas:
 		n.visible = false
-	for lista in [_cacos, _aneis]:
+	for n in _ruinas:
+		n.queue_free()
+	_ruinas.clear()
+	for lista in [_cacos, _aneis, _nuvens, _estrelas]:
 		for x in lista:
 			x.no.queue_free()
 		lista.clear()
@@ -104,6 +111,7 @@ func avancar(dt: float) -> void:
 			_tropas[id].no.queue_free()
 			_tropas.erase(id)
 	_mostrar_tiros()
+	_fumo = 0.03 if _fumo <= 0 else _fumo - dt
 	_mostrar_carris()
 	_mover_efeitos(dt)
 	_mostrar_escolha()
@@ -135,6 +143,8 @@ func _mostrar(u: Tropa, dt: float) -> void:
 		if x.partes.has("bandeira"):  # arriada enquanto o castelo não entra na defesa
 			var alto := 4.0 if p.castelo_acordado[u.lado] else 3.05
 			x.partes.bandeira.position.y = move_toward(x.partes.bandeira.position.y, alto, dt * 1.2)
+		if u.torre and u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:  # torre em apuros deita fumo
+			_nuvem(no.position + Vector3(randf_range(-.4, .4), 2.4, randf_range(-.3, .3)), _cinza, 0.36, Vector3(0.5, 1.5, 0), 1.3)
 		no.scale = Vector3.ONE * (1.0 + u.dor * 0.12) * (1.0 if u.torre else TAMANHO.caravela)
 		if u.chegada > 0:
 			no.position.y = maxf(0, u.chegada - 0.65) * 14
@@ -147,14 +157,20 @@ func _mostrar(u: Tropa, dt: float) -> void:
 		para = u.pos - u.antes
 	elif u.alvo != null:
 		para = u.alvo.pos - u.pos
-	if para.length() > 0.001:
+	if u.pose != INF:
+		x.rumo = u.pose
+	elif para.length() > 0.001:
 		x.rumo = lerp_angle(x.rumo, atan2(-para.y, para.x), minf(1, dt * 9))
 	# figuras de loiça: andam a bambolear, como peças empurradas à mão
 	var bambo := 0.0
 	var salto := 0.0
 	if u.anda:
+		var antes: float = x.passo
 		x.passo += dt * (5.0 + u.d.vel * 3.5) * (1.0 + u.balanco * 0.6)
 		bambo = sin(x.passo) * (0.07 if x.partes.has("perna_a") else 0.15)
+		if not u.voa() and int(antes / PI) != int(x.passo / PI) and absf(q.x - 16) > 1.3:  # pó a cada passada
+			for i in 3 if u.tipo == "adamastor" else 1:
+				_nuvem(Vector3(q.x, 0.12, q.y), _po, 0.34 if u.tipo == "adamastor" else 0.16, Vector3(randf_range(-.5, .5), .5, randf_range(-.3, .3)), 0.45)
 		salto = absf(cos(x.passo)) * (0.05 if u.tipo == "adamastor" else 0.13)
 	if u.voa():
 		salto = 1.1 + sin(t * 4.0 + u.id) * 0.14
@@ -180,7 +196,9 @@ func _mostrar(u: Tropa, dt: float) -> void:
 			inclina -= sin(golpe * PI) * 0.4
 			frente = sin(golpe * PI) * 0.25
 	_mexer(u, x, golpe, dt)
-	var esc := Vector3.ONE * tam
+	# respiração, para ninguém ficar completamente parado
+	var folego := sin(t * 2.6 + u.id * 1.7) * 0.018
+	var esc := Vector3(1 - folego, 1 + folego, 1 - folego) * tam
 	if u.chegada > 0 and not u.a_renascer:  # cai do ar e assenta
 		var k := 1.0 - u.chegada
 		salto += maxf(0, 1.0 - k / 0.35) * 5.0
@@ -256,6 +274,8 @@ func _mostrar_tiros() -> void:
 		n.mesh = _malha_bola() if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
 		n.position = Vector3(q.x, lerpf(de_cima, 2.1 if s.alvo.voa() else 1.0, k) + arco, q.y)
 		n.scale = Vector3.ONE * (1.5 if bola and s.forte else 1.1)
+		if bola and _fumo <= 0:
+			_nuvem(n.position, _fogo if s.forte else _espuma, 0.2 if s.forte else 0.13, Vector3.ZERO, 0.3)
 		n.rotation = Vector3(0, 0, sin(t * 9) * 0.4) if s.de == "fadista" else Vector3(t * 11, t * 7, 0)
 
 func _mostrar_carris() -> void:
@@ -272,6 +292,9 @@ func _mostrar_carris() -> void:
 			n.mesh = Bonecos.malha("eletrico", c.lado)
 			n.position = Vector3(q.x, 0.05 + absf(sin(t * 22)) * 0.05, q.y)
 			n.rotation = Vector3(sin(t * 18) * 0.04, 0 if c.rumo > 0 else PI, 0)
+			if _fumo <= 0:
+				_nuvem(n.position + Vector3(-c.rumo * 1.1, .2, randf_range(-.5, .5)), _po, 0.3, Vector3(0, .6, 0), 0.5)
+				_nuvem(n.position + Vector3(-c.rumo * .85, 2.7, 0), _fogo, 0.1, Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)), 0.25)
 			n.scale = Vector3.ONE * TAMANHO.eletrico * clampf(c.falta * 1.5, 0.05, 1)
 
 static var _feitas := {}
@@ -308,9 +331,21 @@ func acontecer(e: Dictionary) -> void:
 	var q := Vector3(e.pos.x, 0, e.pos.y)
 	match e.tipo:
 		"toque":
+			_estrela(q + Vector3(0, 1.0, 0), 1.15 if e.forte else 0.6, Desenho.OCRE if e.forte else Desenho.VIDRADO)
 			_partir(q + Vector3(0, 0.9, 0), 6 if e.forte else 3, [Desenho.VIDRADO, Desenho.OCRE], 0.5, 2.2)
+			if e.forte:
+				cenario.abalar(0.25)
 		"varrer":
 			_abrir_anel(q, e.raio, Desenho.VIDRADO, 0.3)
+			for i in 8:
+				var a := TAU * i / 8
+				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * e.raio * 0.6, _po, 0.18, Vector3(cos(a), .4, sin(a)) * 1.6, 0.4)
+		"golpe":
+			if e.quem in ["guarita", "castelo", "caravela"]:
+				_estrela(q + Vector3(0, {"guarita": 2.7, "castelo": 3.1, "caravela": 1.6}[e.quem], 0.7), 0.5, Color("fff0b0"))
+			elif e.quem == "adamastor":
+				_abrir_anel(q, 1.9, Desenho.PEDRA.lightened(.3), 0.4)
+				cenario.abalar(0.3)
 		"cura":
 			_abrir_anel(q, e.raio, Desenho.VERDE.lightened(0.3), 0.8)
 			_partir(q + Vector3(0, 0.6, 0), 24, [Color("f6c945"), Color("d99a4e")], 0.6, 3.0)
@@ -323,12 +358,24 @@ func acontecer(e: Dictionary) -> void:
 			_abrir_anel(q, 3.0, Desenho.EQUIPA[e.lado], 0.9)
 		"entrada":
 			_abrir_anel(q, 1.4, Desenho.EQUIPA[e.lado], 0.7)
+			for i in 7:
+				var a := TAU * i / 7
+				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .4, _po, 0.24, Vector3(cos(a), .5, sin(a)) * 1.8, 0.55, 0.35)
 		"queda":  # parte-se em cacos
 			_partir(q + Vector3(0, 0.7, 0), 26 if e.quem == "adamastor" else 12, [Desenho.EQUIPA[e.lado], Desenho.VIDRADO, Desenho.PEDRA if e.quem == "adamastor" else Desenho.EQUIPA_ESCURA[e.lado]], 1.0, 3.2)
 		"torre":
 			_partir(q + Vector3(0, 1.4, 0), 70, [Desenho.VIDRADO, Desenho.EQUIPA[e.lado], Desenho.VIDRADO], 2.0, 5.5)
 			_abrir_anel(q, 3.5, Desenho.VIDRADO, 0.6)
-			cenario.abalar()
+			for i in 16:
+				var a := TAU * i / 16
+				_nuvem(q + Vector3(cos(a), randf(), sin(a)) * .6, _cinza if i % 2 else _po, 0.6, Vector3(cos(a), .9, sin(a)) * 2.0, 1.2)
+			var resto := MeshInstance3D.new()
+			resto.mesh = Bonecos.malha("ruina", e.lado)
+			resto.position = q
+			resto.scale = Vector3.ONE * (1.35 if e.quem == "castelo" else 1.0)
+			add_child(resto)
+			_ruinas.append(resto)
+			cenario.abalar(1.0)
 
 func _partir(q: Vector3, quantos: int, cores: Array, tam: float, forca: float) -> void:
 	for i in quantos:
@@ -343,6 +390,58 @@ func _partir(q: Vector3, quantos: int, cores: Array, tam: float, forca: float) -
 		var v := Vector3(randf_range(-1, 1), randf_range(0.4, 1.5), randf_range(-1, 1)) * forca
 		_cacos.append({"no": n, "v": v, "gira": Vector3(randf_range(-9, 9), randf_range(-9, 9), 0), "t": randf_range(0.7, 1.4)})
 
+static var _bolha: SphereMesh
+static var _forma_estrela: ArrayMesh
+var _po := _baco(Color("d8cdb8"))
+var _cinza := _baco(Color("7d8590"))
+var _espuma := _baco(Color("ffffff"))
+var _fogo := _baco(Color("ffc23a"))
+
+func _baco(cor: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = cor
+	return m
+
+## Bolinha que cresce e encolhe: serve de pó, fumo, espuma e rasto.
+func _nuvem(q: Vector3, cor: Material, tam: float, v: Vector3, dura: float, atraso := 0.0) -> void:
+	if _nuvens.size() > 160:
+		return
+	if _bolha == null:
+		_bolha = Bonecos.bola(1.0, 10)
+	var n := MeshInstance3D.new()
+	n.mesh = _bolha
+	n.material_override = cor
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.position = q
+	n.scale = Vector3.ONE * 0.01
+	add_child(n)
+	_nuvens.append({"no": n, "v": v, "tam": tam * randf_range(.75, 1.2), "t": -atraso, "dura": dura})
+
+## Estrela de impacto virada para a câmara.
+func _estrela(q: Vector3, tam: float, cor: Color) -> void:
+	if _forma_estrela == null:
+		var pontos := PackedVector3Array()
+		for i in 16:
+			var a := Vector2.from_angle(TAU * i / 16) * (1.0 if i % 2 == 0 else 0.42)
+			var b := Vector2.from_angle(TAU * (i + 1) / 16) * (0.42 if i % 2 == 0 else 1.0)
+			pontos.append_array([Vector3.ZERO, Vector3(b.x, b.y, 0), Vector3(a.x, a.y, 0)])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pontos
+		_forma_estrela = ArrayMesh.new()
+		_forma_estrela.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var n := MeshInstance3D.new()
+	n.mesh = _forma_estrela
+	var m := _luz(cor)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = true
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.position = q
+	add_child(n)
+	_estrelas.append({"no": n, "tam": tam, "t": 0.0, "gira": randf() * TAU})
+
 func _abrir_anel(q: Vector3, raio: float, cor: Color, dura: float) -> void:
 	var n := MeshInstance3D.new()
 	n.mesh = _anel(0.86, 1.0)
@@ -352,6 +451,24 @@ func _abrir_anel(q: Vector3, raio: float, cor: Color, dura: float) -> void:
 	_aneis.append({"no": n, "raio": raio, "t": 0.0, "dura": dura})
 
 func _mover_efeitos(dt: float) -> void:
+	for c in _nuvens:
+		c.t += dt
+		if c.t < 0:
+			continue
+		var k: float = minf(1, c.t / c.dura)
+		c.no.position += c.v * dt * (1 - k * 0.7)
+		c.no.scale = Vector3.ONE * maxf(0.01, c.tam * sin(pow(k, 0.5) * PI))
+		if k >= 1:
+			c.no.queue_free()
+	_nuvens = _nuvens.filter(func(c): return c.t < c.dura)
+	for e in _estrelas:
+		e.t += dt
+		var k: float = minf(1, e.t / 0.2)
+		e.no.basis = cenario.camara.global_basis * Basis(Vector3.BACK, e.gira + k * .5) * Basis.from_scale(Vector3.ONE * e.tam * (0.45 + 0.75 * sin(k * PI * 0.75)))
+		e.no.material_override.albedo_color.a = 1 - k * k
+		if k >= 1:
+			e.no.queue_free()
+	_estrelas = _estrelas.filter(func(e): return e.t < 0.2)
 	for c in _cacos:
 		c.t -= dt
 		c.v.y -= 12 * dt

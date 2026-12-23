@@ -7,7 +7,12 @@ var _agua: MeshInstance3D
 var _areia: MeshInstance3D
 var _barcos: Array[Node3D] = []
 var _abalo := 0.0
+var _vista := 1.0
+var _vista_alvo := 1.0
+var _gaivotas: Array[Dictionary] = []
 var _t := 0.0
+const CAMARA_MENU := Vector3(18.4, 7.2, 21.5)
+const OLHAR_MENU := Vector3(18.4, 1.9, 8.0)
 const CAMARA := Vector3(16, 34, 40.2)
 const OLHAR := Vector3(16, 0, 8.75)
 
@@ -16,15 +21,74 @@ func _ready() -> void:
 	_chao()
 	_rio()
 	_casario()
+	_enfeites()
 
-func abalar() -> void:
-	_abalo = 1.0
+func _enfeites() -> void:
+	for x in [[Vector3(9, 6.2, 1), 9.0, .32, 0.0], [Vector3(24, 7, 3), 8.0, -.27, 2.0], [Vector3(16, 5.4, -1), 5.0, .4, 4.0]]:
+		var pecas := Bonecos.pecas("gaivota", 0)
+		var n := MeshInstance3D.new()
+		n.mesh = pecas.corpo
+		n.scale = Vector3.ONE * 1.3
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+		var asas := []
+		for a in pecas.partes:
+			var m := MeshInstance3D.new()
+			m.mesh = a.malha
+			m.position = a.pivo
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(m)
+			asas.append(m)
+		_gaivotas.append({"no": n, "asas": asas, "centro": x[0], "raio": x[1], "v": x[2], "fase": x[3]})
+	var g := Node3D.new()
+	# bandeirinhas de festa entre candeeiros, no cais
+	var cores := [Desenho.EQUIPA[0], Desenho.OCRE, Color("d2453b"), Desenho.VERDE]
+	for troco in [[-2.5, 13.2], [18.8, 34.5]]:
+		var passos := 3
+		var largo: float = (troco[1] - troco[0]) / passos
+		for i in passos + 1:
+			var x: float = troco[0] + i * largo
+			Bonecos.por(g, Bonecos.cone(.07, .05, 2.6, 10), Desenho.FUNDO, Vector3(x, 1.1, -.75))
+			Bonecos.por(g, Bonecos.bola(.17, 14), Color("fff0b8"), Vector3(x, 2.5, -.75))
+			Bonecos.por(g, Bonecos.cone(.2, .03, .14, 10), Desenho.FUNDO, Vector3(x, 2.7, -.75))
+			if i == passos:
+				continue
+			for k in 9:
+				var f := (k + .5) / 9.0
+				var y := 2.25 - sin(f * PI) * .5
+				Bonecos.por(g, Bonecos.cone(.0, .15, .3, 3), cores[(k + i) % 4], Vector3(x + f * largo, y, -.75), Vector3(0, 90, 0), Vector3(.2, 1, 1))
+	# cestos de laranjas, barris e redes
+	for q in [Vector3(3, 0, -.6), Vector3(10.2, 0, -.55), Vector3(21.5, 0, -.6), Vector3(29.4, 0, -.55)]:
+		Bonecos.por(g, Bonecos.cone(.24, .32, .36, 14), Color("b87a3d"), q + Vector3(0, .05, 0), Vector3.ZERO, Vector3.ONE, .7)
+		for i in 5:
+			Bonecos.por(g, Bonecos.bola(.12, 10), Color("ee8a1f"), q + Vector3(cos(i * 1.3) * .15, .28 + (.1 if i == 4 else 0.0), sin(i * 1.3) * .15))
+		Bonecos.por(g, Bonecos.cone(.26, .26, .6, 14), Color("7d4a24"), q + Vector3(.75, .12, 0), Vector3.ZERO, Vector3.ONE, .7)
+		for h in [-.1, .32]:
+			Bonecos.por(g, Bonecos.cone(.275, .275, .06, 14), Desenho.PEDRA, q + Vector3(.75, h, 0))
+	_juntar(g)
+
+## Aproxima a câmara das figuras no menu e afasta-a para jogar.
+func enquadrar(menu: bool) -> void:
+	_vista_alvo = 1.0 if menu else 0.0
+
+func abalar(forca := 1.0) -> void:
+	_abalo = maxf(_abalo, forca)
 
 func avancar(dt: float, nivel: float) -> void:
 	_t += dt
 	_abalo = maxf(0, _abalo - dt * 2.0)
 	camara.h_offset = sin(_t * 47) * 0.22 * _abalo
 	camara.v_offset = sin(_t * 61) * 0.22 * _abalo
+	_vista = move_toward(_vista, _vista_alvo, dt * 1.1)
+	var k := smoothstep(0.0, 1.0, _vista)
+	camara.look_at_from_position(CAMARA.lerp(CAMARA_MENU, k), OLHAR.lerp(OLHAR_MENU, k))
+	camara.fov = lerpf(24, 30, k)
+	for g in _gaivotas:
+		var a: float = _t * g.v + g.fase
+		g.no.position = g.centro + Vector3(cos(a) * g.raio, sin(_t * .7 + g.fase) * .4, sin(a) * g.raio * .55)
+		g.no.rotation.y = -a - PI / 2 * signf(g.v) if g.v > 0 else -a + PI / 2
+		for i in 2:
+			g.asas[i].rotation.x = (1 if i == 0 else -1) * sin(_t * 6 + g.fase) * 0.5
 	_agua.position.y = lerpf(-0.78, -0.38, nivel)
 	_areia.position.y = lerpf(-0.62, -1.35, nivel)
 	for i in _barcos.size():

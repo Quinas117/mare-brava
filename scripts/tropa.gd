@@ -17,6 +17,7 @@ var golpe := 0.0    # animação do golpe
 var dor := 0.0      # clarão ao sofrer dano
 var virada := 1.0
 var anda := false
+var pose := INF         # rumo fixo, só para a montra do menu
 var torre := false     # conta para a vitória
 var edificio := false  # não se mexe: torres e caravelas
 var lento := 0.0

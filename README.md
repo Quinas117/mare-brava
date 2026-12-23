@@ -2,7 +2,7 @@
 
 Jogo de duelo de torres para Windows, com figuras e temas portugueses, em que jogas contra o computador. Escolhes um baralho entre 12 cartas e tentas derrubar as torres do adversário.
 
-Versão atual: 0.5.
+Versão atual: 0.6.
 
 ## Abrir o projeto
 

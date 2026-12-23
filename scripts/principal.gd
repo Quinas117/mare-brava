@@ -25,6 +25,10 @@ func _ready() -> void:
 		var s := StyleBoxFlat.new()
 		s.bg_color = {"normal": Desenho.COBALTO, "hover": Desenho.EQUIPA[0], "pressed": Desenho.FUNDO, "focus": Color.TRANSPARENT}[estado]
 		s.set_content_margin_all(12)
+		s.set_corner_radius_all(6)
+		if estado != "focus":  # rebordo de peça vidrada
+			s.border_width_bottom = 5 if estado != "pressed" else 0
+			s.border_color = s.bg_color.darkened(0.45)
 		if estado == "focus":
 			s.set_border_width_all(4)
 			s.border_color = Desenho.OCRE
@@ -32,6 +36,7 @@ func _ready() -> void:
 	var parado := StyleBoxFlat.new()
 	parado.bg_color = Desenho.PEDRA
 	parado.set_content_margin_all(12)
+	parado.set_corner_radius_all(6)
 	tema.set_stylebox("disabled", "Button", parado)
 	tema.set_color("font_disabled_color", "Button", Desenho.VIDRADO)
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
@@ -42,16 +47,10 @@ func _ready() -> void:
 	$Interface/Barras.arena = arena
 	_menu_inicial()
 
-func _abrir(cabeca: String, textos: Array, botoes: Array) -> void:
+func _abrir(cabeca: String, textos: Array, botoes: Array, a_esquerda := false) -> void:
 	_fechar()
-	painel = PanelContainer.new()
+	painel = Moldura.new()
 	painel.theme = tema
-	var s := StyleBoxFlat.new()
-	s.bg_color = Desenho.VIDRADO
-	s.set_border_width_all(6)
-	s.border_color = Desenho.OCRE
-	s.set_content_margin_all(30)
-	painel.add_theme_stylebox_override("panel", s)
 	painel.custom_minimum_size.x = 560
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 9)
@@ -85,8 +84,10 @@ func _abrir(cabeca: String, textos: Array, botoes: Array) -> void:
 		bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(bt)
 	$Menus.add_child(painel)
-	painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	painel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if a_esquerda else Control.PRESET_CENTER)
+	if a_esquerda:
+		painel.position.x = 36
+	painel.grow_horizontal = Control.GROW_DIRECTION_END if a_esquerda else Control.GROW_DIRECTION_BOTH
 	painel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	(v.get_child(1 + textos.size()) as Button).grab_focus()
 
@@ -104,18 +105,36 @@ func _menu_inicial() -> void:
 	arena.p = p
 	mao.queue_redraw()
 	arena.carta = ""
+	$Interface/Barras.visiveis = false
+	arena.cenario.enquadrar(true)
+	_montra()
 	_abrir("Maré Brava", [
-		"Derruba o castelo do adversário ou acaba com mais torres derrubadas. São 3 minutos, mais minuto e meio com energia a dobrar.",
-		"Arrasta uma carta para o teu lado do campo, ou carrega nela e depois no sítio. As tropas atacam sozinhas.",
-		"O castelo só começa a defender depois de cair uma das guaritas. Na maré baixa abre-se um banco de areia a meio do rio.",
+		"Duelo de torres à beira-rio, com loiça que se parte.",
 	], [
 		["Jogar com mar calmo (fácil)", _comecar.bind("calmo")],
 		["Jogar com mar vivo (médio)", _comecar.bind("vivo")],
 		["Jogar com mar bravo (difícil)", _comecar.bind("bravo")],
+		["Como se joga", _menu_ajuda],
 		["Baralho", _menu_baralho, true],
 		["Som", _menu_som.bind(_menu_inicial), true],
 		["Sair", get_tree().quit, true],
-	])
+	], true)
+
+## Algumas figuras em pose, ao lado do menu.
+func _montra() -> void:
+	for x in [["adamastor", 0, 22.2, 6.6, -75], ["craque", 0, 19.6, 10.6, -65], ["padeira", 1, 23.6, 10.9, -110], ["galo", 0, 21.5, 12.2, -60], ["viriato", 1, 25.2, 8.2, -115], ["fadista", 0, 18.6, 7.6, -65]]:
+		var u := p._nova(x[0], Cartas.CARTAS[x[0]], x[1], Vector2(x[2], x[3]))
+		u.pose = deg_to_rad(x[4])
+
+func _menu_ajuda() -> void:
+	_abrir("Como se joga", [
+		"Derruba o castelo do adversário ou acaba com mais torres derrubadas. São 3 minutos, mais minuto e meio com energia a dobrar.",
+		"Arrasta uma carta para o teu lado do campo, ou carrega nela e depois no sítio. As tropas atacam sozinhas.",
+		"O castelo só começa a defender depois de cair uma das guaritas.",
+		"Na maré baixa abre-se um banco de areia a meio do rio.",
+		"Se houver empate no fim, perde quem tiver a torre com menos vida.",
+		"Teclas: 1 a 4 escolhem cartas, Esc faz pausa, M corta o som e F11 põe em ecrã inteiro.",
+	], [["Voltar", _menu_inicial]])
 
 func _menu_baralho() -> void:
 	_fechar()
@@ -140,6 +159,8 @@ func _comecar(qual: String) -> void:
 	arena.p = p
 	arena.limpar()
 	mao.p = p
+	$Interface/Barras.visiveis = true
+	arena.cenario.enquadrar(false)
 	_escolher(-1)
 	resto = 0.0
 	sons.musica("partida")
