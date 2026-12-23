@@ -1,7 +1,7 @@
 extends Node2D
 ## Barras de vida por cima das figuras.
 
-const ALTURA := {"craque": 3.7, "padeira": 3.6, "caretos": 2.1, "adamastor": 3.5, "guarita": 4.7, "castelo": 6.2, "mister": 2.7, "viriato": 3.1, "galo": 4.0, "fadista": 2.6, "sardinhas": 1.7, "caravela": 3.6}
+const ALTURA := {"craque": 3.7, "padeira": 3.6, "caretos": 2.1, "adamastor": 3.5, "guarita": 4.1, "castelo": 7.3, "mister": 2.7, "viriato": 3.1, "galo": 4.0, "fadista": 2.6, "sardinhas": 1.7, "caravela": 3.6}
 var arena: Arena
 var _pintadas := false
 var visiveis := false  # no menu não se mostram
@@ -21,10 +21,9 @@ func _draw() -> void:
 		var w := 62.0 if u.torre else (48.0 if u.tipo == "adamastor" else 30.0)
 		var c := arena.ecra(arena.onde_esta(u), ALTURA.get(u.tipo, 2.4))
 		var r := Rect2((c - Vector2(w / 2, 4)).round(), Vector2(w, 7))
-		draw_rect(r.grow(2), Desenho.FUNDO)
-		draw_rect(r, Desenho.VIDRADO)
-		draw_rect(Rect2(r.position, Vector2(w * clampf(u.vida / u.d.vida, 0, 1), 7)), Desenho.EQUIPA[u.lado])
+		draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.85), 5), r.grow(2))
+		draw_style_box(Desenho.placa(Desenho.EQUIPA[u.lado].lightened(0.12), 3), Rect2(r.position, Vector2(maxf(4, w * clampf(u.vida / u.d.vida, 0, 1)), 7)))
 		if u.torre:
 			var q := r.position - Vector2(0, 5)
-			draw_string_outline(letra, q, str(ceili(u.vida)), HORIZONTAL_ALIGNMENT_CENTER, w, 17, 6, Desenho.VIDRADO)
-			draw_string(letra, q, str(ceili(u.vida)), HORIZONTAL_ALIGNMENT_CENTER, w, 17, Desenho.FUNDO)
+			draw_string_outline(letra, q, str(ceili(u.vida)), HORIZONTAL_ALIGNMENT_CENTER, w, 17, 5, Color(Desenho.TINTA, 0.9))
+			draw_string(letra, q, str(ceili(u.vida)), HORIZONTAL_ALIGNMENT_CENTER, w, 17, Desenho.VIDRADO)

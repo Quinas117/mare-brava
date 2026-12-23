@@ -3,7 +3,8 @@ extends Node
 ## Níveis gráficos. Mede as imagens por segundo durante a partida e baixa o peso sozinho se o computador não acompanhar.
 
 const NOMES := ["leves", "equilibrados", "máximos"]
-const ESCALAS := [1.0, 0.85, 0.7]
+const ESCALAS := [1.0, 1.0, 0.85, 0.7]  # o primeiro degrau tira só a suavização extra dos contornos
+const AFINACAO := 2  # muda quando os níveis mudam, para não herdar uma descida feita com valores antigos
 const RELATORIO := "user://desempenho.txt"
 
 signal baixou
@@ -31,10 +32,13 @@ func montar(cenario: Cenario) -> void:
 		nivel = 0
 	nivel = clampi(int(o.get_value("graficos", "nivel", nivel)), 0, 2)
 	passo = clampi(int(o.get_value("graficos", "passo", 0)), 0, ESCALAS.size() - 1)
+	if int(o.get_value("graficos", "afinacao", 0)) != AFINACAO:
+		passo = 0
+		nivel = maxi(nivel, 0 if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else 1)
 	mostrar = bool(o.get_value("graficos", "contador", true))
 	if OS.get_cmdline_user_args().has("--maximos"):
 		nivel = 2
-	rotulo.position = Vector2(8, 50)
+	rotulo.position = Vector2(20, 62)
 	rotulo.add_theme_font_size_override("font_size", 15)
 	rotulo.add_theme_color_override("font_color", Desenho.VIDRADO)
 	rotulo.add_theme_color_override("font_shadow_color", Desenho.FUNDO)
@@ -61,6 +65,7 @@ func guardar() -> void:
 	o.load(Sons.FICHEIRO)
 	o.set_value("graficos", "nivel", nivel)
 	o.set_value("graficos", "passo", passo)
+	o.set_value("graficos", "afinacao", AFINACAO)
 	o.set_value("graficos", "contador", mostrar)
 	o.save(Sons.FICHEIRO)
 
@@ -78,18 +83,25 @@ func aplicar() -> void:
 	_sol.light_angular_distance = 0.6 if alto else 0.0
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if alto else DirectionalLight3D.SHADOW_ORTHOGONAL
 	RenderingServer.directional_shadow_atlas_set_size(2048 if nivel == 0 else 4096, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if alto else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
-	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][nivel]
-	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if nivel == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if nivel == 0 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	_contornos()
 	_escala()
 
-## Acima de 1080 linhas o 3D é desenhado mais pequeno e ampliado. Os menus e as letras ficam sempre nítidos.
+## Contornos: várias amostras por píxel e, nos níveis de cima, SMAA. O primeiro degrau tira o SMAA.
+func _contornos() -> void:
+	var v := get_viewport()
+	var cheio := passo == 0
+	v.msaa_3d = [Viewport.MSAA_2X if cheio else Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][nivel]
+	v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if cheio and nivel > 0 else (Viewport.SCREEN_SPACE_AA_FXAA if v.msaa_3d == Viewport.MSAA_DISABLED else Viewport.SCREEN_SPACE_AA_DISABLED)
+
+## Acima do limite de linhas o 3D é desenhado mais pequeno e ampliado. Os menus e as letras ficam sempre nítidos.
 func _escala() -> void:
 	var v := get_viewport()
 	var linhas := maxf(1.0, get_window().size.y)
-	var limite := 1440.0 if nivel == 2 else 1080.0
+	var limite := 1080.0 if nivel == 0 else 1440.0
 	v.scaling_3d_scale = clampf(minf(1.0, limite / linhas) * ESCALAS[passo], 0.4, 1.0)
 	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if v.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	v.fsr_sharpness = 0.6  # o valor de origem aguça demais e volta a mostrar os degraus
 
 func _limpar_medida() -> void:
 	_soma = 0.0
@@ -127,7 +139,7 @@ func baixar() -> bool:
 		passo += 1
 	elif nivel > 0:
 		nivel -= 1
-		passo = 1
+		passo = 2
 	else:
 		return false
 	aplicar()

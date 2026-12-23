@@ -57,7 +57,7 @@ func _retrato(id: String) -> Texture2D:
 	return vp.get_texture()
 
 func retangulo(casa: int) -> Rect2:
-	return Rect2(200 + casa * 118, 572, 108, 138)
+	return Rect2(300 + casa * 118, 570, 108, 138)
 
 func carta_em(q: Vector2) -> int:
 	if p != null:
@@ -80,70 +80,90 @@ func _texto(f: Font, q: Vector2, s: String, tam: int, cor: Color, larg := -1.0, 
 func _draw() -> void:
 	if p == null:
 		return
-	draw_rect(Rect2(0, 0, 1280, 46), Color(Desenho.FUNDO, 0.92))
-	draw_rect(Rect2(0, 46, 1280, 3), Desenho.OCRE)
-	draw_rect(Rect2(0, 600, 1280, 120), Desenho.FUNDO)
-	draw_rect(Rect2(0, 597, 1280, 3), Desenho.OCRE)
+	# a água escurece um pouco para baixo, só para as cartas se destacarem
+	var some := Color(Desenho.TINTA, 0.0)
+	var fundo := Color(Desenho.TINTA, 0.7)
+	draw_polygon([Vector2(0, 590), Vector2(1280, 590), Vector2(1280, 720), Vector2(0, 720)], [some, some, fundo, fundo])
 	_topo()
+	_seguinte(Rect2(206, 616, 76, 92))
 	for i in p.mao[0].size():
 		_carta(i)
-	var n: int = p.mao[0].size()
-	var seg := Rect2(200 + n * 118 + 6, 626, 70, 86)
-	_texto(letra, seg.position - Vector2(0, 10), "A seguir", 17, Desenho.VIDRADO, 70, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_rect(seg, Desenho.VIDRADO.darkened(0.15))
-	draw_texture_rect(retratos[p.fila[0][0]], Rect2(seg.position + Vector2(0, 12), Vector2(70, 70)), false)
-	_energia(Rect2(200 + n * 118 + 104, 652, 400, 34))
+	_energia(Rect2(784, 628, 290, 80))
 	if aviso_t > 0:
-		var k := minf(1, aviso_t * 2)
-		var r := Rect2(440, 70, 400, 44)
-		draw_rect(r, Color(Desenho.FUNDO, 0.88 * k))
-		_texto(letra, r.position + Vector2(0, 30), aviso, 24, Color(Desenho.VIDRADO, k), 400, HORIZONTAL_ALIGNMENT_CENTER)
+		var k := snappedf(minf(1, aviso_t * 2), 0.1)
+		var w := letra.get_string_size(aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 48
+		var r := Rect2(640 - w / 2, 100, w, 44)
+		draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.86 * k), 22), r)
+		_texto(letra, r.position + Vector2(0, 30), aviso, 24, Color(Desenho.VIDRADO, k), w, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _placa(r: Rect2, raio := 16) -> void:
+	draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.78), raio, Color.TRANSPARENT, 8), r)
 
 func _topo() -> void:
 	var s := ceili(p.tempo_restante())
 	var urgente := s <= 10 or p.prolongamento
-	_texto(titulo, Vector2(540, 36), "%d:%02d" % [s / 60, s % 60], 32, Desenho.OCRE if urgente else Desenho.VIDRADO, 200, HORIZONTAL_ALIGNMENT_CENTER)
-	_texto(letra, Vector2(64, 32), "Tu", 24, Desenho.VIDRADO)
-	_texto(letra, Vector2(1016, 32), "Computador", 24, Desenho.VIDRADO, 200, HORIZONTAL_ALIGNMENT_RIGHT)
-	for lado in 2:
-		for i in 3:
-			var q := Vector2(112 + i * 26, 24) if lado == 0 else Vector2(1074 - i * 26, 24)
-			var tem := i < p.pontos(lado)
-			draw_rect(Rect2(q - Vector2(8, 8), Vector2(16, 16)), Desenho.EQUIPA[lado] if tem else Color(Desenho.VIDRADO, 0.2))
 	var m := p.mare()
-	var txt: String = ("Maré baixa, sobe em %d s" if m.baixa else "Maré alta, desce em %d s") % ceili(m.falta)
-	_texto(letra, Vector2(740, 32), txt, 19, Desenho.AREIA if m.baixa else Color("9fc0ea"))
-	if p.energia_dupla():
-		_texto(letra, Vector2(330, 32), "Energia a dobrar", 19, Desenho.OCRE)
+	_placa(Rect2(546, 10, 188, 76))
+	_texto(titulo, Vector2(546, 46), "%d:%02d" % [s / 60, s % 60], 36, Color("ffb65c") if urgente else Desenho.VIDRADO, 188, HORIZONTAL_ALIGNMENT_CENTER)
+	var cor: Color = Desenho.AREIA if m.baixa else Desenho.ESPUMA
+	var txt: String = ("Maré sobe em %d s" if m.baixa else "Maré desce em %d s") % ceili(m.falta)
+	_texto(letra, Vector2(546, 72), txt, 18, cor, 188, HORIZONTAL_ALIGNMENT_CENTER)
+	for lado in 2:
+		var r := Rect2(16, 10, 184, 44) if lado == 0 else Rect2(1080, 10, 184, 44)
+		_placa(r, 22)
+		draw_circle(Vector2(r.position.x + 24 if lado == 0 else r.end.x - 24, 32), 9, Desenho.EQUIPA[lado], true, -1, true)
+		_texto(letra, Vector2(r.position.x + 42, 41), ["Tu", "Bot"][lado], 25, Desenho.VIDRADO, 92, HORIZONTAL_ALIGNMENT_LEFT if lado == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+		for i in 3:  # uma coroa por torre derrubada
+			var x := r.position.x + 88 + i * 30 if lado == 0 else r.end.x - 102 - i * 30
+			_coroa(Vector2(x, 32), Color("f7c04a") if i < p.pontos(lado) else Color(Desenho.VIDRADO, 0.22))
+
+func _coroa(c: Vector2, cor: Color) -> void:
+	var pontos := PackedVector2Array()
+	for q in [[-10, 8], [-12, -5], [-5, 0], [0, -9], [5, 0], [12, -5], [10, 8]]:
+		pontos.append(c + Vector2(q[0], q[1]))
+	draw_colored_polygon(pontos, cor)
+	pontos.append(pontos[0])
+	draw_polyline(pontos, cor, 1.0, true)
+
+func _seguinte(r: Rect2) -> void:
+	_texto(letra, r.position - Vector2(0, 9), "A seguir", 17, Desenho.VIDRADO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_style_box(Desenho.placa(Color("c9d6d4"), 12, Color.TRANSPARENT, 6), r)
+	draw_texture_rect(retratos[p.fila[0][0]], Rect2(r.position + Vector2(3, 11), Vector2(70, 70)), false)
 
 func _carta(i: int) -> void:
 	var r := retangulo(i)
 	if i == escolhida:
-		r.position.y -= 10
+		r.position.y -= 14
 	var id: String = p.mao[0][i]
 	var d: Dictionary = Cartas.CARTAS[id]
-	draw_rect(r.grow(4), Desenho.OCRE if i == escolhida else Desenho.COBALTO)
-	draw_rect(r, Desenho.VIDRADO)
-	for q in [[r.position, 0.0], [r.position + Vector2(r.size.x, 0), PI / 2]]:
-		draw_arc(q[0], 34, q[1], q[1] + PI / 2, 12, Color(Desenho.COBALTO, 0.3), 4, true)
-	draw_texture_rect(retratos[id], Rect2(r.position + Vector2(3, 5), Vector2(102, 102)), false)
-	draw_rect(Rect2(r.position + Vector2(0, 112), Vector2(r.size.x, 26)), Desenho.COBALTO)
-	draw_rect(Rect2(r.position + Vector2(0, 110), Vector2(r.size.x, 3)), Desenho.OCRE)
-	_texto(letra, r.position + Vector2(0, 132), d.nome, 19 if d.nome.length() < 12 else 16, Desenho.VIDRADO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_style_box(Desenho.placa(Color("fbf6ea"), 14, Color("ffc857") if i == escolhida else Color("fbf6ea"), 14 if i == escolhida else 8), r)
+	draw_style_box(Desenho.placa(Color("cfe3e0"), 10), Rect2(r.position + Vector2(5, 5), Vector2(98, 102)))
+	draw_texture_rect(retratos[id], Rect2(r.position + Vector2(5, 6), Vector2(98, 98)), false)
+	_texto(letra, r.position + Vector2(0, 129), d.nome, 19 if d.nome.length() < 12 else 16, Desenho.TINTA, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var falta: float = 1.0 - minf(1, p.energia[0] / d.custo)
 	if falta > 0:
-		draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * falta)), Color(Desenho.FUNDO, 0.55))
-	draw_circle(r.position + Vector2(14, 14), 17, Desenho.FUNDO)
-	draw_circle(r.position + Vector2(14, 14), 14, Desenho.OCRE)
-	_texto(titulo, r.position + Vector2(0, 22), str(d.custo), 22, Desenho.FUNDO, 28, HORIZONTAL_ALIGNMENT_CENTER)
-	_texto(letra, r.position + Vector2(r.size.x - 18, 20), str(i + 1), 17, Desenho.COBALTO)
+		draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.5), 14), Rect2(r.position, Vector2(r.size.x, maxf(28, r.size.y * falta))))
+	var c := r.position + Vector2(13, 13)
+	draw_circle(c, 18, Desenho.TINTA, true, -1, true)
+	draw_circle(c, 15, Desenho.ESPUMA, true, -1, true)
+	_texto(titulo, c + Vector2(-15, 8), str(d.custo), 22, Desenho.TINTA, 30, HORIZONTAL_ALIGNMENT_CENTER)
+	_texto(letra, r.position + Vector2(r.size.x - 19, 24), str(i + 1), 16, Color(Desenho.TINTA, 0.55))
 
 func _energia(r: Rect2) -> void:
-	draw_rect(r.grow(4), Desenho.COBALTO)
-	var w := r.size.x / 10
+	_placa(r)
+	var tem: float = p.energia[0]
+	_texto(letra, r.position + Vector2(18, 31), "Energia", 21, Desenho.VIDRADO)
+	if p.energia_dupla():
+		var e := Rect2(r.position + Vector2(98, 12), Vector2(92, 25))
+		draw_style_box(Desenho.placa(Color("ffb65c"), 12), e)
+		_texto(letra, e.position + Vector2(0, 19), "a dobrar", 17, Desenho.TINTA, e.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_texto(titulo, r.position + Vector2(r.size.x - 78, 34), str(floori(tem)), 28, Desenho.ESPUMA, 60, HORIZONTAL_ALIGNMENT_RIGHT)
+	var w := (r.size.x - 36) / 10
 	for i in 10:
-		var c := Rect2(r.position + Vector2(i * w + 2, 2), Vector2(w - 4, r.size.y - 4))
-		draw_rect(c, Color(Desenho.FUNDO, 0.8))
-		var k := clampf(p.energia[0] - i, 0, 1)
-		draw_rect(Rect2(c.position, Vector2(c.size.x * k, c.size.y)), Desenho.OCRE if k >= 1 else Desenho.OCRE.darkened(0.35))
-	_texto(letra, r.position - Vector2(0, 12), "Energia  %d" % floori(p.energia[0]), 22, Desenho.VIDRADO)
+		var c := Rect2(r.position + Vector2(18 + i * w + 1.5, 47), Vector2(w - 3, 18))
+		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.13), 5), c)
+		var k := clampf(tem - i, 0, 1)
+		if k >= 1:
+			draw_style_box(Desenho.placa(Desenho.ESPUMA, 5), c)
+		elif k > 0.2:
+			draw_style_box(Desenho.placa(Color(Desenho.ESPUMA, 0.5), 5), Rect2(c.position, Vector2(c.size.x * k, c.size.y)))

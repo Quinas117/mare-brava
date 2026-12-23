@@ -13,7 +13,8 @@ void fragment(){
 	float d = min(caixa(w.xz, vec2(-0.36, -0.36), vec2(15.36, 14.36)), caixa(w.xz, vec2(16.64, -0.36), vec2(32.36, 14.36)));
 	d = min(d, min(caixa(w.xz, vec2(-9.0, -14.0), vec2(14.1, -0.8)), caixa(w.xz, vec2(17.9, -14.0), vec2(41.0, -0.8))));
 	float r = texture(ruido, w.xz * 0.5 + n * 0.3 + vec2(0.0, 0.03) * TIME).r;
-	float espuma = smoothstep(0.55, 0.85, r + smoothstep(0.45, 0.0, d) * 0.45) * smoothstep(0.55, 0.05, d);
+	r = mix(r, texture(ruido, w.xz * 1.3 - n * 0.2).r, 0.3);
+	float espuma = smoothstep(0.42, 1.0, r + smoothstep(0.6, 0.0, d) * 0.45) * smoothstep(0.75, 0.0, d);  // sem recortes duros, que ao longe parecem píxeis
 	float raso = exp(-d * 1.4);
 	vec3 c = mix(vec3(0.006, 0.045, 0.075), vec3(0.025, 0.14, 0.14), raso);
 	ALBEDO = mix(c, vec3(0.75, 0.8, 0.8), espuma);

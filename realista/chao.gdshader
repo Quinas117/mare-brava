@@ -20,7 +20,8 @@ void fragment(){
 	c = mix(c, c * vec3(1.0, 0.95, 0.86), r2 * 0.7);
 	float sujo = smoothstep(0.42, 0.8, n) * 0.28 + smoothstep(0.06, 0.0, lado) * 0.22;
 	c *= 1.0 - sujo * vec3(0.75, 0.85, 1.0);
-	float lasca = smoothstep(0.75, 0.78, n2 + smoothstep(0.09, 0.0, lado) * 0.28) ;
+	// ao longe cada lasca é mais pequena do que um píxel e só faria pontinhos: desaparece com a distância
+	float lasca = smoothstep(0.75, 0.80, n2 + smoothstep(0.09, 0.0, lado) * 0.28) * (1.0 - smoothstep(0.006, 0.016, larg));
 	c = mix(c, vec3(0.50, 0.33, 0.22), lasca * 0.8);
 	ALBEDO = mix(c, vec3(0.20, 0.18, 0.155), junta);
 	ROUGHNESS = mix(0.13 + 0.25 * n2 * n + sujo * 0.6, 0.92, max(junta, lasca));

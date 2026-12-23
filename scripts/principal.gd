@@ -265,9 +265,9 @@ func _final() -> void:
 	var cabeca: String = {0: "Ganhaste!", 1: "Perdeste", -1: "Empate"}[p.vencedor]
 	sons.tocar("vitoria" if p.vencedor == 0 else "derrota")
 	sons.musica("menu")
-	var linhas := ["Torres derrubadas: tu %d, computador %d." % [p.pontos(0), p.pontos(1)]]
+	var linhas := ["Torres derrubadas: tu %d, bot %d." % [p.pontos(0), p.pontos(1)]]
 	if p.motivo == "vida":
-		linhas.append("Decidiu a torre mais fraca: a tua com %d de vida, a do computador com %d." % [ceili(p.mais_fraca(0)), ceili(p.mais_fraca(1))])
+		linhas.append("Decidiu a torre mais fraca: a tua com %d de vida, a do bot com %d." % [ceili(p.mais_fraca(0)), ceili(p.mais_fraca(1))])
 	_abrir(cabeca, linhas,
 		[["Jogar outra vez", func(): _comecar(nivel)], ["Menu inicial", _menu_inicial]])
 

@@ -151,6 +151,10 @@ static func _novo_material(n: String) -> Material:
 		"vidro": return _liso(Color(0.02, 0.028, 0.035), 0.06)
 		"candeeiro": return _liso(Color(0.75, 0.72, 0.62), 0.15)
 		"ferro": return _liso(Color(0.035, 0.037, 0.04), 0.45, 0.7)
+		"ouro": return _liso(Color(0.93, 0.62, 0.2), 0.32, 0.85)
+		"joia": return _liso(Color(0.5, 0.02, 0.05), 0.4)
+		"tapete_a": return _liso(Color("1c3f94"), 0.95)
+		"tapete_b": return _liso(Color("a83a12"), 0.95)
 		"areia": return _pbr("calcada", 0.25, Color(1.5, 1.25, 0.85), 0.4, false)
 		"bandeira_a", "bandeira_b":
 			var b := _liso(Color("1c3f94") if n.ends_with("a") else Color("c9881d"), 0.85)
@@ -160,6 +164,10 @@ static func _novo_material(n: String) -> Material:
 			return b
 		"chao": return _sombreador("chao.gdshader", {"azul": tex("azulejo_a.png"), "ocre": tex("azulejo_b.png"), "ruido": ruido()})
 		"agua": return _sombreador("agua.gdshader", {"onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
+	if n.begins_with("cupula"):  # louça vidrada, de brilho largo para não cintilar ao longe
+		var c := _liso(Color.WHITE, 0.3)
+		c.vertex_color_use_as_albedo = true
+		return c
 	var t := _liso(Color.WHITE, 0.18 if n == "telha_a" else 0.75)
 	t.vertex_color_use_as_albedo = true
 	t.normal_enabled = true
@@ -192,7 +200,7 @@ static func torre(tipo: String, lado: int) -> Node3D:
 		n.rotation.y = 0.0 if lado == 0 else PI
 		var b := peca("bandeira_" + t)
 		b.name = "Bandeira"
-		b.position.y = 5.0
+		b.position = Vector3(-1.55, 4.3, -1.55)  # no torreão de trás
 		n.add_child(b)
 	return n
 

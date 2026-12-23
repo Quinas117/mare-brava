@@ -110,13 +110,6 @@ static func _vidrado(i: int) -> StandardMaterial3D:
 			m.vertex_color_is_srgb = true
 			m.roughness = brilho
 			m.metallic_specular = 0.5
-			var traco := StandardMaterial3D.new()  # contorno fino, como na loiça pintada à mão
-			traco.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			traco.cull_mode = BaseMaterial3D.CULL_FRONT
-			traco.albedo_color = Color("1b2a55")
-			traco.grow = true
-			traco.grow_amount = 0.016
-			m.next_pass = traco
 			_vidro.append(m)
 	return _vidro[i]
 

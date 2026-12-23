@@ -63,37 +63,68 @@ def janela(x,y,z,a,w=.34,h=.62,madeira='madeira_escura'):
         A,B,C,D=arco[k],arco[(k+1)%n],fora[(k+1)%n],fora[k]
         q('pedra_lisa',[T(D[0],.07,D[1]),T(C[0],.07,C[1]),T(B[0],.07,B[1]),T(A[0],.07,A[1])]);q('pedra_lisa',[T(D[0],-.1,D[1]),T(C[0],-.1,C[1]),T(C[0],.07,C[1]),T(D[0],.07,D[1])]);q('pedra_lisa',[T(A[0],.07,A[1]),T(B[0],.07,B[1]),T(B[0],.012,B[1]),T(A[0],.012,A[1])])
     q(madeira,[T(u,.012,v) for u,v in arco],[(u,v) for u,v in arco])
+CC={'a':(.012,.055,.27),'b':(.50,.12,.03)}
+def bola(n,x,y,z,r,seg=12,cor=(1,1,1)):torno(n,x,y,[(r*math.sin(math.pi*k/8)+1e-5*(k in(0,8)),z-r*math.cos(math.pi*k/8)) for k in range(9)],seg,cor)
+def cupula(t,x,y,z,r,h,n,ate=1.45,seg=6):
+    """cúpula de gomos, com uma nervura dourada em cada junta"""
+    m='cupula_'+t;N=n*seg;F=10
+    def P(k,i,mais=0):
+        a=tau*k/N;f=ate*i/F;g_=abs(math.sin(math.pi*k/seg))**.7;rr=r*math.cos(f)*(1-.10*(1-g_))+mais;return(x+rr*math.cos(a),y+rr*math.sin(a),z+h*math.sin(f)+mais*.5)
+    for i in range(F):
+        for k in range(N):q(m,[P(k,i),P(k+1,i),P(k+1,i+1),P(k,i+1)],[(k*.1,i*.1),(k*.1+.1,i*.1),(k*.1+.1,i*.1+.1),(k*.1,i*.1+.1)],CC[t],True)
+    for j in range(n):
+        a=tau*j/n;l=V((-math.sin(a),math.cos(a),0))*(.026+.012*r)
+        for i in range(F-1):
+            A,B=V(P(j*seg,i,.03)),V(P(j*seg,i+1,.03));k0=1-.55*i/F;k1=1-.55*(i+1)/F;q('ouro',[A-l*k0,A+l*k0,B+l*k1,B-l*k1],None,(1,1,1),True)
+def remate(x,y,z,e=1):
+    torno('ouro',x,y,[(.13*e,z-.05*e),(.10*e,z+.03*e),(.04*e,z+.07*e),(.04*e,z+.12*e)],14);bola('ouro',x,y,z+.2*e,.095*e);torno('ouro',x,y,[(.035*e,z+.27*e),(0,z+.52*e)],8)
+def ameia(t,x,y,z,a,l,h,g_=.2):
+    caixa('cal',x,y,z,g_,l,h,a,.02,(1,1,1));caixa('pedra_lisa',x,y,z+h,g_+.08,l+.08,.07,a,.02);caixa('cupula_'+t,x,y,z+h+.07,g_,l,.07,a,.03,CC[t])
 def guarita(t,x,y):
-    torno('pedra',x,y,[(1.22,0),(1.2,.25),(1.08,.62),(1.02,.70)]);torno('pedra_lisa',x,y,[(1.02,.70),(1.09,.72),(1.09,.82),(.99,.85)])
-    torno('cal',x,y,[(.98,.85),(.93,2.35)]);torno('azulejo_'+t,x,y,[(.985,1.05),(.972,1.45)]);torno('pedra_lisa',x,y,[(.94,2.35),(1.06,2.42),(1.12,2.52),(1.2,2.58),(1.2,2.70),(1.05,2.72)])
-    for k in range(16):a=tau*k/16;caixa('pedra_lisa',x+1.03*math.cos(a),y+1.03*math.sin(a),2.28,.2,.11,.26,a)
-    torno('cal',x,y,[(1.02,2.72),(1.02,3.0)]);cone(t,x,y,2.98,1.3,1.15)
-    for a in(-math.pi/2,0,math.pi/2,math.pi):janela(x+.945*math.cos(a),y+.945*math.sin(a),1.6,a,.32,.6)
-    for k in range(26):a=tau*k/26+R.uniform(-.05,.05);caixa('pedra',x+1.27*math.cos(a),y+1.27*math.sin(a),-.02,R.uniform(.18,.3),R.uniform(.24,.34),R.uniform(.12,.3),a,.035)
+    torno('pedra',x,y,[(1.2,0),(1.16,.2),(1.02,.46)]);torno('pedra_lisa',x,y,[(1.0,.46),(1.05,.48),(1.05,.56),(.96,.6)])
+    torno('cal',x,y,[(.95,.6),(.9,1.62)]);torno('azulejo_'+t,x,y,[(.945,.74),(.93,1.06)]);torno('ouro',x,y,[(.93,1.08),(.965,1.1),(.965,1.14),(.925,1.16)])
+    torno('pedra_lisa',x,y,[(.9,1.55),(1.02,1.66),(1.16,1.74),(1.2,1.8),(1.2,1.9),(1.0,1.92),(0,1.92)]);torno('azulejo_'+t,x,y,[(.86,1.925),(.0,1.93)],40)
+    for k in range(14):a=tau*k/14;caixa('pedra_lisa',x+.99*math.cos(a),y+.99*math.sin(a),1.42,.22,.12,.26,a)
+    for k in range(10):a=tau*(k+.5)/10;ameia(t,x+1.08*math.cos(a),y+1.08*math.sin(a),1.9,a,.4,.3)
+    torno('cal',x,y,[(.5,1.92),(.48,2.42)],32);torno('pedra_lisa',x,y,[(.48,2.40),(.6,2.46),(.62,2.54),(.5,2.56)],32)
+    for a in(-math.pi/2,0,math.pi/2,math.pi):janela(x+.5*math.cos(a),y+.5*math.sin(a),2.0,a,.18,.34)
+    cupula(t,x,y,2.54,.6,.62,8);remate(x,y,3.14,.9)
+    for a in(-math.pi/2,0,math.pi/2,math.pi):janela(x+.925*math.cos(a),y+.925*math.sin(a),.98 if a else .98,a,.26,.46)
+    for k in range(26):a=tau*k/26+R.uniform(-.05,.05);caixa('pedra',x+1.24*math.cos(a),y+1.24*math.sin(a),-.02,R.uniform(.18,.3),R.uniform(.24,.34),R.uniform(.12,.28),a,.035)
+def coroa(t,x,y,z,r):
+    torno('ouro',x,y,[(r,z),(r+.05,z+.02),(r+.03,z+.07),(r+.03,z+.17),(r+.06,z+.21),(r+.03,z+.24),(r-.02,z+.24),(r-.03,z+.02)],40)
+    torno('joia',x,y,[(r-.02,z+.16),(r*.8,z+.30),(r*.45,z+.40),(0,z+.43)],32)   # forro de veludo
+    for k in range(8):
+        a=tau*k/8;c,s=math.cos(a),math.sin(a);X,Y=x+(r+.03)*c,y+(r+.03)*s;bola('joia',x+(r+.045)*c,y+(r+.045)*s,z+.12,.045,8)
+        torno('ouro',X,Y,[(.075,z+.22),(.03,z+.34),(.075,z+.42),(0,z+.55)],8)
+        if k%2:bola('ouro',X,Y,z+.56,.055,8);continue
+        p=[V((x+(r+.03)*math.cos(f)*c,y+(r+.03)*math.cos(f)*s,z+.24+.5*math.sin(f))) for f in(i*math.pi/20 for i in range(11))];l=V((-s,c,0))*.035
+        for A,B in zip(p,p[1:]):
+            u=V((0,0,.03));q('ouro',[A-l+u,A+l+u,B+l+u,B-l+u]);q('ouro',[A+l-u,A-l-u,B-l-u,B+l-u]);q('ouro',[A+l+u,A+l-u,B+l-u,B+l+u]);q('ouro',[A-l-u,A-l+u,B-l+u,B-l-u])
+    bola('ouro',x,y,z+.84,.11);caixa('ouro',x,y,z+.92,.05,.05,.3,0,.008,(1,1,1));caixa('ouro',x,y,z+1.04,.05,.2,.05,0,.008,(1,1,1))
 def castelo(t,x,y,f=1):
+    """palácio real: terraço com ameias, quatro torreões e, ao centro, a torre com a grande cúpula coroada"""
     global G
     a=1.55
-    caixa('pedra',x,y,0,2*a+.36,2*a+.36,.5,0,.06,(1,1,1));caixa('cal',x,y,.5,2*a,2*a,2.4,0,.02,(1,1,1));caixa('pedra_lisa',x,y,2.9,2*a+.22,2*a+.22,.16,0,.04,(1,1,1));caixa('azulejo_'+t,x,y,2.38,2*a+.03,2*a+.03,.42,0,.005,(1,1,1))
-    for k in range(6):
-        u=-a+.18+(2*a-.36)*k/5
-        for s in(-1,1):caixa('cal',x+u,y+s*(a-.05),3.06,.32,.2,.42);caixa('cal',x+s*(a-.05),y+u,3.06,.2,.32,.42);caixa('pedra_lisa',x+u,y+s*(a-.05),3.48,.36,.25,.07);caixa('pedra_lisa',x+s*(a-.05),y+u,3.48,.25,.36,.07)
-    caixa('cal',x,y,3.0,1.6,1.6,1.2,0,.02,(1,1,1));caixa('pedra_lisa',x,y,4.2,1.8,1.8,.12)
+    caixa('pedra',x,y,0,2*a+.4,2*a+.4,.5,0,.06,(1,1,1));caixa('pedra_lisa',x,y,.5,2*a+.2,2*a+.2,.1,0,.03,(1,1,1));caixa('cal',x,y,.5,2*a,2*a,1.75,0,.02,(1,1,1));caixa('azulejo_'+t,x,y,1.72,2*a+.03,2*a+.03,.4,0,.005,(1,1,1));caixa('ouro',x,y,2.13,2*a+.1,2*a+.1,.06,0,.02,(1,1,1));caixa('pedra_lisa',x,y,2.19,2*a+.26,2*a+.26,.14,0,.04,(1,1,1));caixa('azulejo_'+t,x,y,2.33,2*a-.3,2*a-.3,.012,0,.004,(1,1,1))
+    for k in range(4):
+        u=-.84+1.68*k/3
+        for w in range(4):an=w*math.pi/2;c,s=math.cos(an),math.sin(an);ameia(t,x+c*a-s*u,y+s*a+c*u,2.33,an,.32,.28)
     for sx in(-1,1):
         for sy in(-1,1):
-            X,Y=x+sx*a,y+sy*a;torno('pedra',X,Y,[(.74,0),(.72,.3),(.62,.6)],32);torno('cal',X,Y,[(.6,.6),(.56,3.0)],32);torno('azulejo_'+t,X,Y,[(.60,1.0),(.59,1.3)],32);torno('pedra_lisa',X,Y,[(.56,3.0),(.66,3.08),(.74,3.18),(.74,3.28),(.6,3.3)],32);cone(t,X,Y,3.28,.84,.95)
-            for w in(-math.pi/2,0 if f>0 else math.pi):janela(X+.565*math.cos(w),Y+.565*math.sin(w),2.0,w,.2,.42)
-    # telhado central em quatro águas
-    H=.85;L=.98
-    for k in range(4):
-        w=k*math.pi/2;ra=V((math.cos(w),math.sin(w),0));lado=V((-ra.y,ra.x,0));C=V((x,y,4.3));q('telha_'+t,[C+ra*L-lado*L,C+ra*L+lado*L,C+V((0,0,H))],None,tuple(c*.4 for c in CT[t]));ao=(V((0,0,H))-ra*L).normalized();cima=(ra*H+V((0,0,L))).normalized()
-        for i in range(8):
-            r=L*(1-i/8);n=int(2*r/.14)
-            for j in range(n):telha('telha_'+t,C+ra*r+V((0,0,H*i/8))+lado*((j-(n-1)/2)*.14),ao,lado,cima,.21,.072,ct(t))
-    ang=-math.pi/2;janela(x,y-a-.005,.5,ang,.9,1.45,'madeira');janela(x+f*a+f*.005,y,.5,0 if f>0 else math.pi,.9,1.45,'madeira')
-    for s in(-.75,.75):janela(x+s,y-a,1.55,ang,.26,.55)
-    for k in range(3):caixa('pedra_lisa',x,y-a-.38-.22*(k),0,1.6-.1*k,.3,.42-.14*k,0,.025)
-    for k in range(3):caixa('pedra_lisa',x+f*(a+.38+.22*k),y,0,.3,1.6-.1*k,.42-.14*k,0,.025)
-    caixa('madeira_escura',x,y,5.1,.06,.06,1.5,0,.01);G='bandeira_'+t
+            X,Y=x+sx*a,y+sy*a;torno('pedra',X,Y,[(.72,0),(.7,.3),(.6,.6)],32);torno('cal',X,Y,[(.56,.6),(.53,2.75)],32);torno('azulejo_'+t,X,Y,[(.565,1.72),(.56,2.12)],32);torno('ouro',X,Y,[(.55,2.13),(.6,2.15),(.6,2.19),(.55,2.21)],32);torno('pedra_lisa',X,Y,[(.53,2.7),(.64,2.8),(.72,2.9),(.72,3.0),(.55,3.02)],32);cupula(t,X,Y,3.0,.64,.8,8);remate(X,Y,3.8,1.0)
+            for w in(-math.pi/2,0 if f>0 else math.pi):janela(X+.55*math.cos(w),Y+.55*math.sin(w),1.0,w,.2,.46);janela(X+.54*math.cos(w),Y+.54*math.sin(w),2.28,w,.16,.34)
+    # torre central
+    torno('pedra_lisa',x,y,[(1.14,2.33),(1.14,2.45),(1.02,2.5)]);torno('cal',x,y,[(1.0,2.5),(.97,3.9)]);torno('azulejo_'+t,x,y,[(.995,3.5),(.985,3.74)]);torno('ouro',x,y,[(.985,3.75),(1.03,3.77),(1.03,3.82),(.98,3.84)]);torno('pedra_lisa',x,y,[(.97,3.84),(1.1,3.93),(1.24,4.0),(1.24,4.1),(1.02,4.12)])
+    for k in range(8):
+        an=tau*(k+.5)/8;janela(x+.985*math.cos(an),y+.985*math.sin(an),2.72,an,.3,.68,'vidro');b=tau*k/8;X,Y=x+1.13*math.cos(b),y+1.13*math.sin(b);torno('pedra_lisa',X,Y,[(.09,2.4),(.075,4.0),(.11,4.08),(.11,4.16),(.07,4.2),(.06,4.36)],10);torno('ouro',X,Y,[(.085,4.36),(.05,4.46),(0,4.72)],10)
+    cupula(t,x,y,4.1,1.08,1.18,12,1.2);coroa(t,x,y,5.12,.47)
+    ang=-math.pi/2;janela(x,y-a-.005,.5,ang,.8,1.12,'madeira');janela(x+f*a+f*.005,y,.5,0 if f>0 else math.pi,.8,1.12,'madeira')
+    for s in(-.72,.72):janela(x+s,y-a,.85,ang,.24,.55,'vidro');janela(x+f*a,y+s,.85,0 if f>0 else math.pi,.24,.55,'vidro')
+    for k in range(3):
+        h=.42-.14*k;caixa('pedra_lisa',x,y-a-.38-.22*k,0,1.6-.1*k,.3,h,0,.025);caixa('pedra_lisa',x+f*(a+.38+.22*k),y,0,.3,1.6-.1*k,h,0,.025)
+        for l,m,e in((.72,'ouro',.012),(.6,'tapete_'+t,.02)):caixa(m,x,y-a-.38-.22*k,h-.02,l,.31+e/2,.02+e,0,.004,(1,1,1));caixa(m,x+f*(a+.38+.22*k),y,h-.02,.31+e/2,l,.02+e,0,.004,(1,1,1))
+    caixa('madeira_escura',x-a,y+a,3.7,.06,.06,2.1,0,.01);bola('ouro',x-a,y+a,5.85,.08,10);G='bandeira_'+t
     for i in range(12):
         for j in range(4):
             P=lambda i,j:(x+(.03+i*.095),y+.09*math.sin(i*.75+j*.15)*min(1,i/3),j*.17-.0035*i*i);u=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)];q('bandeira_'+t,u,[(i/12,j/4)]*4,(1,1,1),True)
@@ -111,7 +142,7 @@ def ruina(t):
         A=R.uniform(0,tau);rr=R.uniform(.1,1.7);w=R.uniform(0,tau);ao=V((math.cos(w),math.sin(w),R.uniform(-.2,.4))).normalized();lado=V((-math.sin(w),math.cos(w),0));telha('telha_'+t,V((rr*math.cos(A),rr*math.sin(A),.05+(.35*(1-rr) if rr<1 else 0))),ao,lado,ao.cross(lado)*-1 if ao.cross(lado).z<0 else ao.cross(lado),.23,.075,ct(t))
 for t in'ab':
     G='guarita_'+t;guarita(t,0,0);G='castelo_'+t;castelo(t,0,0);G='ruina_'+t;ruina(t)
-G='fixo';Y=lambda z:-z
+G='fixo';Y=lambda z:-z;R.seed(4)
 # chão: duas placas com lancil de pedra
 for x0,x1,t in((0,15,'a'),(17,32,'b')):
     q('chao',[(x0,Y(14),0),(x1,Y(14),0),(x1,Y(0),0),(x0,Y(0),0)],[(x0/32,1),(x1/32,1),(x1/32,0),(x0/32,0)])

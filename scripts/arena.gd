@@ -205,9 +205,9 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 	x.no.position = Vector3(q.x, 0, q.y)
 	if u.torre:
 		if x.bandeira != null:  # arriada enquanto o castelo não entra na defesa
-			x.bandeira.position.y = move_toward(x.bandeira.position.y, 5.85 if p.castelo_acordado[u.lado] else 5.0, dt)
+			x.bandeira.position.y = move_toward(x.bandeira.position.y, 5.1 if p.castelo_acordado[u.lado] else 4.3, dt)
 		if u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:
-			_nuvem(x.no.position + Vector3(randf_range(-.4, .4), 3.2, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
+			_nuvem(x.no.position + Vector3(randf_range(-.4, .4), 2.4 if u.tipo == "guarita" else 3.4, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
 		return
 	if q.x > 14.6 and q.x < 17.4 and absf(q.y - 7) > 2:
 		x.no.position.y = 0.17
@@ -395,7 +395,7 @@ func _mostrar_tiros() -> void:
 		var k := ja / maxf(0.01, ja + q.distance_to(s.alvo.pos))
 		var bola: bool = s.de == "craque"
 		var arco := sin(k * PI) * (0.9 if bola else 0.4)
-		var de_cima: float = {"craque": 0.3, "guarita": 3.4, "castelo": 4.0}.get(s.de, 1.3)
+		var de_cima: float = {"craque": 0.3, "guarita": 2.5, "castelo": 4.2}.get(s.de, 1.3)
 		n.mesh = _malha_bola() if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
 		n.material_override = Realista.material("ferro") if s.de in ["guarita", "castelo"] else null
 		n.position = Vector3(q.x, lerpf(de_cima, 2.1 if s.alvo.voa() else 1.0, k) + arco, q.y)
@@ -468,7 +468,7 @@ func acontecer(e: Dictionary) -> void:
 				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * e.raio * 0.6, PO, 0.18, Vector3(cos(a), .4, sin(a)) * 1.6, 0.4)
 		"golpe":
 			if e.quem in ["guarita", "castelo", "caravela"]:
-				_estrela(q + Vector3(0, {"guarita": 3.4, "castelo": 4.0, "caravela": 1.6}[e.quem], 0.7), 0.5, Color("fff0b0"))
+				_estrela(q + Vector3(0, {"guarita": 2.5, "castelo": 4.2, "caravela": 1.6}[e.quem], 0.7), 0.5, Color("fff0b0"))
 			elif e.quem == "adamastor":
 				_abrir_anel(q, 1.9, Desenho.PEDRA.lightened(.3), 0.4)
 				cenario.abalar(0.3)
