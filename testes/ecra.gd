@@ -71,6 +71,13 @@ func _process(_d: float) -> bool:
 			j.p.carris.append({"pos": Vector2(11 if l == 0 else 21, 4 + l * 5), "antes": Vector2(11, 4), "lado": l, "rumo": 1.0 if l == 0 else -1.0, "falta": 10.0, "d": Cartas.CARTAS.eletrico, "feitos": {}})
 	if n == 66: _foto("c")
 	if n == 130: _foto("b")
+	if n == 196:
+		j.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		print("mudar de janela faz pausa: ", not j.a_jogar and j.painel != null)
+		j._menu_opcoes(j._pausa)
+	if n == 198:
+		_foto("opcoes")
+		j._continuar()
 	if n == 200:
 		j._pausa()
 	if n == 204:

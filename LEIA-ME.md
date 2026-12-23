@@ -1,4 +1,4 @@
-# Maré Brava (nome provisório)
+# Maré Brava
 
 Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godot`. F5 corre o jogo.
 

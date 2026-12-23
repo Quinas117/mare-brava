@@ -63,6 +63,7 @@ func calar(sim: bool) -> void:
 
 func guardar() -> void:
 	var f := ConfigFile.new()
+	f.load(FICHEIRO)  # mantém as outras opções
 	for canal in volume:
 		f.set_value("som", canal, volume[canal])
 	f.set_value("som", "mudo", mudo)

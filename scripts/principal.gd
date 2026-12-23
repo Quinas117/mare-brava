@@ -45,6 +45,9 @@ func _ready() -> void:
 	p = Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO])
 	arena.p = p
 	$Interface/Barras.arena = arena
+	var opcoes := ConfigFile.new()
+	if opcoes.load(Sons.FICHEIRO) == OK and bool(opcoes.get_value("ecra", "inteiro", false)):
+		_por_ecra_inteiro(true)
 	_menu_inicial()
 
 func _abrir(cabeca: String, textos: Array, botoes: Array, a_esquerda := false) -> void:
@@ -116,7 +119,7 @@ func _menu_inicial() -> void:
 		["Jogar com mar bravo (difícil)", _comecar.bind("bravo")],
 		["Como se joga", _menu_ajuda],
 		["Baralho", _menu_baralho, true],
-		["Som", _menu_som.bind(_menu_inicial), true],
+		["Opções", _menu_opcoes.bind(_menu_inicial), true],
 		["Sair", get_tree().quit, true],
 	], true)
 
@@ -168,10 +171,10 @@ func _comecar(qual: String) -> void:
 
 func _pausa() -> void:
 	a_jogar = false
-	_abrir("Pausa", [], [["Continuar", _continuar], ["Recomeçar", func(): _comecar(nivel)], ["Som", _menu_som.bind(_pausa)], ["Menu inicial", _menu_inicial]])
+	_abrir("Pausa", [], [["Continuar", _continuar], ["Recomeçar", func(): _comecar(nivel)], ["Opções", _menu_opcoes.bind(_pausa)], ["Menu inicial", _menu_inicial]])
 
-func _menu_som(voltar: Callable) -> void:
-	_abrir("Som", [], [["Voltar", func():
+func _menu_opcoes(voltar: Callable) -> void:
+	_abrir("Opções", [], [["Voltar", func():
 		sons.guardar()
 		voltar.call()]])
 	var v: VBoxContainer = painel.get_child(0)
@@ -199,6 +202,28 @@ func _menu_som(voltar: Callable) -> void:
 	c.toggled.connect(sons.calar)
 	v.add_child(c)
 	v.move_child(c, lugar)
+	var f := CheckButton.new()
+	f.text = "Ecrã inteiro (tecla F11)"
+	f.button_pressed = _ecra_inteiro()
+	f.add_theme_color_override("font_color", Desenho.VIDRADO)
+	f.toggled.connect(_por_ecra_inteiro)
+	v.add_child(f)
+	v.move_child(f, lugar + 1)
+
+func _ecra_inteiro() -> bool:
+	return get_window().mode == Window.MODE_FULLSCREEN
+
+func _por_ecra_inteiro(sim: bool) -> void:
+	get_window().mode = Window.MODE_FULLSCREEN if sim else Window.MODE_WINDOWED
+	var f := ConfigFile.new()
+	f.load(Sons.FICHEIRO)  # se ainda não existir, começa vazio
+	f.set_value("ecra", "inteiro", sim)
+	f.save(Sons.FICHEIRO)
+
+## Faz pausa se o jogador mudar para outra janela.
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_APPLICATION_FOCUS_OUT and a_jogar:
+		_pausa()
 
 func _continuar() -> void:
 	_fechar()
@@ -265,18 +290,18 @@ func _largar(q: Vector2) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_F11:
-			var w := get_window()
-			w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+			_por_ecra_inteiro(not _ecra_inteiro())
 		elif e.keycode == KEY_M:
 			sons.calar(not sons.mudo)
 			mao.avisar("Sem som" if sons.mudo else "Som ligado")
 		elif e.keycode == KEY_ESCAPE:
 			if a_jogar:
 				_pausa()
+			elif painel != null and mao.p != null and not p.acabou:
+				sons.guardar()
+				_continuar()
 			elif painel is EscolhaBaralho:
 				_menu_inicial()
-			elif painel != null and mao.p != null and not p.acabou:
-				_continuar()
 		elif a_jogar and e.keycode >= KEY_1 and e.keycode < KEY_1 + p.mao[0].size():
 			_escolher(e.keycode - KEY_1)
 	if not a_jogar or not (e is InputEventMouseButton):

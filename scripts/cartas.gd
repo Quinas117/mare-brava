@@ -7,7 +7,7 @@ class_name Cartas
 ## tipo: "tropa" (se faltar), "edificio", "linha" (atropela em frente) ou "cura".
 
 const CARTAS := {
-	"craque": {"nome": "O Craque", "custo": 4, "quantos": 1, "vida": 480.0, "dano": 82.0, "ritmo": 1.4, "alcance": 4.5, "vel": 1.25, "raio": 0.42, "alvo": "chao", "balanco": true, "tiro": true, "ar": true, "cerco": true,
+	"craque": {"nome": "O Craque", "custo": 4, "quantos": 1, "vida": 480.0, "dano": 78.0, "ritmo": 1.4, "alcance": 4.5, "vel": 1.25, "raio": 0.42, "alvo": "chao", "balanco": true, "tiro": true, "ar": true, "cerco": true,
 		"texto": "Remata de longe contra tropas e torres. Depois de ganhar balanço, o primeiro remate vale a dobrar."},
 	"padeira": {"nome": "Padeira", "custo": 4, "quantos": 1, "vida": 680.0, "dano": 78.0, "ritmo": 1.3, "alcance": 0.8, "vel": 1.1, "raio": 0.46, "alvo": "chao", "area": 1.5,
 		"texto": "A pá acerta em todos os inimigos à volta."},
@@ -21,11 +21,11 @@ const CARTAS := {
 		"texto": "Guerreiro resistente que vai à frente e abre caminho à espada."},
 	"galo": {"nome": "Galo", "custo": 4, "quantos": 1, "vida": 400.0, "dano": 78.0, "ritmo": 1.1, "alcance": 0.8, "vel": 1.6, "raio": 0.42, "alvo": "chao", "voa": true, "ar": true, "renasce": 0.5, "cerco": true,
 		"texto": "Voa por cima do rio. Da primeira vez que cai, levanta-se com metade da vida."},
-	"fadista": {"nome": "Fadista", "custo": 3, "quantos": 1, "vida": 340.0, "dano": 38.0, "ritmo": 1.3, "alcance": 4.0, "vel": 1.05, "raio": 0.4, "alvo": "chao", "tiro": true, "ar": true, "area": 1.3, "lento": 1.6,
+	"fadista": {"nome": "Fadista", "custo": 3, "quantos": 1, "vida": 340.0, "dano": 35.0, "ritmo": 1.3, "alcance": 4.0, "vel": 1.05, "raio": 0.4, "alvo": "chao", "tiro": true, "ar": true, "area": 1.3, "lento": 1.0,
 		"texto": "O canto acerta em grupo, no chão e no ar, e deixa os inimigos lentos."},
-	"sardinhas": {"nome": "Sardinhas", "custo": 3, "quantos": 6, "vida": 72.0, "dano": 36.0, "ritmo": 1.0, "alcance": 0.3, "vel": 1.9, "raio": 0.25, "alvo": "chao",
+	"sardinhas": {"nome": "Sardinhas", "custo": 3, "quantos": 6, "vida": 72.0, "dano": 40.0, "ritmo": 1.0, "alcance": 0.3, "vel": 1.9, "raio": 0.25, "alvo": "chao",
 		"texto": "Cardume de seis. Cercam um alvo sozinho, mas caem com ataques em área."},
-	"eletrico": {"nome": "Elétrico", "custo": 4, "tipo": "linha", "quantos": 1, "dano": 210.0, "raio": 1.1, "comprimento": 10.0, "alvo": "chao",
+	"eletrico": {"nome": "Elétrico", "custo": 4, "tipo": "linha", "quantos": 1, "dano": 230.0, "raio": 1.1, "comprimento": 10.0, "alvo": "chao",
 		"texto": "Arranca do sítio que escolheres, atropela dez casas em frente e empurra quem anda no chão."},
 	"caravela": {"nome": "Caravela", "custo": 4, "tipo": "edificio", "quantos": 1, "vida": 820.0, "dano": 74.0, "ritmo": 0.9, "alcance": 5.3, "vel": 0.0, "raio": 0.75, "alvo": "chao", "tiro": true, "ar": true, "dura": 30.0,
 		"texto": "Defende o teu lado durante 30 segundos, contra terra e ar."},
