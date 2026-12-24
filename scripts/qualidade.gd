@@ -17,6 +17,7 @@ var testar := false
 var rotulo := Label.new()
 var _mundo: Environment
 var _sol: DirectionalLight3D
+var _nuvens: MeshInstance3D
 var _soma := 0.0
 var _conta := 0
 var _lentas := 0
@@ -25,6 +26,7 @@ var _todas := {"tempo": 0.0, "imagens": 0, "pior": 0.0, "paragens": 0}
 func montar(cenario: Cenario) -> void:
 	_mundo = cenario.mundo.environment
 	_sol = cenario.sol
+	_nuvens = cenario.vida.nuvens
 	var o := ConfigFile.new()
 	if not Preparacao.imediata:  # nos testes, sempre os valores de origem
 		o.load(Sons.FICHEIRO)
@@ -84,6 +86,7 @@ func aplicar() -> void:
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if alto else DirectionalLight3D.SHADOW_ORTHOGONAL
 	RenderingServer.directional_shadow_atlas_set_size(2048 if nivel == 0 else 4096, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if nivel == 0 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	_nuvens.visible = nivel > 0
 	_contornos()
 	_escala()
 

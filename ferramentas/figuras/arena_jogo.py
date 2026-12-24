@@ -77,6 +77,10 @@ def janela(x,y,z,a,w=.34,h=.62,madeira='madeira_escura'):
         A,B,C,D=arco[k],arco[(k+1)%n],fora[(k+1)%n],fora[k]
         q('pedra_lisa',[T(D[0],.07,D[1]),T(C[0],.07,C[1]),T(B[0],.07,B[1]),T(A[0],.07,A[1])]);q('pedra_lisa',[T(D[0],-.1,D[1]),T(C[0],-.1,C[1]),T(C[0],.07,C[1]),T(D[0],.07,D[1])]);q('pedra_lisa',[T(A[0],.07,A[1]),T(B[0],.07,B[1]),T(B[0],.012,B[1]),T(A[0],.012,A[1])])
     q(madeira,[T(u,.012,v) for u,v in arco],[(u,v) for u,v in arco])
+    if G=='fixo' and madeira=='vidro':   # caixilho pintado
+        b=.022;br=(.74,.72,.66)
+        for l in(-w/2+b,0,w/2-b):q('pintada',[T(u,.03,v) for u,v in((l-b,0),(l+b,0),(l+b,h-(.012 if l==0 else w/2)),(l-b,h-(.012 if l==0 else w/2)))],None,br)
+        for l in(b,h*.42,h-w/2):q('pintada',[T(u,.032,v) for u,v in((-w/2,l-b),(w/2,l-b),(w/2,l+b),(-w/2,l+b))],None,br)
 CC={'a':(.012,.060,.30),'b':(.66,.17,.025)}
 def bola(n,x,y,z,r,seg=12,cor=(1,1,1)):torno(n,x,y,[(r*math.sin(math.pi*k/8)+1e-5*(k in(0,8)),z-r*math.cos(math.pi*k/8)) for k in range(9)],seg,cor)
 def cupula(t,x,y,z,r,h,n,ate=1.45,seg=6):
@@ -253,9 +257,9 @@ def rolo(x,y,r=.26,z=.02):
     corda('corda',x,y,z+.035,r-.09,.036,int(r*50))
 def vaso(x,y,e=1,flor=None):
     torno('barro',x,y,[(.17*e,.02),(.25*e,.34*e),(.28*e,.35*e),(.28*e,.42*e),(.235*e,.42*e),(.22*e,.36*e),(0,.36*e)],20,(R.uniform(.85,1.1),)*3);folhagem(x,y,.42*e+.3*e,.36*e,int(150*e),flor)
-def folhagem(x,y,z,r,n,flor=None,achat=1.):
+def folhagem(x,y,z,r,n,flor=None,achat=1.,flores=.33):
     for k in range(n):
-        d=V((R.gauss(0,1),R.gauss(0,1),R.gauss(.25,.9)*achat)).normalized();p=V((x,y,z))+d*r*R.uniform(.55,1);l=V((R.gauss(0,1),R.gauss(0,1),R.gauss(0,1))).cross(d).normalized();c=(d+l.cross(d)*R.uniform(-.9,.9)).normalized();s=R.uniform(.06,.11);f=flor and R.random()<.33;k_=R.uniform(.55,1.25)*(.55+.45*max(0,d.z+.4))
+        d=V((R.gauss(0,1),R.gauss(0,1),R.gauss(.25,.9)*achat)).normalized();p=V((x,y,z))+d*r*R.uniform(.55,1);l=V((R.gauss(0,1),R.gauss(0,1),R.gauss(0,1))).cross(d).normalized();c=(d+l.cross(d)*R.uniform(-.9,.9)).normalized();s=R.uniform(.06,.11);f=flor and R.random()<flores;k_=R.uniform(.55,1.25)*(.55+.45*max(0,d.z+.4))
         cor=tuple(v*k_ for v in(flor if f else (.055,.145,.03)));s*=.62 if f else 1
         q1('folha',[p-l*s*.1,p+c*s*.6-l*s*.42,p+c*s*1.25,p+c*s*.6+l*s*.42][::1],[(0,0)]*4,cor)
 def toldo(x,y,z,w,d,cor):
@@ -324,8 +328,80 @@ for x in(-6,-2,2,6,10,13.4,18.6,22,26,30,34,38):cabeco(x,1.38)
 for i,x in enumerate(xs):   # vasos à porta
     f=((.62,.05,.10),(.70,.22,.02),(.55,.06,.34),(.75,.62,.50))[i%4]
     for s in(-1,1):vaso(x+s*.62*(1 if i%2 else 1.45),3.32,.78+.2*(i%3==0),f)
-for x,y,a,c,f in((-.1,-17.2,.42,(.035,.13,.33),(.68,.36,.04)),(32.6,-16.9,2.72,(.42,.045,.035),(.70,.42,.05))):barco(x,y,a,c,f)
-pedras(-1.2,-11.4,11,.9);pedras(33.3,-11.4,11,.9);pedras(-1.6,-1.9,6,.7);pedras(33.9,-2.0,6,.7);pedras(3.6,-15.7,6,.9);pedras(29.5,-15.6,6,.9)
+def fio(n,a,b,g_,cor=(1,1,1)):
+    """varão fino entre dois pontos"""
+    a,b=V(a),V(b);d=(b-a).normalized();u=d.orthogonal().normalized();v=d.cross(u);c=[u*g_*math.cos(tau*k/5)+v*g_*math.sin(tau*k/5) for k in range(5)]
+    for k in range(5):q1(n,[a+c[k],a+c[(k+1)%5],b+c[(k+1)%5],b+c[k]],[(0,0)]*4,cor,True)
+def vela(cor):
+    """mastro com vela latina, para um barco virado para +x"""
+    fio('madeira_escura',(.35,0,.1),(.25,0,3.3),.045);A,B,C=V((1.75,.10,1.0)),V((-1.1,-.10,3.9)),V((-1.55,.30,.85));fio('madeira_escura',A-(B-A)*.03,B+(B-A)*.03,.032);N=10
+    P=lambda i,j:A.lerp(B,i/N).lerp(C,j/N)+V((0,1,0))*.42*math.sin(math.pi*min(1,j/N*1.05))*math.sin(math.pi*(i+.5)/(N+1))
+    for i in range(N):
+        for j in range(N):
+            co=cor if i in(4,5) else (.80,.75,.63);m_=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)];q1('vela',m_ if j<N-1 else m_[:3],[(j/N*.5,0),(j/N*.5,0),((j+1)/N*.5,0),((j+1)/N*.5,0)][:4 if j<N-1 else 3],co,True)
+    fio('corda',C,(-2.0,.2,.5),.014);fio('corda',(.25,0,3.25),(2.05,0,.75),.012);fio('corda',(.25,0,3.25),(-.4,.75,.45),.012);fio('corda',(.25,0,3.25),(-.4,-.75,.45),.012)
+def ave(n,P,asas):
+    """gaivota: corpo afuselado, bico, cauda e asas. asas='abertas' leva em UV.x a distância ao corpo, para o sombreador as bater"""
+    F=8;g_=1.0 if asas=='abertas' else 1.28;perfil=((-.30,.012,.0),(-.22,.045*g_,.0),(-.08,.075*g_,.0),(.06,.072*g_,.01),(.15,.050*g_,.04),(.20,.056*g_,.07),(.25,.046*g_,.07),(.285,.016,.06));br=(.86,.87,.86);cz=(.42,.47,.52);pt=(.05,.05,.06)
+    an=[[P(x,r*math.cos(tau*k/F),z+r*math.sin(tau*k/F)) for k in range(F)] for x,r,z in perfil]
+    for a,b in zip(an,an[1:]):
+        for k in range(F):q1(n,[a[k],b[k],b[(k+1)%F],a[(k+1)%F]],[(0,0)]*4,br,True)
+    q1(n,[P(-.24,-.03,.02),P(-.24,.03,.02),P(-.40,.075,.0),P(-.40,-.075,.0)],[(0,0)]*4,br)
+    for k in range(4):q1(n,[P(.275,.016*math.cos(tau*k/4),.06+.016*math.sin(tau*k/4)),P(.275,.016*math.cos(tau*(k+1)/4),.06+.016*math.sin(tau*(k+1)/4)),P(.38,0,.045)],[(0,0)]*3,(.75,.36,.03))
+    for l in(1,-1):
+        if asas=='abertas':
+            S=((.04,.10,-.10),(.22,.14,-.07),(.42,.10,-.06),(.60,.0,-.10),(.72,-.10,-.14))
+            for (y0,a0,b0),(y1,a1,b1) in zip(S,S[1:]):
+                p=[P(b0,l*y0,.04),P(a0,l*y0,.05),P(a1,l*y1,.05),P(b1,l*y1,.04)];q1(n,p[::l],[(l*y0/.72,0),(l*y0/.72,0),(l*y1/.72,0),(l*y1/.72,0)][::l],pt if y1>.7 else cz,True)
+        else:   # asas dobradas sobre as costas, com as pontas pretas a passar a cauda
+            q1(n,[P(.09,l*.075,.055),P(.0,l*.108,.0),P(-.24,l*.055,.005),P(-.22,l*.004,.07),P(.02,l*.004,.104)][::l],[(0,0)]*5,cz,True)
+            q1(n,[P(-.22,l*.004,.07),P(-.24,l*.055,.005),P(-.44,l*.012,.03)][::l],[(0,0)]*3,pt)
+    if asas!='abertas':
+        for l in(1,-1):fio(n,P(.0,l*.03,-.06),P(.01,l*.03,-.17),.007,(.75,.36,.03))
+def gaivota(x,y,z,a,e=1.25):
+    c,s=math.cos(a)*e,math.sin(a)*e;ave('pena',lambda u,v,w:V((x+u*c-v*s,y+u*s+v*c,z+(w+.17)*e)),'fechadas')
+def pontao(x0,x1,y,larg=1.05):
+    """pontão de madeira sobre estacas"""
+    n=round(abs(x1-x0)/.19);a,b=min(x0,x1),max(x0,x1)
+    for k in range(n):caixa('madeira',a+(b-a)*(k+.5)/n,y+R.uniform(-.03,.03),-.08+R.uniform(-.006,.008),(b-a)/n-.016,larg,.06,R.uniform(-.01,.01),.01)
+    for s in(-1,1):
+        caixa('madeira_escura',(a+b)/2,y+s*(larg/2-.12),-.2,b-a,.1,.12)
+        for k in range(3):X=a+.14+(b-a-.5)*k/2;torno('madeira_escura',X,y+s*(larg/2+.02),[(.09,-2.2),(.085,.30+.05*(k%2)),(.05,.36+.05*(k%2)),(0,.36+.05*(k%2))],10);corda('corda',X,y+s*(larg/2+.02),.14,.10,.022,9)
+def pilar(x,y):
+    """pilar de canto com lanterna"""
+    caixa('pedra_lisa',x,y,.08,.34,.34,.52,0,.03);caixa('pedra_lisa',x,y,.60,.42,.42,.08,0,.025);torno('ferro',x,y,[(.13,.68),(.06,.72),(.05,.78),(.10,.80)],8);torno('candeeiro',x,y,[(.085,.80),(.115,1.04)],6,liso=False);torno('ferro',x,y,[(.16,1.04),(.09,1.13),(.03,1.17),(0,1.24)],6,liso=False)
+def floreira(x,y,L,flor,ang=0):
+    """floreira de pedra encostada ao rebordo, com flores a cair"""
+    c,s=math.cos(ang),math.sin(ang);caixa('pedra_lisa',x,y,.09,L,.32,.22,ang,.03);n=round(L/.26)
+    for k in range(n):u=(k+.5)/n*L-L/2;folhagem(x+c*u,y+s*u,.36,.24,70,flor,1.,.62)
+def grinalda(a,b,desce,n=15):
+    """fio de bandeirolas de arraial"""
+    a,b=V(a),V(b);co=((.62,.04,.04),(.80,.62,.10),(.04,.22,.52),(.80,.77,.68),(.05,.34,.14));P=lambda t:a.lerp(b,t)-V((0,0,1))*desce*4*t*(1-t);l=(b-a).normalized()
+    for k in range(n):
+        p,w=P(k/n),P((k+1)/n);fio('corda',p,w,.009);m_=(p+w)/2;q1('festa',[m_-l*.11,m_+l*.11,m_-V((0,0,.27))],[(0,0),(0,0),(1,0)],co[k%5])
+def boia(x,y,cor):bola('pintada',x,y,-.40,.17,14,cor);torno('pintada',x,y,[(.05,-.26),(.03,-.02),(0,0)],8,(.75,.7,.6))
+# rebordo das ilhas: pilares com lanterna, floreiras e pontões
+R.seed(11)
+for x0,x1 in((0,15),(17,32)):
+    for x in(x0-.2,x1+.2):
+        for z in(-.2,14.2):pilar(x,Y(z))
+FL=((.66,.05,.22),(.72,.24,.03),(.60,.05,.42),(.78,.68,.60))
+for i,x in enumerate((1.9,9.6,22.4,30.1)):floreira(x,Y(-.2),1.7,FL[i%4])
+for i,(x,z) in enumerate(((-.2,10.3),(32.2,10.3),(-.2,12.2),(32.2,12.2))):floreira(x,Y(z),1.3,FL[(i+1)%4],math.pi/2)
+for s,X in((1,lambda x:x),(-1,lambda x:32-x)):
+    pontao(X(-.42),X(-2.9),Y(3.5));barril(X(-1.0),Y(3.3),-.02,.72);caixote(X(-1.75),Y(3.72),.2*s,True,-.02);rolo(X(-2.35),Y(3.35),.2,-.02);gaivota(X(-2.72),Y(3.72),-.02,2.2 if s>0 else .7)
+    gaivota(X(-1.5),Y(11.2),-.18,-.6 if s>0 else -2.4);gaivota(X(8.2),Y(-.95),.10,-1.2*s);gaivota(X(3.4),Y(14.25),.10,-.9*s);gaivota(X(5.1),Y(14.2),.10,-2.0*s)
+    boia(X(2.2),Y(16.2),(.62,.13,.03));boia(X(-2.3),Y(7.3),(.62,.13,.03));fio('corda',(X(-1.35),Y(2.95),.2),(X(-1.0),Y(2.25),.0),.014)
+# arraial entre os candeeiros e as fachadas
+po=(-7,-1,5,11.5,20.4,26,32,38)
+for a,b in zip(po,po[1:]):grinalda((a,Y(-1.9),2.62),(b,Y(-1.9),2.62),.42,round((b-a)/.42))
+for a,b in((-1,-2.6),(5,4.9),(11.5,12),(20.4,20.2),(26,27.6),(32,31.4)):grinalda((a,Y(-1.9),2.62),(b,Y(-3.58),3.05),.12,5)
+R.seed(23);pedras(-1.2,-11.4,11,.9);pedras(33.3,-11.4,11,.9);pedras(-1.8,-8.6,6,.6);pedras(33.8,-8.6,6,.6);pedras(3.6,-15.7,7,.75,-.5);pedras(29.5,-15.6,7,.75,-.5)
+# barcos à parte, porque balançam: a linha de água fica em z=0
+for k,(c,f) in enumerate((((.035,.13,.33),(.68,.36,.04)),((.42,.045,.035),(.70,.42,.05)))):G='barco_%d'%k;barco(0,0,0,c,f,-.2)
+for k,(c,f,v) in enumerate((((.03,.12,.36),(.75,.70,.58),(.03,.10,.38)),((.55,.17,.03),(.75,.70,.58),(.62,.20,.03)))):G='veleiro_%d'%k;barco(0,0,0,c,f,-.2);vela(v)
+G='voo';ave('gaivota',lambda u,v,w:V((u,v,w)),'abertas')
+G='fixo'
 def ocluir():
     """luz tapada pela geometria vizinha, calculada aqui e guardada na cor dos vértices: não custa nada ao jogo"""
     raios=[]
@@ -336,7 +412,7 @@ def ocluir():
         v=[];f=[]
         for gr,(dx,dy),rot in l:
             for m in grupos[gr]:
-                if m.n in('folha','vidro','candeeiro'):continue
+                if m.n in('folha','vidro','candeeiro','festa','vela','gaivota'):continue
                 i=len(v);v+=[(rot*p[0]+dx,rot*p[1]+dy,p[2]) for p in m.v];f+=[tuple(k+i for k in t) for t in m.f]
         if des:i=len(v);v+=des;f.append(tuple(range(i,i+len(des))))
         return BVHTree.FromPolygons(v,f)
@@ -344,10 +420,11 @@ def ocluir():
     for gr,l in grupos.items():
         if gr.startswith('bandeira'):continue
         if gr=='fixo':t=arvore([('fixo',(0,0),1)]+[(p+'_'+c,(x if c=='a' else 32-x,-z),1 if c=='a' else -1) for c in 'ab' for p,x,z in(('guarita',6,2.5),('guarita',6,11.5),('castelo',2.5,7))])
+        elif gr.startswith(('barco','veleiro','voo')):t=arvore([(gr,(0,0),1)])
         else:t=arvore([(gr,(0,0),1)],base)
         alc=2.2 if gr=='fixo' else 1.5
         for m in l:
-            if m.n in('folha','vidro','candeeiro','pedra_molhada','gelo'):continue
+            if m.n in('folha','vidro','candeeiro','pedra_molhada','gelo','festa','vela','gaivota'):continue
             feito={};c=0;so=2 if m.n.startswith('telha') else 1
             for fa,ps in enumerate(m.f):
                 P_=[V(m.v[i]) for i in ps];n=(P_[1]-P_[0]).cross(P_[-1]-P_[0])
@@ -368,6 +445,10 @@ def ocluir():
 def escurecer(c,o):
     o=min(1,.20+.92*o);return(c[0]*o**1.0,c[1]*o**1.10,c[2]*o**1.22)   # a sombra de contacto é quente
 for m in ms.values():m.o=[1.]*len(m.v)
+UM={'madeira':(.34,.20,.11),'madeira_escura':(.13,.085,.055),'corda':(.50,.37,.21),'rede':(.09,.20,.17)}
+for (gr,n),m in list(ms.items()):   # nos barcos, tudo menos a vela vai num só material: cada barco são dois desenhos
+    if gr.startswith(('barco','veleiro')) and n in UM:
+        d=ms.setdefault((gr,'pintada'),M('pintada'));i=len(d.v);d.v+=m.v;d.f+=[tuple(k+i for k in t) for t in m.f];d.uv+=m.uv;d.liso+=m.liso;d.c+=[tuple(a*b for a,b in zip(c,UM[n])) for c in m.c];d.o+=m.o;del ms[gr,n]
 import time;t0=time.time();ocluir();print('oclusão %.0f s'%(time.time()-t0))
 for m in ms.values():m.c=[escurecer(c,o) for c,o in zip(m.c,m.o)]
 pais={}

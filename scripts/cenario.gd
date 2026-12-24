@@ -4,6 +4,7 @@ extends Node3D
 
 var camara: Camera3D
 var _agua: MeshInstance3D
+var vida: Vida
 var _areia: MeshInstance3D
 var mundo: WorldEnvironment
 var sol: DirectionalLight3D
@@ -20,6 +21,9 @@ func _ready() -> void:
 	_luz()
 	add_child(Realista.peca("fixo"))
 	_rio()
+	vida = Vida.new()
+	add_child(vida)
+	_agua.add_child(vida.cardumes())
 
 func _exit_tree() -> void:
 	Realista.arrumar()
@@ -42,6 +46,7 @@ func avancar(dt: float, nivel: float) -> void:
 	camara.fov = lerpf(24, 30, k)
 	_agua.position.y = lerpf(-0.78, -0.38, nivel)
 	_areia.position.y = lerpf(-0.62, -1.35, nivel)
+	vida.avancar(dt, _agua.position.y)
 
 ## Luz do estúdio onde se fotografam as cartas de loiça.
 static func ambiente(ceu_visivel: bool) -> Environment:
