@@ -4,7 +4,8 @@ extends SceneTree
 const PLANOS := {  # de onde, para onde, abertura
 	"corpo": [Vector3(1.35, 1.35, 4.2), Vector3(0, 0.92, 0), 26.0], "leve": [Vector3(1.35, 1.35, 4.2), Vector3(0, 0.92, 0), 26.0],
 	"costas": [Vector3(-1.6, 1.6, -4.0), Vector3(0, 0.92, 0), 26.0], "cara": [Vector3(0.42, 1.72, 1.45), Vector3(0, 1.60, 0.02), 24.0],
-	"cima": [Vector3(3.0, 7.6, 3.2), Vector3(0, 0.8, 0), 16.0]}
+	"lado": [Vector3(4.4, 1.5, 0.3), Vector3(0, 0.92, 0), 26.0], "cima": [Vector3(3.0, 7.6, 3.2), Vector3(0, 0.8, 0), 16.0]}
+const LUPA := {"sardinhas": 0.3, "pastel": 0.42, "galo": 0.72, "eletrico": 1.6, "caravela": 1.1}  # as mais pequenas veem-se de mais perto
 var a := OS.get_cmdline_user_args()
 var n := 0
 
@@ -45,7 +46,8 @@ func _initialize() -> void:
 	else:
 		var p: Array = PLANOS[a[1]]
 		cam.fov = p[2]
-		cam.look_at_from_position(p[0], p[1])
+		var k: float = LUPA.get(a[0], 1.0)
+		cam.look_at_from_position(p[0] * k, p[1] * (k if a[1] != "cara" else 1.0))
 		var chao := MeshInstance3D.new()
 		var q := PlaneMesh.new()
 		q.size = Vector2(30, 30)

@@ -109,7 +109,7 @@ class Boneco:
     def grava_pesos(s,o,W):
         o.vertex_groups.clear();ix=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,ix,1);w/=w.sum(1,keepdims=True);g=[o.vertex_groups.new(name=n) for n in s.nomes]
         for i in range(len(W)):
-            for k in range(4):
+            for k in range(ix.shape[1]):
                 if w[i,k]>.004:g[ix[i,k]].add([i],float(w[i,k]),'REPLACE')
     def matrizes(s):
         bpy.context.view_layer.update();return np.array([np.array(s.arm.pose.bones[n].matrix@s.osso(n).matrix_local.inverted()) for n in s.nomes])

@@ -61,3 +61,12 @@ def textura_pena(nome):
     n=512;x,y=np.meshgrid(np.abs(np.arange(n)/n*2-1),np.arange(n)/n);r=np.random.default_rng(2);f=(y*70-x*13);g=.80+.20*np.sin(f*2*np.pi)*(x>.05);g*=1-.25*sm(.75,1,x);fa=np.interp(f.ravel(),np.arange(-20,80,.5),.85+.3*r.random(200)).reshape(n,n);g*=fa;h=x<.045;im=np.repeat(g[...,None],3,2);im[h]=(1.0,.97,.9);textura(Image.fromarray((im*235).clip(0,255).astype(np.uint8)),nome,512,None,.05)
 def coracao(x,y):   # <0 dentro
     x=np.abs(x);return (x**2+(y+.15*0)**2-.45)**3-x**2*y**3*1.6
+def grelha(nome,V,fecha_u=False):
+    """V[i][j] -> superfície. fecha_u: a última coluna liga à primeira"""
+    V=np.asarray(V,float);n,m=V.shape[:2];q=m if fecha_u else m-1;return objeto(nome,V.reshape(-1,3),[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(n-1) for j in range(q)])
+def pinta(o,cor,k=6.0,equipa=0.,sujo=.0,brilho=0.):
+    v=pontos(o.data);c=np.broadcast_to(np.array(cor,float),(len(v),3))
+    if sujo:c=c*(1+sujo*ruido_suave(v,30,3)[:,:1])
+    tinge(o,c,equipa,brilho);uv_caixa(o,k);return o
+def cruz_cristo(X_,Y_,cx,cy,s):
+    dx=np.abs(X_-cx)/s;dy=np.abs(Y_-cy)/s;return ((dx<.16+.24*np.clip(dy-.35,0,1)**1.5)&(dy<1))|((dy<.16+.24*np.clip(dx-.35,0,1)**1.5)&(dx<1))

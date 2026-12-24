@@ -72,7 +72,7 @@ for o,cc in((cr,(.62,.016,.014)),(ba,(.58,.016,.016)),(or_,(.70,.62,.52))):v=pon
 bi=junta_pecas('bico',[tubo('s',[(0,-.315,1.082),(0,-.345,1.082),(0,-.375,1.074),(0,-.396,1.056)],[.021,.017,.011,.002],14),tubo('i',[(0,-.315,1.064),(0,-.345,1.062),(0,-.372,1.058)],[.015,.011,.002],12)]);tinge(bi,(.62,.40,.13));uv_caixa(bi,6);b.veste_osso(bi,'cabeca',.5,obra('0',32,0,'lisa',1));ol=[]
 for s in(1,-1):
     o=torno('olho_g',[(0,.0125)]+[(.0125*math.sin(a),.0125*math.cos(a)) for a in np.linspace(.1,math.pi/2,9)]+[(.0125,-.004)],24,'y');v=pontos(o.data);r=np.linalg.norm(v[:,[0,2]],axis=1);tinge(o,np.where((r<.0058)[:,None],(.004,.004,.004),np.where((r<.0105)[:,None],(.80,.26,.02),(.02,.01,.01))),0,.5)
-    d=Vector((s*.95,-.28,.08)).normalized();h=sp.bv.ray_cast(Vector((s*.3,-.302,1.088)),Vector((-s,0,0)));qv=np.array(h[0])-np.array(d)*.005;move(o,Matrix.Translation(Vector(qv))@Vector(d).to_track_quat('Y','Z').to_matrix().to_4x4());ol.append(o)
+    d=Vector((s*.95,-.28,.08)).normalized();h=sp.bv.ray_cast(Vector((s*.3,-.302,1.088)),Vector((-s,0,0)));qv=np.array(h[0])-np.array(d)*.005;move(o,Matrix.Translation(Vector(qv))@Vector(d).to_track_quat('-Y','Z').to_matrix().to_4x4());ol.append(o)
 ol=junta_pecas('olhos_g',ol)
 uv_caixa(ol,1);b.veste_osso(ol,'cabeca',.6,obra("0",28))
 # ---------------- pernas com escamas, dedos, garras e esporões
