@@ -4,6 +4,24 @@ extends Node3D
 
 const TAMANHO := {"craque": 1.3, "padeira": 1.3, "caretos": 1.15, "adamastor": 1.2, "mister": 1.25, "viriato": 1.3, "galo": 1.25, "fadista": 1.3, "sardinhas": 1.0, "eletrico": 1.15, "caravela": 1.2, "pastel": 1.6}
 
+## Pó, fumo, espuma e rasto. São centenas por imagem: com campos próprios correm bem mais depressa do que em dicionários.
+class Nuvem:
+	var pos: Vector3
+	var cor: Color
+	var v: Vector3
+	var tam: float
+	var t: float
+	var dura: float
+
+class Caco:
+	var pos: Vector3
+	var rot: Vector3
+	var tam: float
+	var cor: Color
+	var v: Vector3
+	var gira: Vector3
+	var t: float
+
 var p: Partida
 var t := 0.0
 var fracao := 0.0
@@ -12,13 +30,15 @@ var rato := Vector2.ZERO
 var _tropas := {}   # id da tropa -> nó e rumo
 var _bolas: Array[MeshInstance3D] = []
 var _linhas: Array[MeshInstance3D] = []
-var _cacos: Array[Dictionary] = []
+var _cacos: Array[Caco] = []
 var _aneis: Array[Dictionary] = []
 var _monte: Enxame  # desenha os cacos
 var _ar: Enxame     # desenha pó, fumo, espuma e rasto
 var _argola: TorusMesh
-var _nuvens: Array[Dictionary] = []
+var _nuvens: Array[Nuvem] = []
 var _estrelas: Array[Dictionary] = []
+var _aneis_livres: Array[MeshInstance3D] = []  # já usados, à espera de outro efeito
+var _estrelas_livres: Array[MeshInstance3D] = []
 var _ruinas: Array[Node3D] = []
 var _caidos: Array[Dictionary] = []  # figuras realistas a cair
 var _sombras := {}                    # figura transparente da carta escolhida
@@ -129,14 +149,17 @@ func limpar() -> void:
 	for c in _caidos:
 		_arrumar(c)
 	_caidos.clear()
-	for lista in [_aneis, _estrelas]:
-		for x in lista:
-			x.no.queue_free()
-		lista.clear()
+	for a in _aneis:
+		_guardar(a.no, _aneis_livres)
+	_aneis.clear()
+	for e in _estrelas:
+		_guardar(e.no, _estrelas_livres)
+	_estrelas.clear()
 	_cacos.clear()
 	_nuvens.clear()
-	_monte.comecar()
-	_ar.comecar()
+	for e: Enxame in [_monte, _ar]:
+		e.comecar()
+		e.acabar()
 
 func avancar(dt: float) -> void:
 	t += dt
@@ -508,10 +531,15 @@ func acontecer(e: Dictionary) -> void:
 
 func _partir(q: Vector3, quantos: int, cores: Array, tam: float, forca: float) -> void:
 	for i in quantos:
-		var quanto := tam * randf_range(0.6, 1.3)
-		var rot := Vector3(randf(), randf(), randf()) * TAU
-		var v := Vector3(randf_range(-1, 1), randf_range(0.4, 1.5), randf_range(-1, 1)) * forca
-		_cacos.append({"pos": q, "rot": rot, "tam": quanto, "cor": cores[i % cores.size()], "v": v, "gira": Vector3(randf_range(-9, 9), randf_range(-9, 9), 0), "t": randf_range(0.7, 1.4)})
+		var c := Caco.new()
+		c.pos = q
+		c.tam = tam * randf_range(0.6, 1.3)
+		c.rot = Vector3(randf(), randf(), randf()) * TAU
+		c.v = Vector3(randf_range(-1, 1), randf_range(0.4, 1.5), randf_range(-1, 1)) * forca
+		c.cor = cores[i % cores.size()]
+		c.gira = Vector3(randf_range(-9, 9), randf_range(-9, 9), 0)
+		c.t = randf_range(0.7, 1.4)
+		_cacos.append(c)
 
 static var _forma_estrela: ArrayMesh
 const PO := Color("d8cdb8")
@@ -529,7 +557,14 @@ func _baco(cor: Color) -> StandardMaterial3D:
 func _nuvem(q: Vector3, cor: Color, tam: float, v: Vector3, dura: float, atraso := 0.0) -> void:
 	if _nuvens.size() > 160:
 		return
-	_nuvens.append({"pos": q, "cor": cor, "v": v, "tam": tam * randf_range(.75, 1.2), "t": -atraso, "dura": dura})
+	var c := Nuvem.new()
+	c.pos = q
+	c.cor = cor
+	c.v = v
+	c.tam = tam * randf_range(.75, 1.2)
+	c.t = -atraso
+	c.dura = dura
+	_nuvens.append(c)
 
 ## Estrela de impacto virada para a câmara.
 func _estrela(q: Vector3, tam: float, cor: Color) -> void:
@@ -544,48 +579,70 @@ func _estrela(q: Vector3, tam: float, cor: Color) -> void:
 		arr[Mesh.ARRAY_VERTEX] = pontos
 		_forma_estrela = ArrayMesh.new()
 		_forma_estrela.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var n := MeshInstance3D.new()
-	n.mesh = _forma_estrela
-	var m := _luz(cor)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.no_depth_test = true
-	n.material_override = m
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var n: MeshInstance3D = _estrelas_livres.pop_back()
+	if n == null:
+		n = MeshInstance3D.new()
+		n.mesh = _forma_estrela
+		var m := _luz(cor)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = true
+		n.material_override = m
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+	n.material_override.albedo_color = cor
 	n.position = q
-	add_child(n)
+	n.show()
 	_estrelas.append({"no": n, "tam": tam, "t": 0.0, "gira": randf() * TAU})
 
 func _abrir_anel(q: Vector3, raio: float, cor: Color, dura: float) -> void:
-	var n := MeshInstance3D.new()
-	n.mesh = _argola
-	n.material_override = _luz(cor)
+	var n: MeshInstance3D = _aneis_livres.pop_back()
+	if n == null:
+		n = MeshInstance3D.new()
+		n.mesh = _argola
+		n.material_override = _luz(cor)
+		add_child(n)
+	n.material_override.albedo_color = cor
 	n.position = q + Vector3(0, 0.12, 0)
-	add_child(n)
+	n.show()
 	_aneis.append({"no": n, "raio": raio, "t": 0.0, "dura": dura})
+
+## Esconde o nó em vez de o apagar. Assim o material nunca desaparece e a placa não tem de o preparar outra vez a meio da partida.
+func _guardar(n: MeshInstance3D, livres: Array[MeshInstance3D]) -> void:
+	n.hide()
+	livres.append(n)
 
 func _mover_efeitos(dt: float) -> void:
 	_ar.comecar()
+	var ficam := 0  # as que continuam passam para o início da lista, pela mesma ordem
 	for c in _nuvens:
 		c.t += dt
+		if c.t >= c.dura:
+			continue
+		_nuvens[ficam] = c
+		ficam += 1
 		if c.t < 0:
 			continue
-		var k: float = minf(1, c.t / c.dura)
-		if k >= 1:
-			continue
+		var k := c.t / c.dura
 		c.pos += c.v * dt * (1 - k * 0.7)
 		_ar.juntar(Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.01, c.tam * sin(pow(k, 0.5) * PI))), c.pos), c.cor)
-	_nuvens = _nuvens.filter(func(c): return c.t < c.dura)
+	_ar.acabar()
+	_nuvens.resize(ficam)
 	for e in _estrelas:
 		e.t += dt
 		var k: float = minf(1, e.t / 0.2)
 		e.no.basis = cenario.camara.global_basis * Basis(Vector3.BACK, e.gira + k * .5) * Basis.from_scale(Vector3.ONE * e.tam * (0.45 + 0.75 * sin(k * PI * 0.75)))
 		e.no.material_override.albedo_color.a = 1 - k * k
 		if k >= 1:
-			e.no.queue_free()
+			_guardar(e.no, _estrelas_livres)
 	_estrelas = _estrelas.filter(func(e): return e.t < 0.2)
 	_monte.comecar()
+	ficam = 0
 	for c in _cacos:
 		c.t -= dt
+		if c.t <= 0:
+			continue
+		_cacos[ficam] = c
+		ficam += 1
 		c.v.y -= 12 * dt
 		c.pos += c.v * dt
 		c.rot += c.gira * dt
@@ -593,16 +650,16 @@ func _mover_efeitos(dt: float) -> void:
 			c.pos.y = 0.06
 			c.v *= Vector3(0.5, -0.35, 0.5)
 			c.gira *= 0.5
-		if c.t > 0:
-			_monte.juntar(Transform3D(Basis.from_euler(c.rot) * Basis.from_scale(Vector3.ONE * c.tam * clampf(c.t * 4, 0.01, 1)), c.pos), c.cor)
-	_cacos = _cacos.filter(func(c): return c.t > 0)
+		_monte.juntar(Transform3D(Basis.from_euler(c.rot) * Basis.from_scale(Vector3.ONE * c.tam * clampf(c.t * 4, 0.01, 1)), c.pos), c.cor)
+	_monte.acabar()
+	_cacos.resize(ficam)
 	for a in _aneis:
 		a.t += dt
 		var k: float = minf(1, a.t / a.dura)
 		a.no.scale = Vector3(1, 0.4, 1) * maxf(0.05, a.raio * (1 - pow(1 - k, 2)))
 		a.no.material_override.albedo_color.a = 1 - k
 		if k >= 1:
-			a.no.queue_free()
+			_guardar(a.no, _aneis_livres)
 	_aneis = _aneis.filter(func(a): return a.t < a.dura)
 
 ## Figura transparente que mostra onde a carta vai cair.

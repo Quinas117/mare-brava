@@ -2,7 +2,7 @@
 
 Jogo de duelo de torres para Windows, com figuras e temas portugueses, em que jogas contra o computador. Escolhes um baralho entre 12 cartas e tentas derrubar as torres do adversário.
 
-Este é o ramo `realista`: a versão 1.3 em construção, com figuras e arena realistas. O Craque e a Padeira já estão refeitos; as outras dez cartas ainda são de loiça. A versão completa mais recente é a 1.0.1, no ramo `main`.
+Este é o ramo `realista`: a versão 1.7 em construção, com figuras e arena realistas. O Craque e a Padeira já estão refeitos; as outras dez cartas ainda são de loiça. A versão completa mais recente é a 1.0.1, no ramo `main`.
 
 ## Abrir o projeto
 

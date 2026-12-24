@@ -17,14 +17,17 @@ var testar := false
 var rotulo := Label.new()
 var _mundo: Environment
 var _sol: DirectionalLight3D
+var _nuvens: MeshInstance3D
 var _soma := 0.0
 var _conta := 0
 var _lentas := 0
+var _filtro := -1  # filtro das sombras em uso; -1 = ainda por escolher
 var _todas := {"tempo": 0.0, "imagens": 0, "pior": 0.0, "paragens": 0}
 
 func montar(cenario: Cenario) -> void:
 	_mundo = cenario.mundo.environment
 	_sol = cenario.sol
+	_nuvens = cenario.vida.nuvens
 	var o := ConfigFile.new()
 	if not Preparacao.imediata:  # nos testes, sempre os valores de origem
 		o.load(Sons.FICHEIRO)
@@ -82,10 +85,19 @@ func aplicar() -> void:
 	_mundo.ambient_light_energy = 0.7 if alto else 0.38
 	_sol.light_angular_distance = 0.6 if alto else 0.0
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if alto else DirectionalLight3D.SHADOW_ORTHOGONAL
-	RenderingServer.directional_shadow_atlas_set_size(2048 if nivel == 0 else 4096, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if nivel == 0 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	_sombras()
+	_nuvens.visible = nivel > 0
 	_contornos()
 	_escala()
+
+## Mexer no filtro das sombras, mesmo com o valor igual, obriga o motor a preparar outra vez todos os materiais, e o jogo pára.
+## Por isso só muda quando é mesmo diferente, e nunca a meio de uma partida: fica para o fim dela.
+func _sombras() -> void:
+	RenderingServer.directional_shadow_atlas_set_size(2048 if nivel == 0 else 4096, true)
+	var filtro := RenderingServer.SHADOW_QUALITY_SOFT_LOW if nivel == 0 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	if filtro != _filtro and not a_medir:
+		_filtro = filtro
+		RenderingServer.directional_soft_shadow_filter_set_quality(filtro)
 
 ## Contornos: várias amostras por píxel e, nos níveis de cima, SMAA. O primeiro degrau tira o SMAA.
 func _contornos() -> void:
@@ -147,11 +159,22 @@ func baixar() -> bool:
 	baixou.emit()
 	return true
 
+## Com outra janela à frente o jogo está em pausa: 30 imagens por segundo chegam e o portátil aquece menos.
+func _notification(que: int) -> void:
+	if Preparacao.imediata:
+		return
+	if que == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		Engine.max_fps = 30
+	elif que == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Engine.max_fps = 0
+
 func placa() -> String:
 	return RenderingServer.get_video_adapter_name()
 
 ## Escreve um resumo da partida, para se perceber o que se passou neste computador.
 func relatar() -> void:
+	a_medir = false
+	_sombras()
 	if _todas.imagens < 30:
 		return
 	var f := FileAccess.open(RELATORIO, FileAccess.WRITE)

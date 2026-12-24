@@ -6,6 +6,9 @@ var arena: Arena
 var _pintadas := false
 var visiveis := false  # no menu não se mostram
 var letra: Font = preload("res://fontes/texto.woff2")
+var _fundo := Desenho.placa(Color(Desenho.TINTA, 0.85), 5)
+var _cheia: Array = Desenho.EQUIPA.map(func(cor: Color): return Desenho.placa(cor.lightened(0.12), 3))
+var _contorno := Color(Desenho.TINTA, 0.9)
 
 func _process(_dt: float) -> void:
 	if visiveis or _pintadas:
@@ -21,9 +24,10 @@ func _draw() -> void:
 		var w := 62.0 if u.torre else (48.0 if u.tipo == "adamastor" else 30.0)
 		var c := arena.ecra(arena.onde_esta(u), ALTURA.get(u.tipo, 2.4))
 		var r := Rect2((c - Vector2(w / 2, 4)).round(), Vector2(w, 7))
-		draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.85), 5), r.grow(2))
-		draw_style_box(Desenho.placa(Desenho.EQUIPA[u.lado].lightened(0.12), 3), Rect2(r.position, Vector2(maxf(4, w * clampf(u.vida / u.d.vida, 0, 1)), 7)))
+		draw_style_box(_fundo, r.grow(2))
+		draw_style_box(_cheia[u.lado], Rect2(r.position, Vector2(maxf(4, w * clampf(u.vida / u.d.vida, 0, 1)), 7)))
 		if u.torre:
 			var q := r.position - Vector2(0, 5)
-			draw_string_outline(letra, q, str(ceili(u.vida)), HORIZONTAL_ALIGNMENT_CENTER, w, 17, 5, Color(Desenho.TINTA, 0.9))
-			draw_string(letra, q, str(ceili(u.vida)), HORIZONTAL_ALIGNMENT_CENTER, w, 17, Desenho.VIDRADO)
+			var vida := str(ceili(u.vida))
+			draw_string_outline(letra, q, vida, HORIZONTAL_ALIGNMENT_CENTER, w, 17, 5, _contorno)
+			draw_string(letra, q, vida, HORIZONTAL_ALIGNMENT_CENTER, w, 17, Desenho.VIDRADO)

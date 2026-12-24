@@ -5,7 +5,7 @@ extends RefCounted
 const PASTA := "res://realista/"
 const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista"]
 const TORRES := ["guarita", "castelo"]
-const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c"]
+const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
@@ -126,6 +126,9 @@ static func _sombreador(ficheiro: String, valores: Dictionary) -> ShaderMaterial
 		m.set_shader_parameter(k, valores[k])
 	return m
 
+static func _ao_vento(valores: Dictionary) -> ShaderMaterial:
+	return _sombreador("vento.gdshader", valores)
+
 static func _parede(cor: Color, az := "") -> ShaderMaterial:
 	if not _feitos.has("reboco"):
 		_feitos.reboco = _nuvem_ruido(0.02, 6, 5.0)
@@ -175,21 +178,20 @@ static func _novo_material(n: String) -> Material:
 		"barro": return _por_vertice(0.9, Color(0.50, 0.21, 0.11), "lisa", 1.0)
 		"pintada": return _por_vertice(0.48, Color.WHITE, "madeira", 0.6)
 		"peixe": return _por_vertice(0.25, Color.WHITE)
-		"pano", "folha":
-			var p := _por_vertice(0.85, Color.WHITE)
-			p.cull_mode = BaseMaterial3D.CULL_DISABLED
-			p.backlight_enabled = true
-			p.backlight = Color(0.16, 0.15, 0.10) if n == "pano" else Color(0.05, 0.10, 0.02)
-			return p
+		"pena": return _por_vertice(0.8, Color.WHITE)
+		"pano": return _ao_vento({"geral": 0.02, "costas": Color(0.44, 0.42, 0.35)})
+		"folha": return _ao_vento({"geral": 0.018, "ritmo": 2.2, "costas": Color(0.25, 0.35, 0.15)})
+		"festa": return _ao_vento({"geral": 0.03, "solto": 0.16, "ritmo": 3.6, "costas": Color(0.5, 0.48, 0.42)})
+		"vela": return _ao_vento({"solto": 0.16, "ritmo": 1.4, "costas": Color(0.45, 0.42, 0.35)})
+		"gaivota": return _sombreador("gaivota.gdshader", {})
+		"peixes": return _sombreador("peixes.gdshader", {})
+		"nuvens": return _sombreador("nuvens.gdshader", {"ruido": ruido()})
 		"areia": return _pbr("calcada", 0.25, Color(1.5, 1.25, 0.85), 0.4, false)
 		"bandeira_a", "bandeira_b":
-			var b := _liso(Color("1c3f94") if n.ends_with("a") else Color("c9881d"), 0.85)
-			b.cull_mode = BaseMaterial3D.CULL_DISABLED
-			b.backlight_enabled = true
-			b.backlight = b.albedo_color * 0.4
-			return b
+			var cor := Color("1c3f94") if n.ends_with("a") else Color("c9881d")
+			return _ao_vento({"cor": cor, "solto": 0.2, "ritmo": 4.5, "costas": cor.darkened(0.3)})
 		"chao": return _sombreador("chao.gdshader", {"azul": tex("chao_a.jpg"), "ocre": tex("chao_b.jpg"), "ruido": ruido()})
-		"agua": return _sombreador("agua.gdshader", {"onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
+		"agua": return _sombreador("agua.gdshader", {"obstaculos": PackedVector3Array(Vida.OBSTACULOS), "onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
 	if n.begins_with("cupula"):
 		return _sombreador("cupula.gdshader", {"ruido": ruido()})
 	var t := _liso(Color.WHITE, 0.18 if n == "telha_a" else 0.75)
