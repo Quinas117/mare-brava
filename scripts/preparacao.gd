@@ -10,28 +10,28 @@ var _montra := Node3D.new()
 var _imagens := 0
 var _tarefas: Array[Callable] = []
 var _total := 1
-var _barra := ColorRect.new()
+var _mare := Mare.new()
+const INICIO := 0.42  # a água já tapa o sítio do título
 
 func montar(arena: Arena, letra: Font) -> void:
 	_arena = arena
 	layer = 10
-	var fundo := ColorRect.new()
-	fundo.color = Desenho.FUNDO
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(fundo)
-	var l := Label.new()
-	l.text = "A preparar a arena"
-	l.add_theme_font_override("font", letra)
-	l.add_theme_font_size_override("font_size", 28)
-	l.add_theme_color_override("font_color", Desenho.VIDRADO)
-	l.position = Vector2(440, 320)
-	l.size = Vector2(400, 40)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(l)
-	_barra.color = Desenho.OCRE
-	_barra.position = Vector2(440, 372)
-	_barra.size = Vector2(0, 6)
-	add_child(_barra)
+	# a água avança sobre a areia à medida que o trabalho anda
+	var areia := ColorRect.new()
+	areia.color = Desenho.AREIA
+	areia.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(areia)
+	_mare.cobertura = INICIO
+	add_child(_mare)
+	for x in [["Maré\nBrava", preload("res://fontes/titulo.woff2"), 116, 39.0], ["A preparar a arena", letra, 24, 640.0]]:
+		var l := Label.new()
+		l.text = x[0]
+		l.add_theme_font_override("font", x[1])
+		l.add_theme_font_size_override("font_size", x[2])
+		l.add_theme_constant_override("line_spacing", -44)
+		l.add_theme_color_override("font_color", Desenho.CARTA)
+		l.position = Vector2(Menus.X, x[3])
+		add_child(l)
 	_montra.position = Vector3(18.4, 1.0, 10.0)
 	arena.add_child(_montra)
 	for lado in 2:
@@ -94,7 +94,8 @@ func _process(_dt: float) -> void:
 	var t := Time.get_ticks_msec()
 	while not _tarefas.is_empty() and Time.get_ticks_msec() - t < 25:
 		_tarefas.pop_front().call()
-	_barra.size.x = 400.0 * (1.0 - float(_tarefas.size()) / _total)
+	var feito := 1.0 - float(_tarefas.size()) / _total
+	_mare.cobertura = lerpf(INICIO, Mare.CHEIA, feito)
 	if _tarefas.is_empty():
 		_imagens += 1
 		if _imagens >= 6:
