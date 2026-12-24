@@ -4,7 +4,13 @@ extends RefCounted
 
 var id := 0
 var tipo := ""
-var d: Dictionary
+var d: Dictionary:
+	set(valor):  # o raio e o voo são lidos milhares de vezes por segundo: ficam à mão
+		d = valor
+		raio = valor.raio
+		_voa = valor.get("voa", false)
+var raio := 0.0
+var _voa := false
 var lado := 0
 var pos := Vector2.ZERO
 var antes := Vector2.ZERO
@@ -32,4 +38,4 @@ func magoar(quanto: float) -> void:
 	dor = 0.15
 
 func voa() -> bool:
-	return d.get("voa", false)
+	return _voa
