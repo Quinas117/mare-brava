@@ -156,6 +156,15 @@ func baixar() -> bool:
 	baixou.emit()
 	return true
 
+## Com outra janela à frente o jogo está em pausa: 30 imagens por segundo chegam e o portátil aquece menos.
+func _notification(que: int) -> void:
+	if Preparacao.imediata:
+		return
+	if que == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		Engine.max_fps = 30
+	elif que == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Engine.max_fps = 0
+
 func placa() -> String:
 	return RenderingServer.get_video_adapter_name()
 
