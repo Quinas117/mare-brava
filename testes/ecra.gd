@@ -19,19 +19,22 @@ func _process(_d: float) -> bool:
 	n += 1
 	if n == 9:
 		_foto("menu0")
-		j._menu_ajuda()
+		j.menus.ajuda()
 	if n == 11:
 		_foto("ajuda")
 		j._menu_inicial()
 	if n == 14:
 		_foto("menu")
-		j._menu_baralho()
-		var e: EscolhaBaralho = j.painel
-		var tirada: String = e.escolhidas[0]
-		e._botoes[tirada].pressed.emit()
-		print("sem 8 cartas não guarda: ", e._guardar.disabled)
-		e._botoes[tirada].pressed.emit()
-		print("com 8 cartas guarda: ", not e._guardar.disabled and Baralhos.valido(e.escolhidas))
+		j.menus.escolher_baralho()
+		var e: EscolhaBaralho = j.menus.painel.get_meta("escolha")
+		var sai: String = e.escolhidas[0]
+		var entra: String = e.fora[0]
+		e._cartas[sai].pressed.emit()
+		e._cartas[entra].pressed.emit()
+		print("trocar cartas: ", e.escolhidas[0] == entra and e.fora[0] == sai and Baralhos.valido(j.menus.baralho))
+		e._cartas[sai].pressed.emit()
+		e._cartas[entra].pressed.emit()
+		print("voltar a trocar: ", e.escolhidas[0] == sai)
 	if n == 18:
 		_foto("baralho")
 	if n == 19:
@@ -74,8 +77,8 @@ func _process(_d: float) -> bool:
 	if n == 130: _foto("b")
 	if n == 196:
 		j.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-		print("mudar de janela faz pausa: ", not j.a_jogar and j.painel != null)
-		j._menu_opcoes(j._pausa)
+		print("mudar de janela faz pausa: ", not j.a_jogar and j.menus.aberto())
+		j.menus.opcoes(j._pausa)
 	if n == 198:
 		_foto("opcoes")
 		j._continuar()
