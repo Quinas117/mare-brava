@@ -13,8 +13,10 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 ## Aspeto realista (ramo realista)
 
 - `scripts/realista.gd`: luz, materiais, arena e figuras realistas. `FIGURAS` diz que cartas já estão refeitas; as outras usam `bonecos.gd`.
+- `scripts/vida.gd`: o que mexe à volta da arena (barcos, gaivotas, peixes e sombras de nuvens). O mar está em `realista/agua.gdshader` e o vento em `realista/vento.gdshader`.
 - `realista/`: modelos, texturas, sombreadores e imagens das cartas. As licenças estão em `realista/LICENCAS.md`.
 - `ferramentas/figuras/`: scripts de Blender que fazem os modelos. `figuras.py craque` monta corpo, roupa, esqueleto e animações; `arena_jogo.py` faz a arena. Os caminhos no início dos ficheiros são os do computador onde correram.
 - `scripts/qualidade.gd`: três níveis gráficos, contador de imagens por segundo e descida automática quando o computador não acompanha. No fim de cada partida escreve um resumo em `user://desempenho.txt`.
 - `scripts/preparacao.gd`: cortina inicial, onde se constroem as figuras e se desenha uma vez cada material.
+- `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios.
 - `testes/realista.gd`: tira imagens das figuras novas. `testes/peso.gd` mede o peso de uma partida e `testes/qualidade.gd` confirma a descida automática. Com `-- --maximos` usam os gráficos máximos.
