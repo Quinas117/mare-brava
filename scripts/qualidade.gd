@@ -20,6 +20,7 @@ var _sol: DirectionalLight3D
 var _soma := 0.0
 var _conta := 0
 var _lentas := 0
+var _filtro := -1  # filtro das sombras em uso; -1 = ainda por escolher
 var _todas := {"tempo": 0.0, "imagens": 0, "pior": 0.0, "paragens": 0}
 
 func montar(cenario: Cenario) -> void:
@@ -82,10 +83,18 @@ func aplicar() -> void:
 	_mundo.ambient_light_energy = 0.7 if alto else 0.38
 	_sol.light_angular_distance = 0.6 if alto else 0.0
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if alto else DirectionalLight3D.SHADOW_ORTHOGONAL
-	RenderingServer.directional_shadow_atlas_set_size(2048 if nivel == 0 else 4096, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if nivel == 0 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	_sombras()
 	_contornos()
 	_escala()
+
+## Mexer no filtro das sombras, mesmo com o valor igual, obriga o motor a preparar outra vez todos os materiais, e o jogo pára.
+## Por isso só muda quando é mesmo diferente, e nunca a meio de uma partida: fica para o fim dela.
+func _sombras() -> void:
+	RenderingServer.directional_shadow_atlas_set_size(2048 if nivel == 0 else 4096, true)
+	var filtro := RenderingServer.SHADOW_QUALITY_SOFT_LOW if nivel == 0 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	if filtro != _filtro and not a_medir:
+		_filtro = filtro
+		RenderingServer.directional_soft_shadow_filter_set_quality(filtro)
 
 ## Contornos: várias amostras por píxel e, nos níveis de cima, SMAA. O primeiro degrau tira o SMAA.
 func _contornos() -> void:
@@ -152,6 +161,8 @@ func placa() -> String:
 
 ## Escreve um resumo da partida, para se perceber o que se passou neste computador.
 func relatar() -> void:
+	a_medir = false
+	_sombras()
 	if _todas.imagens < 30:
 		return
 	var f := FileAccess.open(RELATORIO, FileAccess.WRITE)

@@ -19,6 +19,8 @@ var _ar: Enxame     # desenha pó, fumo, espuma e rasto
 var _argola: TorusMesh
 var _nuvens: Array[Dictionary] = []
 var _estrelas: Array[Dictionary] = []
+var _aneis_livres: Array[MeshInstance3D] = []  # já usados, à espera de outro efeito
+var _estrelas_livres: Array[MeshInstance3D] = []
 var _ruinas: Array[Node3D] = []
 var _caidos: Array[Dictionary] = []  # figuras realistas a cair
 var _sombras := {}                    # figura transparente da carta escolhida
@@ -129,14 +131,17 @@ func limpar() -> void:
 	for c in _caidos:
 		_arrumar(c)
 	_caidos.clear()
-	for lista in [_aneis, _estrelas]:
-		for x in lista:
-			x.no.queue_free()
-		lista.clear()
+	for a in _aneis:
+		_guardar(a.no, _aneis_livres)
+	_aneis.clear()
+	for e in _estrelas:
+		_guardar(e.no, _estrelas_livres)
+	_estrelas.clear()
 	_cacos.clear()
 	_nuvens.clear()
-	_monte.comecar()
-	_ar.comecar()
+	for e: Enxame in [_monte, _ar]:
+		e.comecar()
+		e.acabar()
 
 func avancar(dt: float) -> void:
 	t += dt
@@ -544,24 +549,37 @@ func _estrela(q: Vector3, tam: float, cor: Color) -> void:
 		arr[Mesh.ARRAY_VERTEX] = pontos
 		_forma_estrela = ArrayMesh.new()
 		_forma_estrela.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var n := MeshInstance3D.new()
-	n.mesh = _forma_estrela
-	var m := _luz(cor)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.no_depth_test = true
-	n.material_override = m
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var n: MeshInstance3D = _estrelas_livres.pop_back()
+	if n == null:
+		n = MeshInstance3D.new()
+		n.mesh = _forma_estrela
+		var m := _luz(cor)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = true
+		n.material_override = m
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+	n.material_override.albedo_color = cor
 	n.position = q
-	add_child(n)
+	n.show()
 	_estrelas.append({"no": n, "tam": tam, "t": 0.0, "gira": randf() * TAU})
 
 func _abrir_anel(q: Vector3, raio: float, cor: Color, dura: float) -> void:
-	var n := MeshInstance3D.new()
-	n.mesh = _argola
-	n.material_override = _luz(cor)
+	var n: MeshInstance3D = _aneis_livres.pop_back()
+	if n == null:
+		n = MeshInstance3D.new()
+		n.mesh = _argola
+		n.material_override = _luz(cor)
+		add_child(n)
+	n.material_override.albedo_color = cor
 	n.position = q + Vector3(0, 0.12, 0)
-	add_child(n)
+	n.show()
 	_aneis.append({"no": n, "raio": raio, "t": 0.0, "dura": dura})
+
+## Esconde o nó em vez de o apagar. Assim o material nunca desaparece e a placa não tem de o preparar outra vez a meio da partida.
+func _guardar(n: MeshInstance3D, livres: Array[MeshInstance3D]) -> void:
+	n.hide()
+	livres.append(n)
 
 func _mover_efeitos(dt: float) -> void:
 	_ar.comecar()
@@ -574,6 +592,7 @@ func _mover_efeitos(dt: float) -> void:
 			continue
 		c.pos += c.v * dt * (1 - k * 0.7)
 		_ar.juntar(Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.01, c.tam * sin(pow(k, 0.5) * PI))), c.pos), c.cor)
+	_ar.acabar()
 	_nuvens = _nuvens.filter(func(c): return c.t < c.dura)
 	for e in _estrelas:
 		e.t += dt
@@ -581,7 +600,7 @@ func _mover_efeitos(dt: float) -> void:
 		e.no.basis = cenario.camara.global_basis * Basis(Vector3.BACK, e.gira + k * .5) * Basis.from_scale(Vector3.ONE * e.tam * (0.45 + 0.75 * sin(k * PI * 0.75)))
 		e.no.material_override.albedo_color.a = 1 - k * k
 		if k >= 1:
-			e.no.queue_free()
+			_guardar(e.no, _estrelas_livres)
 	_estrelas = _estrelas.filter(func(e): return e.t < 0.2)
 	_monte.comecar()
 	for c in _cacos:
@@ -595,6 +614,7 @@ func _mover_efeitos(dt: float) -> void:
 			c.gira *= 0.5
 		if c.t > 0:
 			_monte.juntar(Transform3D(Basis.from_euler(c.rot) * Basis.from_scale(Vector3.ONE * c.tam * clampf(c.t * 4, 0.01, 1)), c.pos), c.cor)
+	_monte.acabar()
 	_cacos = _cacos.filter(func(c): return c.t > 0)
 	for a in _aneis:
 		a.t += dt
@@ -602,7 +622,7 @@ func _mover_efeitos(dt: float) -> void:
 		a.no.scale = Vector3(1, 0.4, 1) * maxf(0.05, a.raio * (1 - pow(1 - k, 2)))
 		a.no.material_override.albedo_color.a = 1 - k
 		if k >= 1:
-			a.no.queue_free()
+			_guardar(a.no, _aneis_livres)
 	_aneis = _aneis.filter(func(a): return a.t < a.dura)
 
 ## Figura transparente que mostra onde a carta vai cair.
