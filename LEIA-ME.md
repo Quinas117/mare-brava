@@ -4,7 +4,7 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 
 - `scripts/cartas.gd`: todos os números das cartas e das torres. É o melhor sítio para experimentar mudanças.
 - `scripts/partida.gd`: regras. `scripts/adversario.gd`: o computador.
-- `scripts/bonecos.gd`: figuras e torres de loiça. `cenario.gd` e `azulejos.gd`: arena, rio e casario. `arena.gd`: animações e efeitos (`enxame.gd` desenha de uma vez os cacos, o pó e o fumo). `barras.gd` e `mao.gd`: vida, cartas e energia (`folha.gd` é uma parte do ecrã que só se redesenha quando muda). `desenho.gd`: cores.
+- `scripts/bonecos.gd`: formas simples para as balas e as notas de música. `cenario.gd` e `azulejos.gd`: arena, rio e casario. `arena.gd`: animações e efeitos (`enxame.gd` desenha de uma vez os cacos, o pó e o fumo). `barras.gd` e `mao.gd`: vida, cartas e energia (`folha.gd` é uma parte do ecrã que só se redesenha quando muda). `desenho.gd`: cores.
 - `scripts/menus.gd`: todos os menus, o tema dos botões e a dificuldade guardada. `mare.gd` e `realista/mare.gdshader`: a água que lhes serve de fundo, mais agitada quanto mais difícil a partida.
 - `scripts/escolha_baralho.gd`, `carta_menu.gd` e `baralhos.gd`: ver, trocar e guardar as cartas do baralho.
 - `testes/menus.gd`: confirma, sem ecrã, que os menus se percorrem com as setas e que o Esc volta atrás.
@@ -15,10 +15,13 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 
 ## Aspeto realista (ramo realista)
 
-- `scripts/realista.gd`: luz, materiais, arena e figuras realistas. `FIGURAS` diz que cartas já estão refeitas; as outras usam `bonecos.gd`.
+- `scripts/realista.gd`: luz, materiais, arena, tamanho e animação das figuras.
+- `scripts/gente.gd`: materiais de cada figura e a pose de cada imagem de carta. Os modelos estão em `realista/gente/`: `<carta>.glb` para as partidas e `<carta>_perto.glb`, muito mais detalhado, para o menu e as imagens.
+- `ferramentas/gente/`: um script de Blender por carta. `gente.py` e `movimentos.py` servem as pessoas e o Adamastor; `coisas.py` serve o Galo, as Sardinhas, o Elétrico, a Caravela e o Pastel. Depois de gerar, copiar o resultado para `realista/gente/`, correr `importar.py` e importar no Godot.
+- `testes/estudio.gd`: fotografa uma carta no estúdio; é assim que se fazem as imagens `realista/carta_<carta>.png`.
 - `scripts/vida.gd`: o que mexe à volta da arena (barcos, gaivotas, peixes e sombras de nuvens). O mar está em `realista/agua.gdshader` e o vento em `realista/vento.gdshader`.
 - `realista/`: modelos, texturas, sombreadores e imagens das cartas. As licenças estão em `realista/LICENCAS.md`.
-- `ferramentas/figuras/`: scripts de Blender que fazem os modelos. `figuras.py craque` monta corpo, roupa, esqueleto e animações; `arena_jogo.py` faz a arena. Os caminhos no início dos ficheiros são os do computador onde correram.
+- `ferramentas/figuras/`: funções de base usadas por `ferramentas/gente/` e a arena; `arena_jogo.py` faz a arena. Os caminhos no início dos ficheiros são os do computador onde correram.
 - `scripts/qualidade.gd`: três níveis gráficos, contador de imagens por segundo e descida automática quando o computador não acompanha. No fim de cada partida escreve um resumo em `user://desempenho.txt`.
 - `scripts/preparacao.gd`: cortina inicial, onde se constroem as figuras e se desenha uma vez cada material.
 - `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios.

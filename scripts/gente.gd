@@ -4,7 +4,6 @@ extends RefCounted
 ## <nome>.glb para as partidas e <nome>_perto.glb para o menu e as imagens das cartas.
 
 const PASTA := "res://realista/gente/"
-const FEITAS := ["craque", "viriato", "padeira", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel"]
 const EQUIPA := [Color(0.016, 0.062, 0.33), Color(0.62, 0.17, 0.012)]  # em luz linear
 
 const PELES := {"fadista": {"barba_forca": 0.0, "cor_cabelo": Color(0.09, 0.07, 0.06)}, "mister": {"cor_cabelo": Color(0.42, 0.40, 0.39)}, "viriato": {"cor_cabelo": Color(0.20, 0.14, 0.10)}, "padeira": {"barba_forca": 0.0, "cor_cabelo": Color(0.28, 0.19, 0.12)}}
@@ -12,9 +11,6 @@ const OLHOS := {"mister": {"iris_a": Vector3(0.02, 0.035, 0.05), "iris_b": Vecto
 
 static var _feitos := {}
 static var _bola: Mesh
-
-static func tem(tipo: String) -> bool:
-	return tipo in FEITAS
 
 static func modelo(tipo: String, perto: bool) -> PackedScene:
 	return load(PASTA + tipo + ("_perto.glb" if perto else ".glb"))
