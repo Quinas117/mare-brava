@@ -1,0 +1,49 @@
+extends SceneTree
+## Fotografa só o ambiente, sem partida: godot --path . -s res://testes/ambiente.gd -- pasta [jogo] [menu] [canto] [cais] [canal] [--maximos]
+const VISTAS := {
+	"jogo": [Cenario.CAMARA, Cenario.OLHAR, 24.0],
+	"menu": [Cenario.CAMARA_MENU, Cenario.OLHAR_MENU, 30.0],
+	"canto": [Vector3(-3, 11, 13), Vector3(-0.5, 0, 4.0), 40.0],
+	"cais": [Vector3(5, 9, 8), Vector3(4, 0.5, -2.0), 45.0],
+	"canal": [Vector3(16, 9, 22), Vector3(16, 0, 12.5), 45.0],
+	"ave": [Vector3(3.0, 5, 20), Vector3(3.0, 0.2, 14.8), 26.0],
+	"cardume": [Vector3(9, 14, 24), Vector3(9, 0, 15.6), 26.0],
+}
+var n := 0
+var cenario: Cenario
+var pedidas: Array[String] = []
+var pasta := "/tmp"
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if VISTAS.has(a):
+			pedidas.append(a)
+		elif not a.begins_with("--"):
+			pasta = a
+	if pedidas.is_empty():
+		pedidas.append("jogo")
+	cenario = Cenario.new()
+	root.add_child(cenario)
+	for lado in 2:
+		for t in [["guarita", 6.0, 2.5], ["guarita", 6.0, 11.5], ["castelo", 2.5, 7.0]]:
+			var no := Realista.torre(t[0], lado)
+			no.position = Vector3(t[1] if lado == 0 else 32.0 - t[1], 0, t[2])
+			root.add_child(no)
+	Preparacao.imediata = true
+
+func _process(_dt: float) -> bool:
+	n += 1
+	if n == 1:
+		var q := Qualidade.new()
+		root.add_child(q)
+		q.montar(cenario)
+	if n < 3:  # as texturas de ruído ainda se estão a fazer
+		cenario.avancar(0.5, 1.0)
+		OS.delay_msec(700)
+		return false
+	var v: Array = VISTAS[pedidas[(n - 3) / 2]]
+	cenario.camara.fov = v[2]
+	cenario.camara.look_at_from_position(v[0], v[1])
+	if n % 2 == 0:
+		root.get_texture().get_image().save_png("%s/amb_%s.png" % [pasta, pedidas[(n - 3) / 2]])
+	return n == 2 + pedidas.size() * 2

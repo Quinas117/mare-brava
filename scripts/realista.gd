@@ -1,0 +1,327 @@
+class_name Realista
+extends RefCounted
+## Luz, materiais, arena e figuras. As figuras são vestidas em gente.gd.
+
+const PASTA := "res://realista/"
+const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel"]
+const TORRES := ["guarita", "castelo"]
+const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa"]
+const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
+const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35}  # por cima de TAMANHO
+const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75}  # raio do anel da equipa
+const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
+
+static var _feitos := {}
+static var _arena: Node3D
+static var _livres := {}   # figuras já feitas, à espera de entrar em campo
+static var _ruido: NoiseTexture2D
+
+static func tex(n: String) -> Texture2D:
+	return load(PASTA + "tex/" + n)
+
+static func _nuvem_ruido(freq: float, oitavas: int, relevo := 0.0) -> NoiseTexture2D:
+	var r := NoiseTexture2D.new()
+	r.seamless = true
+	r.generate_mipmaps = true
+	if relevo > 0:
+		r.as_normal_map = true
+		r.bump_strength = relevo
+	var f := FastNoiseLite.new()
+	f.frequency = freq
+	f.fractal_octaves = oitavas
+	r.noise = f
+	return r
+
+static func ruido() -> NoiseTexture2D:
+	if _ruido == null:
+		_ruido = _nuvem_ruido(0.012, 5)
+	return _ruido
+
+## Solta o que ficou guardado, ao fechar o jogo.
+static func arrumar() -> void:
+	if _arena != null:
+		_arena.free()
+		_arena = null
+	for lista in _livres.values():
+		for f in lista:
+			f.free()
+	_livres.clear()
+	_feitos.clear()
+	Gente.arrumar()
+	_ruido = null
+
+# --- luz -------------------------------------------------------------------
+
+## O que é ligado ou desligado está em qualidade.gd.
+static func ambiente() -> Environment:
+	var e := Environment.new()
+	var p := PanoramaSkyMaterial.new()
+	p.panorama = load(PASTA + "ceu.hdr")
+	e.sky = Sky.new()
+	e.sky.sky_material = p
+	e.sky_rotation = Vector3(0, deg_to_rad(150), 0)
+	e.background_mode = Environment.BG_SKY
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.7
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = 0.95
+	e.ssao_radius = 0.7
+	e.ssao_intensity = 2.2
+	e.glow_intensity = 0.35
+	e.glow_bloom = 0.02
+	e.adjustment_enabled = true
+	e.adjustment_saturation = 1.08
+	e.adjustment_contrast = 1.16
+	e.sdfgi_min_cell_size = 0.2
+	e.sdfgi_use_occlusion = true
+	return e
+
+static func sol() -> DirectionalLight3D:
+	var s := DirectionalLight3D.new()
+	s.rotation_degrees = Vector3(-46, -40, 0)
+	s.light_color = Color("ffe3bd")
+	s.light_energy = 2.4
+	s.shadow_enabled = true
+	s.directional_shadow_max_distance = 90
+	return s
+
+# --- materiais -------------------------------------------------------------
+
+static func _pbr(n: String, escala: float, tinta := Color.WHITE, forca := 1.0, por_vertice := true) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex(n + "_diff.jpg")
+	m.albedo_color = tinta
+	m.vertex_color_use_as_albedo = por_vertice
+	m.normal_enabled = true
+	m.normal_texture = tex(n + "_nor_gl.jpg")
+	m.normal_scale = forca
+	m.ao_enabled = true
+	m.ao_texture = tex(n + "_arm.jpg")
+	m.roughness_texture = m.ao_texture
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.uv1_scale = Vector3.ONE * escala
+	return m
+
+static func _liso(cor: Color, rug: float, metal := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = rug
+	m.metallic = metal
+	return m
+
+static func _por_vertice(rug: float, tinta: Color, relevo := "", escala := 1.0) -> StandardMaterial3D:
+	var m := _liso(tinta, rug)
+	m.vertex_color_use_as_albedo = true
+	if relevo:
+		m.normal_enabled = true
+		m.normal_texture = tex(relevo + "_nor_gl.jpg")
+		m.uv1_scale = Vector3.ONE * escala
+	return m
+
+static func _sombreador(ficheiro: String, valores: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(PASTA + ficheiro)
+	for k in valores:
+		m.set_shader_parameter(k, valores[k])
+	return m
+
+static func _ao_vento(valores: Dictionary) -> ShaderMaterial:
+	return _sombreador("vento.gdshader", valores)
+
+static func _parede(cor: Color, az := "") -> ShaderMaterial:
+	if not _feitos.has("reboco"):
+		_feitos.reboco = _nuvem_ruido(0.02, 6, 5.0)
+	var v := {"cor": cor, "ruido": ruido(), "relevo": _feitos.reboco}
+	if az:
+		v.vidrado = true
+		v.azulejo = tex("azulejo_%s.png" % az)
+	return _sombreador("parede.gdshader", v)
+
+static func material(n: String) -> Material:
+	if not _feitos.has(n):
+		_feitos[n] = _novo_material(n)
+	return _feitos[n]
+
+static func _novo_material(n: String) -> Material:
+	match n:
+		"pedra": return _pbr("pedra", 0.5, Color(0.92, 0.92, 0.9))
+		"pedra_molhada":
+			var pm := _pbr("pedra", 0.4, Color(0.5, 0.52, 0.48))
+			pm.roughness = 0.55
+			return pm
+		"pedra_lisa": return _pbr("lisa", 0.23, Color(1.12, 1.08, 1.0), 0.7)
+		"calcada": return _pbr("ondas", 1.0 / 2.4, Color.WHITE, 0.9)
+		"madeira": return _pbr("tabuas", 0.7, Color(1.15, 1.0, 0.85))
+		"madeira_escura": return _pbr("madeira", 0.6, Color(0.6, 0.5, 0.42))
+		"porta_a": return _pbr("tabuas", 0.8, Color(0.18, 0.42, 0.3))
+		"porta_b": return _pbr("tabuas", 0.8, Color(0.6, 0.16, 0.12))
+		"porta_c": return _pbr("tabuas", 0.8, Color(0.16, 0.28, 0.55))
+		"cal": return _parede(Color(0.80, 0.785, 0.74))
+		"cal_ocre": return _parede(Color("d9a850"))
+		"cal_rosa": return _parede(Color("cf8f7c"))
+		"azulejo_a", "azulejo_b", "azulejo_c": return _parede(Color.WHITE, n.right(1))
+		"vidro": return _liso(Color(0.02, 0.028, 0.035), 0.06)
+		"candeeiro": return _liso(Color(0.75, 0.72, 0.62), 0.15)
+		"ferro": return _por_vertice(0.45, Color(0.06, 0.062, 0.066), "lisa", 1.0)
+		"ouro":
+			var o := _por_vertice(0.3, Color(0.95, 0.63, 0.2))
+			o.metallic = 0.85
+			return o
+		"joia": return _liso(Color(0.5, 0.02, 0.05), 0.4)
+		"tapete_a": return _liso(Color("1c3f94"), 0.95)
+		"tapete_b": return _liso(Color("a83a12"), 0.95)
+		"cantaria": return _sombreador("cantaria.gdshader", {"grao": tex("lisa_diff.jpg"), "grao_n": tex("lisa_nor_gl.jpg"), "ruido": ruido()})
+		"corda": return _liso(Color(0.50, 0.37, 0.21), 0.95)
+		"gelo": return _liso(Color(0.36, 0.44, 0.48), 0.25)
+		"rede": return _por_vertice(0.95, Color(0.09, 0.20, 0.17), "malha", 3.0)
+		"barro": return _por_vertice(0.9, Color(0.50, 0.21, 0.11), "lisa", 1.0)
+		"pintada": return _por_vertice(0.48, Color.WHITE, "madeira", 0.6)
+		"peixe": return _por_vertice(0.25, Color.WHITE)
+		"pena": return _por_vertice(0.8, Color.WHITE)
+		"pano": return _ao_vento({"geral": 0.02, "costas": Color(0.44, 0.42, 0.35)})
+		"folha": return _ao_vento({"geral": 0.018, "ritmo": 2.2, "costas": Color(0.25, 0.35, 0.15)})
+		"festa": return _ao_vento({"geral": 0.03, "solto": 0.16, "ritmo": 3.6, "costas": Color(0.5, 0.48, 0.42)})
+		"vela": return _ao_vento({"solto": 0.16, "ritmo": 1.4, "costas": Color(0.45, 0.42, 0.35)})
+		"gaivota": return _sombreador("gaivota.gdshader", {})
+		"peixes": return _sombreador("peixes.gdshader", {})
+		"nuvens": return _sombreador("nuvens.gdshader", {"ruido": ruido()})
+		"areia": return _pbr("calcada", 0.25, Color(1.5, 1.25, 0.85), 0.4, false)
+		"bandeira_a", "bandeira_b":
+			var cor := Color("1c3f94") if n.ends_with("a") else Color("c9881d")
+			return _ao_vento({"cor": cor, "solto": 0.2, "ritmo": 4.5, "costas": cor.darkened(0.3)})
+		"chao": return _sombreador("chao.gdshader", {"azul": tex("chao_a.jpg"), "ocre": tex("chao_b.jpg"), "ruido": ruido()})
+		"agua": return _sombreador("agua.gdshader", {"obstaculos": PackedVector3Array(Vida.OBSTACULOS), "onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
+	if n.begins_with("cupula"):
+		return _sombreador("cupula.gdshader", {"ruido": ruido()})
+	var t := _liso(Color.WHITE, 0.18 if n == "telha_a" else 0.75)
+	t.vertex_color_use_as_albedo = true
+	t.normal_enabled = true
+	t.normal_texture = tex("lisa_nor_gl.jpg")
+	t.normal_scale = 0.3
+	if n == "telha_a":
+		t.clearcoat_enabled = true
+		t.clearcoat = 0.6
+		t.clearcoat_roughness = 0.1
+	return t
+
+# --- arena -----------------------------------------------------------------
+
+## Uma peça da arena: fixo, guarita_a, castelo_b, bandeira_a, ruina_b, ...
+static func peca(nome: String) -> Node3D:
+	if _arena == null:
+		_arena = load(PASTA + "arena.glb").instantiate()
+	var n: Node3D = _arena.get_node(nome).duplicate()
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var mt := String(m.name).get_slice("__", 1)
+		m.material_override = material(mt)
+		if mt in SEM_SOMBRA:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+static func torre(tipo: String, lado: int) -> Node3D:
+	var t: String = "ab"[lado]
+	var n := peca(tipo + "_" + t)
+	if tipo == "castelo":
+		n.rotation.y = 0.0 if lado == 0 else PI
+		var b := peca("bandeira_" + t)
+		b.name = "Bandeira"
+		b.position = Vector3(-1.55, 4.3, -1.55)  # no torreão de trás
+		n.add_child(b)
+	return n
+
+# --- figuras ---------------------------------------------------------------
+
+## Dá uma figura pronta a entrar. Devolver com recolher() em vez de apagar.
+## perto: versão detalhada, para o menu e para as imagens das cartas. As partidas usam a leve.
+static func figura(tipo: String, lado: int, perto := false) -> Node3D:
+	var lista: Array = _livres.get(_chave(tipo, lado, perto), [])
+	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado, perto)
+	f.position = Vector3.ZERO
+	f.rotation = Vector3.ZERO
+	f.scale = Vector3.ONE * TAMANHO * ESCALA.get(tipo, 1.0)
+	var ap: AnimationPlayer = f.get_meta("anim")
+	ap.stop()
+	ap.play("parado")
+	return f
+
+static func _chave(tipo: String, lado: int, perto: bool) -> String:
+	return "%s%d%s" % [tipo, lado, "p" if perto else ""]
+
+static func reservar(tipo: String, lado: int) -> void:
+	recolher(_nova_figura(tipo, lado))
+
+static func recolher(f: Node3D) -> void:
+	cobrir(f, null)
+	var chave: String = f.get_meta("chave")
+	if not _livres.has(chave):
+		_livres[chave] = []
+	_livres[chave].append(f)
+
+static func cobrir(f: Node3D, capa: Material) -> void:
+	for m: MeshInstance3D in f.get_meta("malhas"):
+		m.material_overlay = capa
+
+static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
+	var f: Node3D = Gente.modelo(tipo, perto).instantiate()
+	var malhas := f.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.name != "sombra")
+	Gente.vestir(malhas, tipo, lado, perto)
+	var ap: AnimationPlayer = f.find_children("*", "AnimationPlayer", true, false)[0]
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for a in ["parado", "correr"]:
+		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	f.set_meta("anim", ap)
+	f.set_meta("malhas", malhas)
+	f.set_meta("chave", _chave(tipo, lado, perto))
+	if tipo == "craque":
+		var b := bola()
+		b.name = "Bola"
+		f.add_child(b)
+	return f
+
+static func bola() -> Node3D:
+	var b := Node3D.new()
+	var m := MeshInstance3D.new()
+	m.mesh = Gente.bola()
+	b.add_child(m)
+	return b
+
+## Anel no chão com a cor da equipa, para se saber de quem é cada figura.
+static func marca(lado: int, raio: float) -> MeshInstance3D:
+	var p := PlaneMesh.new()
+	p.size = Vector2.ONE * raio * 2
+	var n := MeshInstance3D.new()
+	n.mesh = p
+	n.material_override = _sombreador("marca.gdshader", {"cor": Desenho.EQUIPA[lado]})
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+## Escolhe e mistura a animação certa para o que a tropa está a fazer.
+static func animar(f: Node3D, u: Tropa, dt: float) -> void:
+	var ap: AnimationPlayer = f.get_meta("anim")
+	var antes: float = u.espera
+	var depois: float = u.d.ritmo - u.espera
+	var qual := "correr" if u.anda or (u.voa() and u.pose == INF) else "parado"
+	var onde := -1.0
+	if not u.anda and u.alvo != null and u.chegada <= 0 and not u.a_renascer:
+		if antes < CONTACTO:
+			onde = CONTACTO - maxf(0, antes)
+		elif depois >= 0 and depois < 1.0 - CONTACTO:
+			onde = CONTACTO + depois
+		if onde >= 0:
+			qual = "atacar"
+	if u.a_renascer and u.chegada > 0.25:
+		qual = "cair"
+	if ap.current_animation != qual:
+		ap.play(qual, 0.14)
+		if onde > 0:
+			ap.seek(onde)
+	elif onde >= 0 and absf(ap.current_animation_position - onde) > 0.09:
+		ap.seek(onde)
+	ap.advance(dt)
+
+static func cair(f: Node3D) -> void:
+	var ap: AnimationPlayer = f.get_meta("anim")
+	ap.play("cair", 0.12)
+
+static func retrato(tipo: String) -> Texture2D:
+	return load(PASTA + "carta_" + tipo + ".png")

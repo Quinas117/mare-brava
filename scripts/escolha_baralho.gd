@@ -1,133 +1,170 @@
 class_name EscolhaBaralho
-extends Moldura
-## Ecrã com as 12 cartas. Carregar numa carta põe-na ou tira-a do baralho.
+extends Control
+## Ecrã do baralho: 8 cartas dentro, as outras de fora. Carrega numa de cada lado e elas trocam de lugar.
 
-signal guardado(baralho: Array)
-signal cancelado
+signal mudou(baralho: Array)
+
+const COLUNA := 652.0
+const PASSO := Vector2(142, 158)
+const TOPO := [76.0, 440.0]   # primeira fila do baralho e das cartas de fora
 
 var escolhidas: Array = []
-var _botoes := {}
-var _conta: Label
-var _detalhe: Label
-var _guardar: Button
-const TITULO := preload("res://fontes/titulo.woff2")
-
-func _estilo(fundo: Color, borda: Color, grossura: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fundo
-	s.border_color = borda
-	s.set_border_width_all(grossura)
-	return s
+var fora: Array = []
+var _cartas := {}
+var _pegada := ""
+var _vista := ""
+var _retratos := {}
+var _media := Label.new()
+var _aviso := Label.new()
+var _nome := Label.new()
+var _texto := Label.new()
+var _factos := GridContainer.new()
 
 func montar(atual: Array, retratos: Dictionary) -> void:
 	escolhidas = atual.duplicate()
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BOTH
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	add_child(v)
-	var topo := HBoxContainer.new()
-	v.add_child(topo)
-	var t := Label.new()
-	t.text = "O teu baralho"
-	t.add_theme_font_override("font", TITULO)
-	t.add_theme_font_size_override("font_size", 40)
-	t.add_theme_color_override("font_color", Desenho.COBALTO)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	topo.add_child(t)
-	_conta = Label.new()
-	topo.add_child(_conta)
-	var grelha := GridContainer.new()
-	grelha.columns = 6
-	grelha.add_theme_constant_override("h_separation", 12)
-	grelha.add_theme_constant_override("v_separation", 12)
-	v.add_child(grelha)
-	for id in Cartas.CARTAS:
-		grelha.add_child(_carta(id, retratos[id]))
-	_detalhe = Label.new()
-	_detalhe.custom_minimum_size = Vector2(1000, 30)
-	_detalhe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detalhe.add_theme_font_size_override("font_size", 21)
-	v.add_child(_detalhe)
-	var fundo := HBoxContainer.new()
-	fundo.add_theme_constant_override("separation", 12)
-	v.add_child(fundo)
-	_guardar = Button.new()
-	_guardar.text = "Guardar baralho"
-	_guardar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_guardar.pressed.connect(func(): guardado.emit(escolhidas))
-	fundo.add_child(_guardar)
-	var voltar := Button.new()
-	voltar.text = "Voltar sem guardar"
-	voltar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	voltar.pressed.connect(func(): cancelado.emit())
-	fundo.add_child(voltar)
+	fora = Cartas.CARTAS.keys().filter(func(id: String) -> bool: return not escolhidas.has(id))
+	_retratos = retratos
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rotulo("O teu baralho", Vector2(COLUNA, 22), 34, true)
+	_media.position = Vector2(COLUNA + 312, 34)
+	_media.size = Vector2(240, 28)
+	_media.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_media.add_theme_font_size_override("font_size", 19)
+	add_child(_media)
+	_rotulo("De fora", Vector2(COLUNA, 396), 24, true)
+	_aviso.position = Vector2(COLUNA + 112, 401)
+	_aviso.size = Vector2(440, 28)
+	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_aviso.add_theme_font_size_override("font_size", 18)
+	add_child(_aviso)
+	_nome.position = Vector2(64, 392)
+	_nome.add_theme_font_override("font", CartaMenu.TITULO)
+	_nome.add_theme_font_size_override("font_size", 46)
+	add_child(_nome)
+	_texto.position = Vector2(64, 456)
+	_texto.size = Vector2(500, 84)
+	_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_texto.add_theme_font_size_override("font_size", 21)
+	add_child(_texto)
+	_factos.position = Vector2(64, 552)
+	_factos.columns = 4
+	_factos.add_theme_constant_override("h_separation", 34)
+	_factos.add_theme_constant_override("v_separation", 0)
+	add_child(_factos)
+	for id in escolhidas + fora:
+		var c := CartaMenu.new(id, retratos)
+		c.pressed.connect(_carregar.bind(id))
+		c.mouse_entered.connect(_mostrar.bind(id))
+		c.focus_entered.connect(_mostrar.bind(id))
+		add_child(c)
+		_cartas[id] = c
+		c.position = _lugar(id)
 	_atualizar()
-	_mostrar(Cartas.CARTAS.keys()[0])
+	_mostrar(escolhidas[0])
 
-func _ready() -> void:
-	_botoes.values()[0].grab_focus()
+func focar() -> void:
+	_cartas[escolhidas[0]].grab_focus()
 
-func _carta(id: String, retrato: Texture2D) -> Button:
-	var d: Dictionary = Cartas.CARTAS[id]
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(158, 168)
-	b.pressed.connect(_trocar.bind(id))
-	b.mouse_entered.connect(_mostrar.bind(id))
-	b.focus_entered.connect(_mostrar.bind(id))
-	var img := TextureRect.new()
-	img.texture = retrato
-	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	img.position = Vector2(17, 8)
-	img.size = Vector2(124, 124)
-	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(img)
-	var nome := Label.new()
-	nome.text = d.nome
-	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nome.position = Vector2(0, 134)
-	nome.size = Vector2(158, 32)
-	nome.add_theme_font_size_override("font_size", 21)
-	b.add_child(nome)
-	var custo := Label.new()
-	custo.text = str(d.custo)
-	custo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	custo.position = Vector2(8, 8)
-	custo.size = Vector2(34, 34)
-	custo.add_theme_font_override("font", TITULO)
-	custo.add_theme_font_size_override("font_size", 24)
-	custo.add_theme_stylebox_override("normal", _estilo(Desenho.OCRE, Desenho.FUNDO, 2))
-	b.add_child(custo)
-	_botoes[id] = b
-	return b
+func _rotulo(t: String, onde: Vector2, tam: int, titulo: bool) -> void:
+	var l := Label.new()
+	l.text = t
+	l.position = onde
+	l.add_theme_font_size_override("font_size", tam)
+	if titulo:
+		l.add_theme_font_override("font", CartaMenu.TITULO)
+	add_child(l)
 
-func _trocar(id: String) -> void:
-	if escolhidas.has(id):
-		escolhidas.erase(id)
-	elif escolhidas.size() < Cartas.TAMANHO_BARALHO:
-		escolhidas.append(id)
+func _lugar(id: String) -> Vector2:
+	var dentro := escolhidas.has(id)
+	var i: int = escolhidas.find(id) if dentro else fora.find(id)
+	return Vector2(COLUNA + i % 4 * PASSO.x, TOPO[0 if dentro else 1] + i / 4 * PASSO.y)
+
+func _carregar(id: String) -> void:
+	if _pegada == "" or escolhidas.has(_pegada) == escolhidas.has(id):
+		_pegar("" if _pegada == id else id)
 	else:
-		_detalhe.text = "Já tens %d cartas. Tira uma para poderes juntar esta." % Cartas.TAMANHO_BARALHO
-		return
-	_atualizar()
-	_mostrar(id)
+		_trocar(_pegada, id)
 
-func _mostrar(id: String) -> void:
-	var d: Dictionary = Cartas.CARTAS[id]
-	_detalhe.text = "%s: %s" % [d.nome, d.texto]
+func _pegar(id: String) -> void:
+	if _pegada != "":
+		_cartas[_pegada].pegada = false
+	_pegada = id
+	if id != "":
+		_cartas[id].pegada = true
+	_atualizar()
+
+func _trocar(a: String, b: String) -> void:
+	var entra := b if escolhidas.has(a) else a
+	var sai := a if entra == b else b
+	_pegar("")
+	escolhidas[escolhidas.find(sai)] = entra
+	fora[fora.find(entra)] = sai
+	for id in [entra, sai]:
+		var c: CartaMenu = _cartas[id]
+		c.z_index = 1
+		var tw := create_tween()
+		tw.tween_property(c, "position", _lugar(id), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(c.set.bind("z_index", 0))
+	_atualizar()
+	_mostrar(entra)
+	mudou.emit(escolhidas)
 
 func _atualizar() -> void:
 	var soma := 0.0
 	for id in escolhidas:
 		soma += Cartas.CARTAS[id].custo
-	_conta.text = "%d de %d cartas, custo médio %s" % [escolhidas.size(), Cartas.TAMANHO_BARALHO, ("%.1f" % (soma / maxi(1, escolhidas.size()))).replace(".", ",")]
-	_guardar.disabled = escolhidas.size() != Cartas.TAMANHO_BARALHO
-	for id in _botoes:
-		var dentro: bool = escolhidas.has(id)
-		var b: Button = _botoes[id]
-		b.modulate = Color.WHITE if dentro else Color(1, 1, 1, 0.5)
-		var s := _estilo(Color("d5e4f4") if dentro else Color("dfe3e6"), Desenho.COBALTO if dentro else Desenho.PEDRA, 5 if dentro else 2)
-		for estado in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(estado, s)
+	_media.text = "Custo médio " + ("%.1f" % (soma / escolhidas.size())).replace(".", ",")
+	if _pegada == "":
+		_aviso.text = "Escolhe uma carta para a trocar"
+	elif escolhidas.has(_pegada):
+		_aviso.text = "Escolhe de fora a carta que entra"
+	else:
+		_aviso.text = "Escolhe do baralho a carta que sai"
+
+func _mostrar(id: String) -> void:
+	if id == _vista:
+		return
+	_vista = id
+	var d: Dictionary = Cartas.CARTAS[id]
+	_nome.text = d.nome
+	_texto.text = d.texto
+	for n in _factos.get_children():
+		_factos.remove_child(n)
+		n.queue_free()
+	var factos := _numeros(d)
+	_factos.columns = factos.size()
+	for linha in 2:
+		for f in factos:
+			var l := Label.new()
+			l.text = f[linha]
+			l.add_theme_font_size_override("font_size", 18 if linha == 0 else 28)
+			if linha == 0:
+				l.add_theme_color_override("font_color", Desenho.ESPUMA)
+			else:
+				l.add_theme_font_override("font", CartaMenu.TITULO)
+			_factos.add_child(l)
+	queue_redraw()
+
+static func _numeros(d: Dictionary) -> Array:
+	var lista := []
+	if d.has("vida"):
+		lista.append(["Vida" if d.quantos == 1 else "Vida de cada", str(int(d.vida))])
+	if d.has("dano"):
+		lista.append(["Dano", str(int(d.dano))])
+	if d.has("cura"):
+		lista.append(["Cura", str(int(d.cura))])
+	if d.get("vel", 0.0) > 0:
+		lista.append(["Passo", "Lento" if d.vel < 1.0 else ("Rápido" if d.vel >= 1.5 else "Normal")])
+	if d.has("comprimento"):
+		lista.append(["Percurso", "%d casas" % d.comprimento])
+	elif d.has("alcance"):
+		lista.append(["Alcance", "De perto" if d.alcance < 1.0 else ("%.1f casas" % d.alcance).replace(".", ",").replace(",0", "")])
+	return lista
+
+func _draw() -> void:
+	if _vista == "":
+		return
+	draw_style_box(Desenho.placa(Color(Desenho.JANELA, 0.13), 26), Rect2(64, 40, 500, 336))
+	CartaMenu.retrato(self, _retratos[_vista], Rect2(84, 54, 460, 312))
+	CartaMenu.custo(self, Vector2(102, 78), Cartas.CARTAS[_vista].custo, 1.5)

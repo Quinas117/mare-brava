@@ -18,6 +18,7 @@ func _initialize() -> void:
 	pasta = arg[0] if arg.size() > 0 else ""
 	var a := Time.get_ticks_usec()
 	j = load("res://cenas/principal.tscn").instantiate()
+	Preparacao.imediata = true
 	root.add_child(j)
 	arranque = Time.get_ticks_usec() - a
 
