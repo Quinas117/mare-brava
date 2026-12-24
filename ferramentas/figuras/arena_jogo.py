@@ -445,6 +445,10 @@ def ocluir():
 def escurecer(c,o):
     o=min(1,.20+.92*o);return(c[0]*o**1.0,c[1]*o**1.10,c[2]*o**1.22)   # a sombra de contacto é quente
 for m in ms.values():m.o=[1.]*len(m.v)
+UM={'madeira':(.34,.20,.11),'madeira_escura':(.13,.085,.055),'corda':(.50,.37,.21),'rede':(.09,.20,.17)}
+for (gr,n),m in list(ms.items()):   # nos barcos, tudo menos a vela vai num só material: cada barco são dois desenhos
+    if gr.startswith(('barco','veleiro')) and n in UM:
+        d=ms.setdefault((gr,'pintada'),M('pintada'));i=len(d.v);d.v+=m.v;d.f+=[tuple(k+i for k in t) for t in m.f];d.uv+=m.uv;d.liso+=m.liso;d.c+=[tuple(a*b for a,b in zip(c,UM[n])) for c in m.c];d.o+=m.o;del ms[gr,n]
 import time;t0=time.time();ocluir();print('oclusão %.0f s'%(time.time()-t0))
 for m in ms.values():m.c=[escurecer(c,o) for c,o in zip(m.c,m.o)]
 pais={}
