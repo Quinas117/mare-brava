@@ -112,4 +112,4 @@ for o,m,l in((lado_,mad,.5),(tp,mad,.5),(bo2,obra('0',90),1),(ros,mad,.5),(fi,ma
     uv_caixa(o,2.2);move(o,Mg)
     if l==0:o['so_perto']=1;l=1
     b.veste_osso(o,'spine_03',l,m)
-acaba_pele(b,esc,[co,sa,bo],[co,xa,sa]);acrescenta_ao(xa,b.sombra_propria(xa,[b.pele,co,xa,lado_],raios=10));exporta(b,mov)
+acaba_pele(b,esc,[co,sa,bo],[co,xa,sa],tira=lambda P:P[:,2]<.15);acrescenta_ao(xa,b.sombra_propria(xa,[b.pele,co,xa,lado_],raios=10));exporta(b,mov)

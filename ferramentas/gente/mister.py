@@ -57,8 +57,8 @@ h,F0,K0,N0=palma(b,'l');Zp=F0;Yp=N0;Xp=Yp.cross(Zp).normalized();M=Matrix.Transl
 M2=M@Matrix.Rotation(math.radians(180),4,'Z')
 for o,m_ in((pr,obra('0',60,0,'madeira',1)),(fo,obra('mister_tatica',70)),(mo,obra('0',28,95))):move(o,M2);b.veste_osso(o,'hand_l',1,m_)
 # ---------------- cabelo grisalho, penteado para trás
-esc=cabelo_zona(b,'short02',1.5);zo=b.osso('eye_l').head_local;P=pontos(b.pele.data);topo_=P[:,2].max();pl=Pelo(b,1.45);pe=lambda t,tl:esc[t].mean(1).clip(0,1)**1.5+1e-12;gp,gn=pl.raizes(3000,pe);tp=sm(.2,.7,gn[:,2])[:,None];r=ruido_suave(gp,60,3);r2=ruido_suave(gp,170,5);lado=np.sign(gp[:,:1]+.03)
-c=(.010+.030*tp[:,0]+.010*sm(zo.z,topo_-.04,gp[:,2]))*(.5+.5*pl.valor(esc,gp).clip(0,1));G=pl.cresce(gp,gn,c,norm(gn*(.22+.12*tp)+np.array([0,.9,.12])*tp+lado*np.array([.12,0,0])*tp+(1-tp)*np.array([0,.7,-.7])+r*.18),norm(tp*(np.array([0,1.,-.12])+lado*np.array([.25,0,0]))+(1-tp)*np.array([0,.8,-.8])+r*.3+r2*.15),6,1.6,(.0010,.005))
+esc=cabelo_zona(b,'short02',1.5);zo=b.osso('eye_l').head_local;P=pontos(b.pele.data);topo_=P[:,2].max();esc=esc*(1-sm(.075,.045,P[:,1]-zo.y)*sm(.062,.050,np.abs(P[:,0]))*sm(.068,.052,P[:,2]-zo.z));pl=Pelo(b,1.45);pe=lambda t,tl:esc[t].mean(1).clip(0,1)**1.5+1e-12;gp,gn=pl.raizes(3000,pe);tp=sm(.2,.7,gn[:,2])[:,None];r=ruido_suave(gp,60,3);r2=ruido_suave(gp,170,5);lado=np.sign(gp[:,:1]+.03)
+c=(.012+.026*tp[:,0])*(.5+.5*pl.valor(esc,gp).clip(0,1));G=pl.cresce(gp,gn,c,norm(gn*(.10+.10*tp)+np.array([0,1.,0])*tp+(1-tp)*np.array([0,.7,-.8])+r*.16),norm(tp*np.array([0,1.,-.30])+(1-tp)*np.array([0,.7,-.9])+r*.3+r2*.15),6,1.6,(.0010,.004))
 cz=lambda q:np.where((rng.random((len(q),1))<(.42+.4*sm(.0,.05,np.abs(q[:,:1,0])-.035))),(.34,.33,.32),(.045,.038,.034))*rng.lognormal(0,.25,(len(q),1))
 S=pl.enche(gp,G,14000,pe);poe_fios(b,S,rng.uniform(.00024,.00038,len(S)),cz(S),so_perto=1);S=pl.enche(gp,G[:,[0,2,5]],1700,pe);poe_fios(b,S,rng.uniform(.0014,.0022,len(S)),cz(S),so_longe=1)
 B,c=sobrancelhas(b,pl,'eyebrow009',(.06,.05,.045),1500,(.003,.006));poe_fios(b,B,rng.uniform(.00012,.00018,len(B)),c,so_perto=1);poe_fios(b,B[::8][:,[0,2,4]],.0008,c[::8],so_longe=1);olhos(b)
