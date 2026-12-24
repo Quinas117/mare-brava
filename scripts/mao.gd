@@ -2,14 +2,11 @@ extends Node2D
 ## Barra de cima (tempo, maré, torres) e as cartas em baixo.
 ## Cada parte é uma Folha, que só se redesenha quando muda.
 
-signal retratos_prontos
-
 var p: Partida
 var escolhida := -1
 var aviso := ""
 var aviso_t := 0.0
 var retratos := {}
-var _estudios := {}
 var _em: Folha  # onde se está a desenhar
 var _folhas := {}
 var titulo: Font = preload("res://fontes/titulo.woff2")
@@ -25,51 +22,7 @@ func _ready() -> void:
 	_folha("energia", _energia.bind(Rect2(784, 628, 290, 80)))
 	_folha("aviso", _mostrar_aviso)
 	for id in Cartas.CARTAS:
-		retratos[id] = _retrato(id)
-	if DisplayServer.get_name() == "headless":
-		return
-	# depois de fotografadas, ficam só as imagens; as cenas 3D dos retratos já não fazem falta
-	await RenderingServer.frame_post_draw
-	for id in _estudios:
-		var imagem: Image = retratos[id].get_image()
-		if imagem != null and not imagem.is_empty():
-			imagem.generate_mipmaps()  # sem isto, as miniaturas ficam com serrilha
-			retratos[id] = ImageTexture.create_from_image(imagem)
-			_estudios[id].queue_free()
-	_estudios.clear()
-	retratos_prontos.emit()
-
-## Fotografa a figura 3D uma vez, para servir de imagem da carta.
-func _retrato(id: String) -> Texture2D:
-	if Realista.tem(id):
-		return Realista.retrato(id)
-	var vp := SubViewport.new()
-	vp.size = Vector2i(432, 432)  # chega para a carta em grande, no ecrã do baralho
-	vp.own_world_3d = true
-	vp.transparent_bg = true
-	vp.msaa_3d = Viewport.MSAA_4X
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(vp)
-	_estudios[id] = vp
-	var amb := WorldEnvironment.new()
-	amb.environment = Cenario.ambiente(false)
-	amb.environment.ambient_light_energy = 0.62
-	vp.add_child(amb)
-	var luz := Cenario.sol_estudio()
-	luz.light_energy = 0.62
-	vp.add_child(luz)
-	var n := MeshInstance3D.new()
-	n.mesh = Bonecos.malha(id, 0)
-	n.rotation_degrees.y = -52
-	vp.add_child(n)
-	var caixa := n.mesh.get_aabb()
-	var cam := Camera3D.new()
-	vp.add_child(cam)
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = maxf(caixa.size.y, maxf(caixa.size.x, caixa.size.z) * 0.85) * 1.12
-	var meio := Vector3(0, caixa.get_center().y, 0)
-	cam.look_at_from_position(meio + Vector3(0, 3.5 if Cartas.CARTAS[id].get("tipo", "tropa") == "cura" else 2.0, 7), meio)
-	return vp.get_texture()
+		retratos[id] = Realista.retrato(id)
 
 func retangulo(casa: int) -> Rect2:
 	return Rect2(300 + casa * 118, 570, 108, 138)

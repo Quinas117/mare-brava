@@ -215,11 +215,6 @@ func recuar() -> void:
 	if painel != null and _voltar.is_valid():
 		_voltar.call()
 
-## Depois de fotografadas as cartas, o menu passa a usar as imagens definitivas.
-func atualizar_retratos() -> void:
-	if painel != null and is_instance_valid(_resumo):
-		_resumo.queue_redraw()
-
 func ecra_inteiro() -> bool:
 	return get_window().mode == Window.MODE_FULLSCREEN
 

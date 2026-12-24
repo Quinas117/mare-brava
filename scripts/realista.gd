@@ -1,21 +1,20 @@
 class_name Realista
 extends RefCounted
-## Materiais, arena e figuras realistas. As cartas que ainda não estão aqui continuam em loiça (Bonecos).
+## Luz, materiais, arena e figuras. As figuras são vestidas em gente.gd.
 
 const PASTA := "res://realista/"
-const FIGURAS := ["craque", "padeira"]
+const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel"]
 const TORRES := ["guarita", "castelo"]
 const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
+const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35}  # por cima de TAMANHO
+const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75}  # raio do anel da equipa
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
 static var _feitos := {}
 static var _arena: Node3D
 static var _livres := {}   # figuras já feitas, à espera de entrar em campo
 static var _ruido: NoiseTexture2D
-
-static func tem(tipo: String) -> bool:
-	return tipo in FIGURAS
 
 static func tex(n: String) -> Texture2D:
 	return load(PASTA + "tex/" + n)
@@ -48,6 +47,7 @@ static func arrumar() -> void:
 			f.free()
 	_livres.clear()
 	_feitos.clear()
+	Gente.arrumar()
 	_ruido = null
 
 # --- luz -------------------------------------------------------------------
@@ -232,16 +232,20 @@ static func torre(tipo: String, lado: int) -> Node3D:
 # --- figuras ---------------------------------------------------------------
 
 ## Dá uma figura pronta a entrar. Devolver com recolher() em vez de apagar.
-static func figura(tipo: String, lado: int) -> Node3D:
-	var lista: Array = _livres.get("%s%d" % [tipo, lado], [])
-	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado)
+## perto: versão detalhada, para o menu e para as imagens das cartas. As partidas usam a leve.
+static func figura(tipo: String, lado: int, perto := false) -> Node3D:
+	var lista: Array = _livres.get(_chave(tipo, lado, perto), [])
+	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado, perto)
 	f.position = Vector3.ZERO
 	f.rotation = Vector3.ZERO
-	f.scale = Vector3.ONE * TAMANHO
+	f.scale = Vector3.ONE * TAMANHO * ESCALA.get(tipo, 1.0)
 	var ap: AnimationPlayer = f.get_meta("anim")
 	ap.stop()
 	ap.play("parado")
 	return f
+
+static func _chave(tipo: String, lado: int, perto: bool) -> String:
+	return "%s%d%s" % [tipo, lado, "p" if perto else ""]
 
 static func reservar(tipo: String, lado: int) -> void:
 	recolher(_nova_figura(tipo, lado))
@@ -257,19 +261,17 @@ static func cobrir(f: Node3D, capa: Material) -> void:
 	for m: MeshInstance3D in f.get_meta("malhas"):
 		m.material_overlay = capa
 
-static func _nova_figura(tipo: String, lado: int) -> Node3D:
-	var f: Node3D = load(PASTA + tipo + ".glb").instantiate()
-	var malhas := f.find_children("*", "MeshInstance3D", true, false)
-	for m: MeshInstance3D in malhas:
-		for i in m.mesh.get_surface_count():
-			m.set_surface_override_material(i, _roupa(m.mesh.surface_get_material(i), tipo, lado))
+static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
+	var f: Node3D = Gente.modelo(tipo, perto).instantiate()
+	var malhas := f.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.name != "sombra")
+	Gente.vestir(malhas, tipo, lado, perto)
 	var ap: AnimationPlayer = f.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for a in ["parado", "correr"]:
 		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	f.set_meta("anim", ap)
 	f.set_meta("malhas", malhas)
-	f.set_meta("chave", "%s%d" % [tipo, lado])
+	f.set_meta("chave", _chave(tipo, lado, perto))
 	if tipo == "craque":
 		var b := bola()
 		b.name = "Bola"
@@ -277,48 +279,11 @@ static func _nova_figura(tipo: String, lado: int) -> Node3D:
 	return f
 
 static func bola() -> Node3D:
-	var b: Node3D = load(PASTA + "bola.glb").instantiate()
-	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
-			m.set_surface_override_material(i, _roupa(m.mesh.surface_get_material(i), "bola", 0))
+	var b := Node3D.new()
+	var m := MeshInstance3D.new()
+	m.mesh = Gente.bola()
+	b.add_child(m)
 	return b
-
-static func _roupa(v: StandardMaterial3D, tipo: String, lado: int) -> Material:
-	var n := v.resource_name
-	var chave := "%s/%s/%d" % [tipo, n, lado]
-	if not _feitos.has(chave):
-		_feitos[chave] = _nova_roupa(v, n, lado)
-	return _feitos[chave]
-
-static func _nova_roupa(v: StandardMaterial3D, n: String, lado: int) -> Material:
-	if n.begins_with("tecido") or n.begins_with("linho"):
-		var fio := "malha" if n.begins_with("tecido") else "linho"
-		return _sombreador("tecido.gdshader", {"cor_t": v.albedo_texture, "cor": v.albedo_color,
-			"fio_n": tex(fio + "_nor_gl.jpg"), "fio_c": tex(fio + "_diff.jpg"), "escala": 7.0 if fio == "malha" else 5.0,
-			"tingir": n.contains("camisola") or n.contains("calcoes") or n.contains("meias") or n.contains("saia") or n.contains("lenco"),
-			"equipa": Color("1c4fc0") if lado == 0 else Color("e07c0c")})
-	if n.begins_with("madeira"):
-		return _pbr("tabuas", 0.8, Color(1.9, 1.6, 1.2), 0.35, false)
-	var m: StandardMaterial3D = v.duplicate()
-	if n.begins_with("pele"):
-		m.roughness = 0.56
-		m.normal_scale = 0.9
-		m.rim_enabled = true
-		m.rim = 0.12
-	elif (n.begins_with("cabelo_") and n != "cabelo_testa_m") or n == "pestanas":
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.6
-		m.metallic_specular = 0.25
-	elif n.begins_with("olhos"):
-		m.clearcoat_enabled = true
-		m.clearcoat = 1.0
-		m.clearcoat_roughness = 0.03
-	elif n.begins_with("couro"):
-		m.normal_enabled = true
-		m.normal_texture = tex("couro_nor_gl.jpg")
-		m.uv1_scale = Vector3.ONE * 3.0
-	return m
 
 ## Anel no chão com a cor da equipa, para se saber de quem é cada figura.
 static func marca(lado: int, raio: float) -> MeshInstance3D:
@@ -335,15 +300,17 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 	var ap: AnimationPlayer = f.get_meta("anim")
 	var antes: float = u.espera
 	var depois: float = u.d.ritmo - u.espera
-	var qual := "correr" if u.anda else "parado"
+	var qual := "correr" if u.anda or (u.voa() and u.pose == INF) else "parado"
 	var onde := -1.0
-	if not u.anda and u.alvo != null and u.chegada <= 0:
+	if not u.anda and u.alvo != null and u.chegada <= 0 and not u.a_renascer:
 		if antes < CONTACTO:
 			onde = CONTACTO - maxf(0, antes)
 		elif depois >= 0 and depois < 1.0 - CONTACTO:
 			onde = CONTACTO + depois
 		if onde >= 0:
 			qual = "atacar"
+	if u.a_renascer and u.chegada > 0.25:
+		qual = "cair"
 	if ap.current_animation != qual:
 		ap.play(qual, 0.14)
 		if onde > 0:
