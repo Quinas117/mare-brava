@@ -113,6 +113,17 @@ static func _centros() -> PackedVector3Array:
 ## Como cada figura posa para a imagem da carta: animação, segundo, rotação, câmara (de, para, abertura).
 const POSES := {
 	"craque": ["atacar", 0.27, -28.0, Vector3(0.4, 1.35, 4.6), Vector3(0.0, 0.86, 0.0), 26.0],
+	"padeira": ["parado", 0.0, 14.0, Vector3(0.2, 1.7, 4.0), Vector3(0.0, 1.20, 0.0), 21.0],
+	"viriato": ["parado", 0.3, 8.0, Vector3(0.2, 1.6, 4.0), Vector3(0.0, 1.17, 0.0), 23.0],
+	"mister": ["parado", 0.9, 14.0, Vector3(0.2, 1.65, 3.6), Vector3(0.0, 1.22, 0.0), 21.0],
+	"caretos": ["parado", 0.3, -16.0, Vector3(0.2, 1.5, 4.0), Vector3(0.0, 1.06, 0.0), 23.0],
+	"fadista": ["parado", 0.4, 10.0, Vector3(0.2, 1.6, 3.8), Vector3(0.0, 1.14, 0.0), 23.0],
+	"adamastor": ["parado", 0.6, -14.0, Vector3(0.2, 1.3, 4.4), Vector3(0.0, 1.10, 0.0), 24.0],
+	"galo": ["parado", 0.4, 55.0, Vector3(0.2, 1.0, 4.0), Vector3(0.02, 0.62, 0.0), 21.0],
+	"sardinhas": ["correr", 0.10, 62.0, Vector3(0.1, 0.62, 2.2), Vector3(0.0, 0.27, 0.0), 21.0],
+	"eletrico": ["parado", 0.0, 38.0, Vector3(0.3, 1.5, 6.4), Vector3(0.0, 0.88, 0.0), 23.0],
+	"caravela": ["parado", 0.6, 58.0, Vector3(0.3, 1.5, 5.6), Vector3(0.0, 0.92, 0.0), 22.0],
+	"pastel": ["parado", 0.0, 0.0, Vector3(0.1, 1.9, 2.4), Vector3(0.0, 0.10, 0.0), 21.0],
 }
 
 static func posar(tipo: String, f: Node3D) -> Array:

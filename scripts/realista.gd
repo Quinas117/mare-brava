@@ -3,10 +3,12 @@ extends RefCounted
 ## Materiais, arena e figuras realistas. As cartas que ainda não estão aqui continuam em loiça (Bonecos).
 
 const PASTA := "res://realista/"
-const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista"]
+const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel"]
 const TORRES := ["guarita", "castelo"]
 const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
+const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35}  # por cima de TAMANHO
+const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75}  # raio do anel da equipa
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
 static var _feitos := {}
@@ -240,7 +242,7 @@ static func figura(tipo: String, lado: int, perto := false) -> Node3D:
 	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado, perto)
 	f.position = Vector3.ZERO
 	f.rotation = Vector3.ZERO
-	f.scale = Vector3.ONE * TAMANHO
+	f.scale = Vector3.ONE * TAMANHO * ESCALA.get(tipo, 1.0)
 	var ap: AnimationPlayer = f.get_meta("anim")
 	ap.stop()
 	ap.play("parado")
@@ -344,15 +346,17 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 	var ap: AnimationPlayer = f.get_meta("anim")
 	var antes: float = u.espera
 	var depois: float = u.d.ritmo - u.espera
-	var qual := "correr" if u.anda else "parado"
+	var qual := "correr" if u.anda or (u.voa() and u.pose == INF) else "parado"
 	var onde := -1.0
-	if not u.anda and u.alvo != null and u.chegada <= 0:
+	if not u.anda and u.alvo != null and u.chegada <= 0 and not u.a_renascer:
 		if antes < CONTACTO:
 			onde = CONTACTO - maxf(0, antes)
 		elif depois >= 0 and depois < 1.0 - CONTACTO:
 			onde = CONTACTO + depois
 		if onde >= 0:
 			qual = "atacar"
+	if u.a_renascer and u.chegada > 0.25:
+		qual = "cair"
 	if ap.current_animation != qual:
 		ap.play(qual, 0.14)
 		if onde > 0:

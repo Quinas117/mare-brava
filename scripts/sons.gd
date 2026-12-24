@@ -169,7 +169,7 @@ func acontecer(e: Dictionary) -> void:
 		"golpe": tocar("remate_forte" if e.quem == "craque" and e.forte else GOLPES.get(e.quem, "toque"), 1.0, x)
 		"toque": tocar("toque", 1.0, x)
 		"entrada": tocar("carta", 1.0, x)
-		"queda": tocar("cair" if Realista.tem(e.quem) else "partir", 0.7 if e.quem == "adamastor" else 1.0, x)
+		"queda": tocar("peixe" if e.quem == "sardinhas" else "cair", 0.7 if e.quem in ["adamastor", "caravela"] else 1.0, x)
 		"torre": tocar("torre_cai", 0.85 if e.quem == "castelo" else 1.0, x)
 		"renascer": tocar("galo", 1.0, x)
 		"eletrico": tocar("eletrico", 1.0, x)

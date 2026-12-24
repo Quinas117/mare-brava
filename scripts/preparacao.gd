@@ -11,6 +11,7 @@ var _imagens := 0
 var _tarefas: Array[Callable] = []
 var _total := 1
 var _mare := Mare.new()
+const RESERVA := {"sardinhas": 6, "caretos": 3}  # quantas entram de cada vez
 const INICIO := 0.42  # a água já tapa o sítio do título
 
 func montar(arena: Arena, letra: Font) -> void:
@@ -36,13 +37,10 @@ func montar(arena: Arena, letra: Font) -> void:
 	arena.add_child(_montra)
 	for lado in 2:
 		for tipo in Realista.FIGURAS:
-			for i in 2:
+			for i in RESERVA.get(tipo, 2):
 				_tarefas.append(Realista.reservar.bind(tipo, lado))
 			_tarefas.append(_figura.bind(tipo, lado))
 		_tarefas.append(func(): _por(Realista.peca("ruina_" + "ab"[lado])))
-		for tipo in Cartas.CARTAS:
-			if not Realista.tem(tipo):
-				_tarefas.append(_loica.bind(tipo, lado))
 	_tarefas.append(_efeitos)
 	_total = _tarefas.size()
 	if imediata:
@@ -60,20 +58,6 @@ func _figura(tipo: String, lado: int) -> void:
 		_por(f)
 	if lado == 0:
 		_arena.sombra(tipo).visible = true
-
-func _loica(tipo: String, lado: int) -> void:
-	var capas := [null, _arena._clarao, _arena._frio, _arena._brio] if lado == 0 else [null]
-	var inteira := tipo in ["eletrico", "pastel"]
-	for capa in capas:
-		var n := MeshInstance3D.new()
-		n.mesh = Bonecos.malha(tipo, lado) if inteira else Bonecos.pecas(tipo, lado).corpo
-		n.material_overlay = capa
-		_por(n)
-	if lado == 0:
-		var g := MeshInstance3D.new()
-		g.mesh = Bonecos.malha(tipo, 0)
-		g.transparency = 0.35
-		_por(g)
 
 func _efeitos() -> void:
 	for m in [_arena._malha_bola(), _arena._malha_nota(0), _arena._malha_nota(1), _arena._malha_tiro(0), _arena._malha_tiro(1)]:

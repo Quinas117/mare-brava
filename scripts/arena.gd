@@ -2,7 +2,6 @@ class_name Arena
 extends Node3D
 ## Põe em cena as tropas, os tiros e os efeitos. Lê a partida, nunca a altera.
 
-const TAMANHO := {"craque": 1.3, "padeira": 1.3, "caretos": 1.15, "adamastor": 1.2, "mister": 1.25, "viriato": 1.3, "galo": 1.25, "fadista": 1.3, "sardinhas": 1.0, "eletrico": 1.15, "caravela": 1.2, "pastel": 1.6}
 
 ## Pó, fumo, espuma e rasto. São centenas por imagem: com campos próprios correm bem mais depressa do que em dicionários.
 class Nuvem:
@@ -29,7 +28,7 @@ var carta := ""
 var rato := Vector2.ZERO
 var _tropas := {}   # id da tropa -> nó e rumo
 var _bolas: Array[MeshInstance3D] = []
-var _linhas: Array[MeshInstance3D] = []
+var _linhas: Array[Dictionary] = []  # elétricos em andamento
 var _cacos: Array[Caco] = []
 var _aneis: Array[Dictionary] = []
 var _monte: Enxame  # desenha os cacos
@@ -44,10 +43,8 @@ var _caidos: Array[Dictionary] = []  # figuras realistas a cair
 var _sombras := {}                    # figura transparente da carta escolhida
 var _fumo := 0.0
 var _zonas: Array[MeshInstance3D] = []
-var _fantasma: MeshInstance3D
 var _mira: MeshInstance3D
 var _faixa: MeshInstance3D  # percurso do elétrico
-var _clarao: StandardMaterial3D
 var _clarao_leve: StandardMaterial3D
 var _frio: StandardMaterial3D  # abrandada
 var _brio: StandardMaterial3D  # apressada pelo Mister
@@ -74,7 +71,6 @@ func _ready() -> void:
 	_ar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ar)
 	_argola = _anel(0.86, 1.0)
-	_clarao = _luz(Color(1, 0.95, 0.9, 0.22))
 	_clarao_leve = _luz(Color(1, 0.85, 0.7, 0.11))
 	_frio = _luz(Color(0.25, 0.45, 1, 0.24))
 	_brio = _luz(Color(1, 0.75, 0.2, 0.2))
@@ -90,9 +86,6 @@ func _ready() -> void:
 		z.visible = false
 		add_child(z)
 		_zonas.append(z)
-	_fantasma = MeshInstance3D.new()
-	_fantasma.transparency = 0.35
-	add_child(_fantasma)
 	_mira = MeshInstance3D.new()
 	_mira.mesh = _anel(0.72, 0.85)
 	add_child(_mira)
@@ -141,8 +134,9 @@ func limpar() -> void:
 	for x in _tropas.values():
 		_arrumar(x)
 	_tropas.clear()
-	for n in _linhas:
-		n.visible = false
+	for x in _linhas:
+		_arrumar(x)
+	_linhas.clear()
 	for n in _ruinas:
 		n.queue_free()
 	_ruinas.clear()
@@ -191,8 +185,16 @@ func _mover_caidos(dt: float) -> void:
 	for c in _caidos:
 		c.t += dt
 		c.fig.get_meta("anim").advance(dt)
+		if c.has("servido"):  # o pastel aparece de repente, dá uma volta e some-se
+			c.fig.rotation.y = c.t * 2.0
+			c.no.scale = Vector3.ONE * maxf(0.02, smoothstep(0.0, 0.18, c.t) * 1.35 * (1.0 - smoothstep(0.9, 1.4, c.t)))
+			if c.t > 1.4:
+				c.t = 9.0
+			continue
 		if c.t > 1.8:
 			c.no.position.y -= dt * 0.9
+		elif c.no.position.y > 0.2:  # quem voava cai mesmo do ar
+			c.no.position.y = maxf(0.0, c.no.position.y - dt * 3.0 * (0.5 + c.t * 3.0))
 		if c.t > 2.6:
 			_arrumar(c)
 	_caidos = _caidos.filter(func(c): return c.t <= 2.6)
@@ -208,7 +210,7 @@ func _novo_real(u: Tropa) -> Dictionary:
 		x.fig = Realista.figura(u.tipo, u.lado, u.pose != INF)  # só as figuras do menu têm pose fixa
 		x.fig.rotation.y = PI / 2  # os modelos olham para +z e o rumo 0 é +x
 		x.anim = true
-		x.marca = Realista.marca(u.lado, 0.95)
+		x.marca = Realista.marca(u.lado, Realista.ANEL.get(u.tipo, 0.95))
 		x.marca.position.y = 0.03
 		no.add_child(x.marca)
 	no.add_child(x.fig)
@@ -232,7 +234,7 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		if u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:
 			_nuvem(x.no.position + Vector3(randf_range(-.4, .4), 2.4 if u.tipo == "guarita" else 3.4, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
 		return
-	if q.x > 14.6 and q.x < 17.4 and absf(q.y - 7) > 2:
+	if q.x > 14.6 and q.x < 17.4 and absf(q.y - 7) > 2 and not u.voa():
 		x.no.position.y = 0.17
 	var para := Vector2.ZERO
 	if u.anda:
@@ -241,17 +243,21 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		para = u.alvo.pos - u.pos
 	if u.pose != INF:
 		x.rumo = u.pose
-	elif para.length() > 0.001:
+	elif para.length() > 0.001 and not u.edificio:
 		x.rumo = lerp_angle(x.rumo, atan2(-para.y, para.x), minf(1, dt * 9))
 	x.no.rotation.y = x.rumo
-	if u.chegada > 0:  # entra a descer de um salto
+	if u.voa() and u.pose == INF:
+		var alto := (1.0 - clampf(u.chegada, 0, 1)) if u.a_renascer else 1.0  # jaz no chão e volta a subir
+		x.no.position.y = (1.1 + sin(t * 2.2 + u.id) * 0.1) * alto
+		x.marca.position.y = 0.03 - x.no.position.y
+	if u.chegada > 0 and not u.a_renascer:  # entra a descer de um salto
 		x.no.position.y += pow(clampf(u.chegada, 0, 1), 2.0) * 3.0
 	Realista.animar(x.fig, u, dt)
 	if u.anda:
 		var antes: float = x.passo
 		x.passo += dt / 0.36
-		if int(antes) != int(x.passo) and absf(q.x - 16) > 1.3:
-			_nuvem(Vector3(q.x, 0.1, q.y), PO, 0.12, Vector3(randf_range(-.4, .4), .4, randf_range(-.3, .3)), 0.4)
+		if int(antes) != int(x.passo) and absf(q.x - 16) > 1.3 and not u.voa():
+			_nuvem(Vector3(q.x, 0.1, q.y), PO, 0.34 if u.tipo == "adamastor" else 0.12, Vector3(randf_range(-.4, .4), .4, randf_range(-.3, .3)), 0.4)
 	var b: Node3D = x.fig.get_node_or_null("Bola")
 	if b != null:  # a bola sai mesmo do pé e só volta quando ele se prepara outra vez
 		var tem: bool = u.anda or u.espera < u.d.ritmo * 0.55 or u.alvo == null
@@ -262,145 +268,7 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 			b.rotation.x += dt * 9
 
 func _mostrar(u: Tropa, dt: float) -> void:
-	if u.torre or Realista.tem(u.tipo):
-		_mostrar_real(u, dt)
-		return
-	if not _tropas.has(u.id):
-		var no := MeshInstance3D.new()
-		var pecas := Bonecos.pecas(u.tipo, u.lado)
-		no.mesh = pecas.corpo
-		add_child(no)
-		var partes := {}
-		for x in pecas.partes:
-			var n := MeshInstance3D.new()
-			n.mesh = x.malha
-			n.position = x.pivo
-			no.add_child(n)
-			partes[x.nome] = n
-		_tropas[u.id] = {"no": no, "rumo": 0.0 if u.lado == 0 or u.torre else PI, "passo": u.id * 0.7, "partes": partes, "pressa": 0.0}
-	var x: Dictionary = _tropas[u.id]
-	var no: MeshInstance3D = x.no
-	var q := onde_esta(u)
-	var capa: Material = _clarao if u.dor > 0.05 else (_frio if u.lento > 0 else (_brio if u.pressa > 0 else null))
-	if no.material_overlay != capa:
-		no.material_overlay = capa
-		for n in x.partes.values():
-			n.material_overlay = capa
-	no.position = Vector3(q.x, 0, q.y)
-	if u.edificio:
-		if x.partes.has("bandeira"):  # arriada enquanto o castelo não entra na defesa
-			var alto := 4.0 if p.castelo_acordado[u.lado] else 3.05
-			x.partes.bandeira.position.y = move_toward(x.partes.bandeira.position.y, alto, dt * 1.2)
-		if u.torre and u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:  # torre em apuros deita fumo
-			_nuvem(no.position + Vector3(randf_range(-.4, .4), 2.4, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
-		no.scale = Vector3.ONE * (1.0 + u.dor * 0.12) * (1.0 if u.torre else TAMANHO.caravela)
-		if u.chegada > 0:
-			no.position.y = maxf(0, u.chegada - 0.65) * 14
-		if not u.torre:
-			no.rotation = Vector3(sin(t * 1.6) * 0.05, x.rumo, 0)
-		return
-	var tam: float = TAMANHO.get(u.tipo, 1.2)
-	var para := Vector2.ZERO
-	if u.anda:
-		para = u.pos - u.antes
-	elif u.alvo != null:
-		para = u.alvo.pos - u.pos
-	if u.pose != INF:
-		x.rumo = u.pose
-	elif para.length() > 0.001:
-		x.rumo = lerp_angle(x.rumo, atan2(-para.y, para.x), minf(1, dt * 9))
-	# figuras de loiça: andam a bambolear, como peças empurradas à mão
-	var bambo := 0.0
-	var salto := 0.0
-	if u.anda:
-		var antes: float = x.passo
-		x.passo += dt * (5.0 + u.d.vel * 3.5) * (1.0 + u.balanco * 0.6)
-		bambo = sin(x.passo) * (0.07 if x.partes.has("perna_a") else 0.15)
-		if not u.voa() and int(antes / PI) != int(x.passo / PI) and absf(q.x - 16) > 1.3:  # pó a cada passada
-			for i in 3 if u.tipo == "adamastor" else 1:
-				_nuvem(Vector3(q.x, 0.12, q.y), PO, 0.34 if u.tipo == "adamastor" else 0.16, Vector3(randf_range(-.5, .5), .5, randf_range(-.3, .3)), 0.45)
-		salto = absf(cos(x.passo)) * (0.05 if u.tipo == "adamastor" else 0.13)
-	if u.voa():
-		salto = 1.1 + sin(t * 4.0 + u.id) * 0.14
-		bambo = sin(t * 13.0 + u.id) * 0.1
-		if u.a_renascer:  # jaz no chão e volta a subir
-			salto = 1.1 * clampf(1 - u.chegada, 0, 1)
-			bambo = PI / 2 * clampf(u.chegada, 0, 1)
-	elif q.x > 14.6 and q.x < 17.4:
-		salto += 0.06
-	var golpe := u.golpe / 0.3
-	var inclina := -u.balanco * 0.18
-	var giro := 0.0
-	var frente := 0.0
-	match u.tipo:
-		"padeira": giro = -golpe * TAU
-		"adamastor": inclina -= sin(golpe * PI) * 0.45
-		"craque":
-			inclina += sin(golpe * PI) * 0.3
-			salto += sin(golpe * PI) * 0.16
-		"mister", "fadista": inclina += sin(golpe * PI) * 0.22
-		"viriato": giro = sin(golpe * PI) * 0.9
-		_:
-			inclina -= sin(golpe * PI) * 0.4
-			frente = sin(golpe * PI) * 0.25
-	_mexer(u, x, golpe, dt)
-	# respiração, para ninguém ficar completamente parado
-	var folego := sin(t * 2.6 + u.id * 1.7) * 0.018
-	var esc := Vector3(1 - folego, 1 + folego, 1 - folego) * tam
-	if u.chegada > 0 and not u.a_renascer:  # cai do ar e assenta
-		var k := 1.0 - u.chegada
-		salto += maxf(0, 1.0 - k / 0.35) * 5.0
-		var mola := sin(clampf((k - 0.35) / 0.3, 0, 1) * PI) * 0.25
-		esc *= Vector3(1 + mola * 0.6, 1 - mola, 1 + mola * 0.6)
-	no.position += Vector3(cos(x.rumo), 0, -sin(x.rumo)) * frente + Vector3(0, salto, 0)
-	no.basis = Basis(Vector3.UP, x.rumo + giro) * Basis(Vector3.RIGHT, bambo) * Basis(Vector3.BACK, inclina) * Basis.from_scale(esc)
-
-## Mexe pernas, braços e asas. Ângulo positivo leva o membro para a frente.
-func _mexer(u: Tropa, x: Dictionary, golpe: float, dt: float) -> void:
-	var m: Dictionary = x.partes
-	x.pressa = move_toward(x.pressa, 1.0 if u.anda else 0.0, dt * 6)
-	var balanca: float = sin(x.passo) * x.pressa
-	# "armar" vai de 0 a 1 mesmo antes do golpe: puxa atrás para depois bater
-	var armar := 0.0
-	if not u.anda and golpe <= 0 and u.chegada <= 0 and u.alvo != null and u.alvo.vida > 0:
-		armar = smoothstep(0.0, 1.0, clampf(1.0 - u.espera / 0.35, 0, 1))
-	var bate := sin(minf(1, (1 - golpe) * 1.6) * PI / 2) * golpe if golpe > 0 else 0.0
-	var pernas := 0.45 if u.tipo == "adamastor" else 0.75
-	for k in [["perna_a", 1.0], ["perna_b", -1.0]]:
-		if m.has(k[0]):
-			m[k[0]].rotation.z = balanca * k[1] * pernas
-	match u.tipo:
-		"craque":
-			# as pernas estão desenhadas a meio da passada; o desvio endireita-as
-			m.perna_a.rotation.z += 0.5 - armar * 0.25
-			m.perna_b.rotation.z += -0.75 - armar * 1.15 + bate * 2.6
-			m.braco_a.rotation.z = -balanca * 0.9 + armar * 0.9 - bate * 1.2
-			m.braco_b.rotation.z = balanca * 0.9 - armar * 0.7 + bate * 1.4
-			m.braco_a.rotation.x = armar * 0.6 + bate * 0.8
-			m.braco_b.rotation.x = -armar * 0.6 - bate * 0.8
-			# a bola sai mesmo do pé e só volta quando ele se prepara outra vez
-			var tem: bool = u.anda or (golpe <= 0 and u.espera < u.d.ritmo * 0.55)
-			m.bola.visible = tem
-			m.bola.scale = Vector3.ONE * move_toward(m.bola.scale.x if tem else 0.05, 1.0, dt * 6)
-			m.bola.position.x = 0.68 + balanca * 0.14 - armar * 0.1
-			m.bola.rotation.z = -x.passo * 1.4
-		"padeira":
-			m.braco_a.rotation.z = balanca * 0.15 + armar * 0.35 - (1.25 if golpe > 0 else 0.0) * minf(1, golpe * 3)
-		"caretos":
-			m.braco_a.rotation.z = balanca * 0.4 + armar * 0.8 - bate * 1.9
-		"viriato":
-			m.braco_a.rotation.z = -balanca * 0.35 + armar * 0.9 - bate * 2.0
-		"adamastor":
-			for k in [["braco_a", -1.0], ["braco_b", 1.0]]:
-				m[k[0]].rotation.z = balanca * k[1] * 0.4 + armar * 2.2 + bate * 1.2
-		"mister":
-			m.braco_a.rotation.z = balanca * 0.3 + sin(t * 5.0) * 0.18 + bate * 0.9
-		"fadista":
-			m.braco_b.rotation.z = sin(t * 11.0) * 0.16 + bate * 0.5
-		"galo":
-			var asa := 0.35 + sin(t * 15.0) * 0.75
-			m.asa_a.rotation.x = asa
-			m.asa_b.rotation.x = -asa
+	_mostrar_real(u, dt)
 
 func _mostrar_tiros() -> void:
 	while _bolas.size() < p.tiros.size():
@@ -420,7 +288,7 @@ func _mostrar_tiros() -> void:
 		var arco := sin(k * PI) * (0.9 if bola else 0.4)
 		var de_cima: float = {"craque": 0.3, "guarita": 2.5, "castelo": 4.2}.get(s.de, 1.3)
 		n.mesh = _malha_bola() if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
-		n.material_override = Realista.material("ferro") if s.de in ["guarita", "castelo"] else null
+		n.material_override = Realista.material("ferro") if s.de in ["guarita", "castelo", "caravela"] else null
 		n.position = Vector3(q.x, lerpf(de_cima, 2.1 if s.alvo.voa() else 1.0, k) + arco, q.y)
 		n.scale = Vector3.ONE * (2.4 if s.forte else 1.9) if bola else Vector3.ONE * 1.1
 		if bola and _fumo <= 0:
@@ -428,23 +296,31 @@ func _mostrar_tiros() -> void:
 		n.rotation = Vector3(0, 0, sin(t * 9) * 0.4) if s.de == "fadista" else Vector3(t * 11, t * 7, 0)
 
 func _mostrar_carris() -> void:
-	while _linhas.size() < p.carris.size():
-		var n := MeshInstance3D.new()
-		add_child(n)
-		_linhas.append(n)
-	for i in _linhas.size():
-		var n := _linhas[i]
-		n.visible = i < p.carris.size()
-		if n.visible:
-			var c: Dictionary = p.carris[i]
-			var q: Vector2 = c.antes.lerp(c.pos, fracao)
-			n.mesh = Bonecos.malha("eletrico", c.lado)
-			n.position = Vector3(q.x, 0.05 + absf(sin(t * 22)) * 0.05, q.y)
-			n.rotation = Vector3(sin(t * 18) * 0.04, 0 if c.rumo > 0 else PI, 0)
-			if _fumo <= 0:
-				_nuvem(n.position + Vector3(-c.rumo * 1.1, .2, randf_range(-.5, .5)), PO, 0.3, Vector3(0, .6, 0), 0.5)
-				_nuvem(n.position + Vector3(-c.rumo * .85, 2.7, 0), FOGO, 0.1, Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)), 0.25)
-			n.scale = Vector3.ONE * TAMANHO.eletrico * clampf(c.falta * 1.5, 0.05, 1)
+	var usados := {}
+	for c in p.carris:
+		if not c.has("vista"):  # cada elétrico leva a sua figura enquanto anda
+			var no := Node3D.new()
+			var f := Realista.figura("eletrico", c.lado)
+			f.rotation.y = PI / 2
+			f.get_meta("anim").play("correr", -1, 1.8)
+			no.add_child(f)
+			add_child(no)
+			c.vista = {"no": no, "fig": f, "anim": true}
+			_linhas.append(c.vista)
+		usados[c.vista.no] = true
+		var no: Node3D = c.vista.no
+		var q: Vector2 = c.antes.lerp(c.pos, fracao)
+		no.position = Vector3(q.x, 0.03, q.y)
+		no.rotation.y = 0.0 if c.rumo > 0 else PI
+		no.scale = Vector3.ONE * clampf(minf(c.falta * 1.5, (c.d.comprimento - c.falta) * 1.2 + 0.4), 0.05, 1)
+		c.vista.fig.get_meta("anim").advance(get_process_delta_time())
+		if _fumo <= 0:
+			_nuvem(no.position + Vector3(-c.rumo * 2.0, .2, randf_range(-.7, .7)), PO, 0.3, Vector3(0, .6, 0), 0.5)
+			_nuvem(no.position + Vector3(-c.rumo * 1.85, 3.65, 0), FOGO, 0.1, Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)), 0.25)
+	for x in _linhas:
+		if not usados.has(x.no):
+			_arrumar(x)
+	_linhas = _linhas.filter(func(x): return usados.has(x.no))
 
 static var _feitas := {}
 
@@ -498,6 +374,12 @@ func acontecer(e: Dictionary) -> void:
 		"cura":
 			_abrir_anel(q, e.raio, Desenho.VERDE.lightened(0.3), 0.8)
 			_partir(q + Vector3(0, 0.6, 0), 24, [Color("f6c945"), Color("d99a4e")], 0.6, 3.0)
+			var no := Node3D.new()
+			var f := Realista.figura("pastel", 0)
+			no.position = q
+			no.add_child(f)
+			add_child(no)
+			_caidos.append({"no": no, "fig": f, "anim": true, "t": 0.0, "servido": true})
 		"eletrico":
 			_abrir_anel(q, 1.8, Desenho.EQUIPA[e.lado], 0.5)
 		"renascer":
@@ -510,12 +392,16 @@ func acontecer(e: Dictionary) -> void:
 			for i in 7:
 				var a := TAU * i / 7
 				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .4, PO, 0.24, Vector3(cos(a), .5, sin(a)) * 1.8, 0.55, 0.35)
-		"queda" when Realista.tem(e.quem):
-			for i in 6:
-				var a := TAU * i / 6
-				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .5, PO, 0.26, Vector3(cos(a), .4, sin(a)) * 1.2, 0.7, 0.45)
-		"queda":  # as de loiça partem-se em cacos
-			_partir(q + Vector3(0, 0.7, 0), 26 if e.quem == "adamastor" else 12, [Desenho.EQUIPA[e.lado], Desenho.VIDRADO, Desenho.PEDRA if e.quem == "adamastor" else Desenho.EQUIPA_ESCURA[e.lado]], 1.0, 3.2)
+		"queda":
+			var grande: bool = e.quem in ["adamastor", "caravela"]
+			for i in 14 if grande else 6:
+				var a := TAU * i / (14.0 if grande else 6.0)
+				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .5, PO, 0.5 if grande else 0.26, Vector3(cos(a), .4, sin(a)) * (2.2 if grande else 1.2), 0.7, 0.45)
+			if grande:
+				_partir(q + Vector3(0, 1.2, 0), 26, [Color("6f7468"), Color("4d5247")] if e.quem == "adamastor" else [Color("6b3f1c"), Color("e8dfc6")], 0.8, 3.4)
+				cenario.abalar(0.4)
+			elif e.quem == "galo":
+				_partir(q + Vector3(0, 1.4, 0), 16, [Color("16181f"), Color("d2352c"), Desenho.OCRE], 0.5, 2.0)
 		"torre":
 			_partir(q + Vector3(0, 1.4, 0), 70, [Color("b9b1a0"), Color("8f8676"), Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 2.0, 5.5)
 			_abrir_anel(q, 3.5, Desenho.VIDRADO, 0.6)
@@ -682,7 +568,6 @@ func _mostrar_escolha() -> void:
 	var dentro := carta != "" and Rect2(0, 0, Partida.L, Partida.A).has_point(q)
 	var pode := dentro and p.pode_por(0, q, carta)
 	_mira.visible = dentro
-	_fantasma.visible = pode and not Realista.tem(carta)
 	for k in _sombras:
 		_sombras[k].visible = pode and k == carta
 	_mira.position = Vector3(q.x, 0.1, q.y)
@@ -693,11 +578,7 @@ func _mostrar_escolha() -> void:
 		var ate: float = minf(Partida.L, q.x + Cartas.CARTAS.eletrico.comprimento)
 		_faixa.position = Vector3((q.x + ate) / 2, 0.03, q.y)
 		_faixa.scale = Vector3(ate - q.x, 1, Cartas.CARTAS.eletrico.raio * 2)
-	if pode and Realista.tem(carta):
+	if pode:
 		sombra(carta)
 		_sombras[carta].position = Vector3(q.x, 0.05, q.y)
 		_sombras[carta].get_meta("anim").advance(get_process_delta_time())
-	elif pode:
-		_fantasma.mesh = Bonecos.malha(carta, 0)
-		_fantasma.position = Vector3(q.x, 0.1 + sin(t * 5) * 0.05, q.y)
-		_fantasma.scale = Vector3.ONE * float(TAMANHO.get(carta, 1.2))

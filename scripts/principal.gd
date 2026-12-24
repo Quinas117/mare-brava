@@ -35,7 +35,6 @@ func _ready() -> void:
 	menus.jogar.connect(_comecar)
 	menus.continuar.connect(_continuar)
 	menus.inicio.connect(_menu_inicial)
-	mao.retratos_prontos.connect(menus.atualizar_retratos)
 	_menu_inicial()
 	if DisplayServer.get_name() != "headless":
 		add_child(preparacao)
@@ -59,7 +58,7 @@ func _menu_inicial() -> void:
 
 ## Algumas figuras em pose, ao lado do menu.
 func _montra() -> void:
-	for x in [["adamastor", 0, 22.2, 6.6, -75], ["craque", 0, 19.6, 10.6, -65], ["padeira", 1, 23.6, 10.9, -110], ["galo", 0, 21.5, 12.2, -60], ["viriato", 1, 25.2, 8.2, -115], ["fadista", 0, 18.6, 7.6, -65]]:
+	for x in [["adamastor", 0, 21.6, 6.4, -75], ["craque", 0, 19.6, 10.6, -65], ["padeira", 1, 24.3, 10.7, -112], ["galo", 0, 21.5, 12.2, -60], ["viriato", 1, 25.2, 8.2, -115], ["fadista", 0, 18.6, 7.6, -65]]:
 		var u := p._nova(x[0], Cartas.CARTAS[x[0]], x[1], Vector2(x[2], x[3]))
 		u.pose = deg_to_rad(x[4])
 
