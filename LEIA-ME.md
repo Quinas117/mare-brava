@@ -13,7 +13,7 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `testes/rasto.gd`: impressão digital de partidas inteiras, sem ecrã. Se mudares o código das regras sem querer mudar o jogo, os números têm de sair iguais aos de antes.
 - `testes/desempenho.gd`: mede arranque, tempo por imagem e peças desenhadas numa partida sempre igual.
 
-## Aspeto realista (ramo realista)
+## Aspeto realista
 
 - `scripts/realista.gd`: luz, materiais, arena, tamanho e animação das figuras.
 - `scripts/gente.gd`: materiais de cada figura e a pose de cada imagem de carta. Os modelos estão em `realista/gente/`: `<carta>.glb` para as partidas e `<carta>_perto.glb`, muito mais detalhado, para o menu e as imagens.

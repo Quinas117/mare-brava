@@ -2,7 +2,7 @@
 
 Jogo de duelo de torres para Windows, com figuras e temas portugueses, em que jogas contra o computador. Escolhes um baralho entre 12 cartas e tentas derrubar as torres do adversário.
 
-Este é o ramo `realista`: a versão 1.9, com a arena e as doze cartas em figuras realistas. A versão antiga, com figuras de loiça, é a 1.0.1, no ramo `main`.
+Versão atual: 1.9, com a arena e as doze cartas em figuras realistas. A versão antiga, com figuras de loiça, é a 1.0.1 e está no commit `8148e2f`.
 
 ## Abrir o projeto
 
