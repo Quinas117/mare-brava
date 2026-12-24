@@ -9,7 +9,7 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `scripts/escolha_baralho.gd`, `carta_menu.gd` e `baralhos.gd`: ver, trocar e guardar as cartas do baralho.
 - `testes/menus.gd`: confirma, sem ecrã, que os menus se percorrem com as setas e que o Esc volta atrás.
 - `testes/regras.gd` e `testes/equilibrio.gd`: correm sem ecrã, com `godot --headless --path . -s res://testes/regras.gd`.
-- `scripts/sons.gd`: música e efeitos. Os ficheiros de `sons/` são originais e saem de `ferramentas/sons.py`, sem gravações de terceiros.
+- `scripts/sons.gd`: música, mar e efeitos. Os ficheiros de `sons/` são feitos por `ferramentas/sons.py` a partir das gravações CC0 de `ferramentas/sons_fontes/`; as origens estão em `sons/LICENCAS.md`. `testes/sons.gd` confirma que existem todos e que tocam.
 - `testes/rasto.gd`: impressão digital de partidas inteiras, sem ecrã. Se mudares o código das regras sem querer mudar o jogo, os números têm de sair iguais aos de antes.
 - `testes/desempenho.gd`: mede arranque, tempo por imagem e peças desenhadas numa partida sempre igual.
 
