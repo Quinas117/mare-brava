@@ -11,7 +11,7 @@ exec(open(FIG+'/base_comum.py').read())   # bpy, numpy, humano, mat(), roda(), f
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 os.makedirs(SAIDA,exist_ok=True)
-T0=time.time();rng=np.random.default_rng(7)
+LEVE=int(os.environ.get('MB_LEVE','24000'));T0=time.time();rng=np.random.default_rng(7)
 def log(*a):print('::',round(time.time()-T0),*a,flush=True)
 norm=lambda x:x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-9)
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -37,6 +37,25 @@ def difunde(x,ed,n,k=.6):
 def apaga_faces(o,fora):
     """fora: máscara por vértice; sai a face com todos os vértices marcados"""
     bm=bmesh.new();bm.from_mesh(o.data);bm.verts.ensure_lookup_table();bmesh.ops.delete(bm,geom=[f for f in bm.faces if all(fora[v.index] for v in f.verts)],context='FACES');bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS');bm.to_mesh(o.data);bm.free()
+def corta_campo(o,val):
+    """corta a malha na linha onde val (um valor por vértice) passa por zero e deita fora o lado positivo"""
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.triangulate(bm,faces=bm.faces);bm.verts.ensure_lookup_table();vl={v:float(val[v.index]) for v in bm.verts};novos=set()
+    for e in list(bm.edges):
+        a,b=e.verts;x,y=vl[a],vl[b]
+        if x*y<0:_,v=bmesh.utils.edge_split(e,a,x/(x-y));vl[v]=0;novos.add(v)
+    for q in list(bm.faces):
+        vs=[v for v in q.verts if v in novos]
+        if len(vs)==2:
+            try:bmesh.utils.face_split(q,vs[0],vs[1])
+            except Exception:pass
+    bmesh.ops.delete(bm,geom=[q for q in bm.faces if sum(vl[v] for v in q.verts)>1e-9],context='FACES');bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS');bmesh.ops.triangulate(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free()
+    for p in o.data.polygons:p.use_smooth=True
+def pesos_perto(P0,W0,P,n=3):
+    k=KDTree(len(P0));[k.insert(p,i) for i,p in enumerate(P0)];k.balance();W=np.zeros((len(P),W0.shape[1]),np.float32)
+    for i,p in enumerate(P):
+        v=k.find_n(Vector(p),n);d=np.array([1/(x[2]+1e-5)**2 for x in v]);W[i]=(W0[[x[1] for x in v]]*(d/d.sum())[:,None]).sum(0)
+    return W
+def engrossa(o,e,lado=1):m=o.modifiers.new('e','SOLIDIFY');m.thickness=e;m.offset=lado;[o.modifiers.remove(q) for q in list(o.modifiers) if q.type=='ARMATURE'];aplica(o)
 def arvore(o):return BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
 def cor_vertice(o,c):
     a=o.data.color_attributes.get('Col') or o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.asarray(c,np.float32).ravel());o.data.color_attributes.active_color=a
@@ -237,6 +256,96 @@ def sobrancelhas(b,pl,item,base,n=2200,comp=(.0045,.0085),K=5):
     S=np.concatenate(PT);S=S[rng.choice(len(S),min(n,len(S)),False)];H=[pl.bv.find_nearest(Vector(p)) for p in S];S=np.array([h[0][:] for h in H]);N=np.array([h[1][:] for h in H]);sx=np.sign(S[:,0]);k=sm(.012,.05,np.abs(S[:,0]))
     d=np.stack([sx*(.35+.75*k),0*k,.95-1.05*k],1)+rng.normal(size=(len(S),3))*.16;d-=N*(d*N).sum(1,keepdims=True);d=norm(d);L=rng.uniform(*comp,len(S))*(1-.3*k);t=np.linspace(0,1,K)[None,:,None];bpy.data.objects.remove(ob)
     return S[:,None]-N[:,None]*.0004+d[:,None]*L[:,None,None]*t+N[:,None]*(.0012*np.sin(t*2.4))+np.array([0,0,-1])*(t**2)*.0012*k[:,None,None],np.array(base)*rng.lognormal(0,.2,len(S))[:,None]
+# ------------------------------------------------ texturas e materiais
+def relevo(im,cam,f=.045,fino=1.0,largo=8,tam=None):
+    c=im.convert('L');h=np.asarray(c.filter(ImageFilter.GaussianBlur(fino)),np.float32)-np.asarray(c.filter(ImageFilter.GaussianBlur(largo)),np.float32);gx=(np.roll(h,-1,1)-np.roll(h,1,1))*f;gy=(np.roll(h,-1,0)-np.roll(h,1,0))*f;n=np.stack([-gx,gy,np.ones_like(gx)],2);n/=np.linalg.norm(n,axis=2,keepdims=True);n=Image.fromarray(((n*.5+.5)*255).astype(np.uint8));(n.resize((tam,tam),Image.LANCZOS) if tam else n).save(cam,quality=92)
+def textura(item_ou_im,nome,tam=1024,muda=None,f=.045):
+    """grava <nome>.jpg e <nome>_n.jpg. muda: função sobre os valores de 0 a 1"""
+    im=item_ou_im if isinstance(item_ou_im,Image.Image) else Image.open(A+'textures/'+item_ou_im).convert('RGB')
+    if muda:im=Image.fromarray((muda(np.asarray(im,np.float32)/255).clip(0,1)*255).astype(np.uint8))
+    relevo(im,f'{SAIDA}/{nome}_n.jpg',f,tam=tam);im.resize((tam,tam),Image.LANCZOS).save(f'{SAIDA}/{nome}.jpg',quality=90)
+def pele_tex(nome,tom,idade='young',sexo='male',cor=1.05,tinta=(1,.965,.95),f=.035):
+    ab=lambda n:np.asarray(Image.open(f'{A}textures/skin_{idade}_{n}_{sexo}.jpg').convert('RGB').resize((4096,4096),Image.LANCZOS),np.float32)/255
+    x=ab('caucasian')*(1-tom)+ab('african')*tom;g=x.mean(2,keepdims=True);x=(g+(x-g)*cor)*np.array(tinta,np.float32);im=Image.fromarray((x.clip(0,1)*255).astype(np.uint8));relevo(im,f'{SAIDA}/{nome}_pele_n.jpg',f,1.2,9,2048);im.resize((2048,2048),Image.LANCZOS).save(f'{SAIDA}/{nome}_pele.jpg',quality=92)
+def obra(tex='0',rug=80,metal=0,fio='',escala=0):return f'obra-{tex}-{rug}-{metal}'+(f'-{fio}-{escala}' if fio else '')
+def tinge(o,cor=(1,1,1),equipa=0.,brilho=0.,ao=None):
+    """cor por vértice (linear), parte com a cor da equipa e brilho; cada um pode ser um valor ou um vetor"""
+    n=len(o.data.vertices);c=np.broadcast_to(np.asarray(cor,float),(n,3));a=np.ones(n) if ao is None else ao;cor_vertice(o,np.c_[np.sqrt(c.clip(0,1)),a]);por_uv(o,np.stack([np.broadcast_to(equipa,(n,)),np.broadcast_to(brilho,(n,))],1),'UV2')
+    if o.data.uv_layers[0].name=='UV2':o.data.uv_layers.new(name='UV')
+def acrescenta_ao(o,ao):c=le_cor(o);c[:,3]*=ao;cor_vertice(o,c)
+def uv_caixa(o,k=1.0):
+    P=pontos(o.data);N=np.abs(normais(o.data));e=N.argmax(1);uv=np.where((e==0)[:,None],P[:,[1,2]],np.where((e==1)[:,None],P[:,[0,2]],P[:,[0,1]]))*k
+    if o.data.uv_layers and o.data.uv_layers[0].name!='UV':o.data.uv_layers[0].name='UV'
+    por_uv(o,uv)
+# ------------------------------------------------ peças feitas à mão
+def torno(nome,perfil,n=24,eixo='z',fecha_=True):
+    """perfil: [(raio, altura), ...] rodado à volta do eixo"""
+    V=[];F=[]
+    for r,h in perfil:
+        for k in range(n):a=2*math.pi*k/n;V.append((r*math.cos(a),r*math.sin(a),h))
+    for i in range(len(perfil)-1):
+        for k in range(n):F.append((i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k))
+    V=np.array(V,float)
+    if eixo=='y':V=V[:,[0,2,1]]*[1,-1,1]
+    o=objeto(nome,V,F);solda(o,1e-5);arruma_normais(o);return o
+def arruma_normais(o):
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free()
+    for p in o.data.polygons:p.use_smooth=True
+def tubo(nome,P,raios,n=10,achata=1.0,cima=(0,0,1)):
+    P=np.asarray(P,float);T=norm(np.gradient(P,axis=0));R=np.broadcast_to(raios,(len(P),));V=[];F=[]
+    for i,(p,t) in enumerate(zip(P,T)):
+        u=np.cross(t,cima);u=np.array([1.,0,0]) if np.linalg.norm(u)<.05 else norm(u);v=np.cross(u,t)
+        for k in range(n):a=2*math.pi*k/n;V.append(p+R[i]*(u*math.cos(a)*achata+v*math.sin(a)))
+    for i in range(len(P)-1):
+        for k in range(n):F.append((i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k))
+    F.append(tuple(range(n))[::-1]);F.append(tuple(range((len(P)-1)*n,len(P)*n)));o=objeto(nome,V,F);arruma_normais(o);return o
+def bisela(o,l,seg=2,ang=30):
+    m=o.modifiers.new('b','BEVEL');m.width=l;m.segments=seg;m.limit_method='ANGLE';m.angle_limit=math.radians(ang);aplica(o)
+    for p in o.data.polygons:p.use_smooth=True
+def caixa(nome,t,c=(0,0,0),bis=.004):
+    bpy.ops.mesh.primitive_cube_add(size=1);o=bpy.context.object;o.name=nome;o.data.transform(Matrix.Diagonal((*t,1)));o.data.transform(Matrix.Translation(c))
+    if bis:bisela(o,bis)
+    return o
+def move(o,M):o.data.transform(M);o.data.update();return o
+def junta_pecas(nome,l):
+    bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in l];bpy.context.view_layer.objects.active=l[0]
+    if len(l)>1:bpy.ops.object.join()
+    o=bpy.context.object;o.name=nome;return o
+def palma(b,l):
+    """referencial da mão em repouso: dedos, polegar, palma"""
+    s=1 if l=='l' else -1;q=lambda n:b.osso(n+'_'+l).head_local.copy();h=q('hand');F0=((q('index_01')+q('pinky_01'))/2-h).normalized();K0=q('index_01')-q('pinky_01');K0=(K0-K0.dot(F0)*F0).normalized();N0=F0.cross(K0)
+    if N0.dot(Vector((-.5*s,0,-.7)))<0:N0=-N0
+    return h,F0,K0,N0
+def na_mao(b,l,o,material=None,longe=1.0,vira=0,sobe=0.):
+    """objeto feito com o punho na origem e a apontar para +z: fica preso na mão, a sair do lado do polegar. +y fica virado para os dedos"""
+    h,F0,K0,N0=palma(b,l);R=Matrix((K0.cross(F0)*-1,F0,K0)).transposed()
+    if R.determinant()<0:R=Matrix((K0.cross(F0),F0,K0)).transposed()
+    move(o,(Matrix.Translation(h+F0*.082+N0*.03+K0*sobe))@R.to_4x4()@Matrix.Rotation(math.radians(vira),4,'Z'));return b.veste_osso(o,'hand_'+l,longe,material)
+# ------------------------------------------------ roupa do MakeHuman
+def item(b,nome,material,sub=1,longe=.3,suaviza=0,pes=None):
+    o=b.itens[nome];o.modifiers.clear();solda(o,.0001)
+    if sub:subdiv(o,sub)
+    W=b.le_pesos(o)
+    if suaviza:W=difunde(W,arestas(o.data),suaviza)
+    if pes:pes(W,pontos(o.data))
+    tinge(o);return b.veste(o,W,longe,material)
+def cabelo_zona(b,nome,zmin=1.5,alcance=.03,suave=5,apaga=True):
+    t=arvore(b.itens[nome]);P=pontos(b.pele.data);N=normais(b.pele.data);e=np.zeros(len(P))
+    for i in np.where(P[:,2]>zmin)[0]:
+        if t.ray_cast(Vector(P[i])-Vector(N[i])*.004,Vector(N[i]),alcance)[0] is not None:e[i]=1
+    if apaga:bpy.data.objects.remove(b.itens.pop(nome))
+    return difunde(e,arestas(b.pele.data),suave)
+def poe_fios(b,P,l,c,osso='head',brilho=1.0,W=None,**k):
+    if W is None:o=b.veste_osso(fita('fio',P,l,c,brilho),osso,1,'fio')
+    else:o=fita('fio',P,l,c,brilho);b.veste(o,np.repeat(W,P.shape[1]*2,0),1,'fio')
+    for a,v in k.items():o[a]=v
+    return o
+def acaba_pele(b,esc,roupas,tapa=None,longe=.14,cara=True):
+    """esconde o que a roupa cobre, calcula as sombras próprias e pinta as zonas da pele"""
+    P0=pontos(b.pele.data);k=KDTree(len(P0));[k.insert(p,i) for i,p in enumerate(P0)];k.balance();b.esconde_pele(roupas);P=pontos(b.pele.data);esc=np.array([esc[k.find(Vector(p))[1]] for p in P]);tapa=[b.pele]+(tapa if tapa is not None else roupas);zo=b.osso('eye_l').head_local.z
+    ao=b.sombra_propria(b.pele,tapa);cor_vertice(b.pele,np.stack([esc,sm(zo-.15,zo-.13,P[:,2]) if cara else 0*esc,sm(.045,0,np.abs(P[:,0]))*sm(zo-.05,zo-.01,P[:,2]),ao],1));b.veste(b.pele,b.le_pesos(b.pele),longe,'pele')
+    for o in roupas:acrescenta_ao(o,b.sombra_propria(o,tapa,raios=12))
+    log('sombras')
 # ------------------------------------------------ saída
 def simplifica(o,k):
     if k>=.999:return
@@ -248,12 +357,19 @@ def exporta(b,mov,nome=None):
     for x in list(b.arm.children):
         if x not in b.pecas:bpy.data.objects.remove(x)
     for sufixo in('_perto',''):
-        juntos=[]
+        tri=lambda o:sum(len(p.vertices)-2 for p in o.data.polygons);teto=min(1,LEVE/max(1,sum(tri(o)*o['longe'] for o in b.pecas if not o.get('so_perto') and not o.get('so_longe'))))   # as partidas têm um limite por figura
+        juntos=[];unicos={};nomes_={}
         for o in b.pecas:
             if (sufixo and o.get('so_longe')) or (not sufixo and o.get('so_perto')):continue
             c=copia(o,'t_'+o.name);c.modifiers.clear()
-            if not sufixo:simplifica(c,o['longe'])
-            juntos.append(c)
+            if not sufixo:simplifica(c,1 if o.get('so_longe') else o['longe']*teto)
+            n=c.data.materials[0].name.split('.')[0]   # um só material por nome; ao longe os metais e os lisos não se distinguem
+            if not sufixo and n.startswith('obra-0-'):n='obra-0-36-90' if int(n.split('-')[3])>50 else 'obra-0-78-0'
+            unicos[n]=unicos.get(n) or c.data.materials[0];c.data.materials[0]=unicos[n];nomes_[unicos[n]]=n;juntos.append(c)
+        for m in nomes_:m.name='t_'+m.name
+        for m,n in nomes_.items():
+            if n in bpy.data.materials:bpy.data.materials[n].name='x_'+n
+            m.name=n
         grupos={}
         for c in juntos:grupos.setdefault('fios' if c.data.materials[0].name.startswith('fio') else 'corpo',[]).append(c)
         fora=[]

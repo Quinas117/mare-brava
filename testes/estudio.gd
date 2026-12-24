@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --path . -s res://testes/estudio.gd -- <carta> <corpo|cara|costas|leve|carta> <ficheiro.png> [animação] [segundo] [lado]
 const PLANOS := {  # de onde, para onde, abertura
 	"corpo": [Vector3(1.35, 1.35, 4.2), Vector3(0, 0.92, 0), 26.0], "leve": [Vector3(1.35, 1.35, 4.2), Vector3(0, 0.92, 0), 26.0],
-	"costas": [Vector3(-1.6, 1.6, -4.0), Vector3(0, 0.92, 0), 26.0], "cara": [Vector3(0.42, 1.72, 1.25), Vector3(0, 1.62, 0.02), 21.0],
+	"costas": [Vector3(-1.6, 1.6, -4.0), Vector3(0, 0.92, 0), 26.0], "cara": [Vector3(0.42, 1.72, 1.45), Vector3(0, 1.60, 0.02), 24.0],
 	"cima": [Vector3(3.0, 7.6, 3.2), Vector3(0, 0.8, 0), 16.0]}
 var a := OS.get_cmdline_user_args()
 var n := 0

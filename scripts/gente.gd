@@ -4,8 +4,11 @@ extends RefCounted
 ## <nome>.glb para as partidas e <nome>_perto.glb para o menu e as imagens das cartas.
 
 const PASTA := "res://realista/gente/"
-const FEITAS := ["craque"]
+const FEITAS := ["craque", "viriato", "padeira", "mister", "caretos"]
 const EQUIPA := [Color(0.016, 0.062, 0.33), Color(0.62, 0.17, 0.012)]  # em luz linear
+
+const PELES := {"mister": {"cor_cabelo": Color(0.42, 0.40, 0.39)}, "viriato": {"cor_cabelo": Color(0.20, 0.14, 0.10)}, "padeira": {"barba_forca": 0.0, "cor_cabelo": Color(0.28, 0.19, 0.12)}}
+const OLHOS := {"mister": {"iris_a": Vector3(0.02, 0.035, 0.05), "iris_b": Vector3(0.12, 0.22, 0.32)}}
 
 static var _feitos := {}
 static var _bola: Mesh
@@ -53,15 +56,27 @@ static func _novo(n: String, tipo: String, lado: int, perto: bool) -> Material:
 	match n:
 		"pele":
 			return _sombreador("pele", {"cor": _tex(tipo + "_pele.jpg"), "rel": _tex(tipo + "_pele_n.jpg"), "poros": _tex("poros_n.png"),
-				"barba": _tex("barba.png"), "sss": 0.25 if perto else 0.0})
-		"olho": return _sombreador("olho")
+				"barba": _tex("barba.png"), "sss": 0.25 if perto else 0.0}.merged(PELES.get(tipo, {})))
+		"olho": return _sombreador("olho", OLHOS.get(tipo, {}))
 		"pestana": return _sombreador("pestana", {"cor": _tex("pestanas.png")})
-		"fio": return _sombreador("fio")
+		"fio": return _sombreador("fio", {"tingir": true, "equipa": equipa})
 		"meias": return _sombreador("meias", {"equipa": equipa})
 		"chuteiras": return _sombreador("calcado", {"cor": _tex("chuteiras.jpg"), "rel": _tex("chuteiras_n.jpg")})
 		"pano_cam", "pano_cal":
 			return _sombreador("camisola", {"malha_n": _tex("malha_n.png"), "malha_h": _tex("malha_h.png"), "calcao": n == "pano_cal",
 				"emblema": _tex("emblema.png"), "numero": _tex("numero.png"), "equipa": equipa})
+	if n.begins_with("obra-"):  # obra-<textura ou 0>-<rugosidade>-<metal>-<fio>-<escala do fio>: vem assim do Blender
+		var q := n.split("-")
+		var v := {"rugosidade": float(q[2]) / 100.0, "metal": float(q[3]) / 100.0, "equipa": equipa, "fio_escala": float(q[5]) if q.size() > 5 else 0.0}
+		if q[1] != "0":
+			v.cor = _tex(q[1] + ".jpg")
+			v.chave = q[1].ends_with("_eq")
+			if ResourceLoader.exists(PASTA + q[1] + "_n.jpg"):
+				v.rel = _tex(q[1] + "_n.jpg")
+		if v.fio_escala > 0:
+			v.fio = _tex("malha_n.png") if q[4] == "malha" else Realista.tex(q[4] + "_nor_gl.jpg")
+		v.pelo = 0.2 if v.metal == 0.0 and v.rugosidade > 0.7 else 0.0
+		return _sombreador("obra", v)
 	push_error("material por fazer: " + n)
 	return StandardMaterial3D.new()
 
