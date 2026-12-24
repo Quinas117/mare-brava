@@ -13,10 +13,12 @@ void fragment(){
 	if (vidrado) {
 		vec2 u = UV * 3.6; vec2 f = min(fract(u), 1.0 - fract(u));
 		float j = 1.0 - smoothstep(0.02, 0.02 + fwidth(u.x) + fwidth(u.y), min(f.x, f.y));
-		ALBEDO = mix(texture(azulejo, u * 0.5).rgb * (0.92 - suj * 0.4), vec3(0.4, 0.38, 0.34), j * 0.8);
+		AO = COLOR.g;
+		ALBEDO = COLOR.rgb * mix(texture(azulejo, u * 0.5).rgb * (0.92 - suj * 0.4), vec3(0.4, 0.38, 0.34), j * 0.8);
 		ROUGHNESS = mix(0.16, 0.8, j); 
 	} else {
-		ALBEDO = cor * (1.0 - suj * vec3(0.55, 0.62, 0.72)) * (0.93 + 0.12 * n);
+		AO = COLOR.g;
+		ALBEDO = COLOR.rgb * cor * (1.0 - suj * vec3(0.55, 0.62, 0.72)) * (0.93 + 0.12 * n);
 		ROUGHNESS = 0.92;
 		NORMAL_MAP = texture(relevo, UV * 0.55).xyz;
 		NORMAL_MAP_DEPTH = 0.55;

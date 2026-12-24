@@ -124,6 +124,7 @@ func _menu_inicial() -> void:
 	_montra()
 	_abrir("Maré Brava", [
 		"Duelo de torres à beira-rio, entre azulejos e telhados.",
+		"Versão " + str(ProjectSettings.get_setting("application/config/version")),
 	], [
 		["Jogar com mar calmo (fácil)", _comecar.bind("calmo")],
 		["Jogar com mar vivo (médio)", _comecar.bind("vivo")],

@@ -109,6 +109,15 @@ static func _liso(cor: Color, rug: float, metal := 0.0) -> StandardMaterial3D:
 	m.metallic = metal
 	return m
 
+static func _por_vertice(rug: float, tinta: Color, relevo := "", escala := 1.0) -> StandardMaterial3D:
+	var m := _liso(tinta, rug)
+	m.vertex_color_use_as_albedo = true
+	if relevo:
+		m.normal_enabled = true
+		m.normal_texture = tex(relevo + "_nor_gl.jpg")
+		m.uv1_scale = Vector3.ONE * escala
+	return m
+
 static func _sombreador(ficheiro: String, valores: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(PASTA + ficheiro)
@@ -138,7 +147,7 @@ static func _novo_material(n: String) -> Material:
 			pm.roughness = 0.55
 			return pm
 		"pedra_lisa": return _pbr("lisa", 0.23, Color(1.12, 1.08, 1.0), 0.7)
-		"calcada": return _pbr("calcada", 0.33)
+		"calcada": return _pbr("ondas", 1.0 / 2.4, Color.WHITE, 0.9)
 		"madeira": return _pbr("tabuas", 0.7, Color(1.15, 1.0, 0.85))
 		"madeira_escura": return _pbr("madeira", 0.6, Color(0.6, 0.5, 0.42))
 		"porta_a": return _pbr("tabuas", 0.8, Color(0.18, 0.42, 0.3))
@@ -150,11 +159,27 @@ static func _novo_material(n: String) -> Material:
 		"azulejo_a", "azulejo_b", "azulejo_c": return _parede(Color.WHITE, n.right(1))
 		"vidro": return _liso(Color(0.02, 0.028, 0.035), 0.06)
 		"candeeiro": return _liso(Color(0.75, 0.72, 0.62), 0.15)
-		"ferro": return _liso(Color(0.035, 0.037, 0.04), 0.45, 0.7)
-		"ouro": return _liso(Color(0.93, 0.62, 0.2), 0.32, 0.85)
+		"ferro": return _por_vertice(0.45, Color(0.06, 0.062, 0.066), "lisa", 1.0)
+		"ouro":
+			var o := _por_vertice(0.3, Color(0.95, 0.63, 0.2))
+			o.metallic = 0.85
+			return o
 		"joia": return _liso(Color(0.5, 0.02, 0.05), 0.4)
 		"tapete_a": return _liso(Color("1c3f94"), 0.95)
 		"tapete_b": return _liso(Color("a83a12"), 0.95)
+		"cantaria": return _sombreador("cantaria.gdshader", {"grao": tex("lisa_diff.jpg"), "grao_n": tex("lisa_nor_gl.jpg"), "ruido": ruido()})
+		"corda": return _liso(Color(0.50, 0.37, 0.21), 0.95)
+		"gelo": return _liso(Color(0.36, 0.44, 0.48), 0.25)
+		"rede": return _por_vertice(0.95, Color(0.09, 0.20, 0.17), "malha", 3.0)
+		"barro": return _por_vertice(0.9, Color(0.50, 0.21, 0.11), "lisa", 1.0)
+		"pintada": return _por_vertice(0.48, Color.WHITE, "madeira", 0.6)
+		"peixe": return _por_vertice(0.25, Color.WHITE)
+		"pano", "folha":
+			var p := _por_vertice(0.85, Color.WHITE)
+			p.cull_mode = BaseMaterial3D.CULL_DISABLED
+			p.backlight_enabled = true
+			p.backlight = Color(0.16, 0.15, 0.10) if n == "pano" else Color(0.05, 0.10, 0.02)
+			return p
 		"areia": return _pbr("calcada", 0.25, Color(1.5, 1.25, 0.85), 0.4, false)
 		"bandeira_a", "bandeira_b":
 			var b := _liso(Color("1c3f94") if n.ends_with("a") else Color("c9881d"), 0.85)
@@ -162,12 +187,10 @@ static func _novo_material(n: String) -> Material:
 			b.backlight_enabled = true
 			b.backlight = b.albedo_color * 0.4
 			return b
-		"chao": return _sombreador("chao.gdshader", {"azul": tex("azulejo_a.png"), "ocre": tex("azulejo_b.png"), "ruido": ruido()})
+		"chao": return _sombreador("chao.gdshader", {"azul": tex("chao_a.jpg"), "ocre": tex("chao_b.jpg"), "ruido": ruido()})
 		"agua": return _sombreador("agua.gdshader", {"onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
-	if n.begins_with("cupula"):  # louça vidrada, de brilho largo para não cintilar ao longe
-		var c := _liso(Color.WHITE, 0.3)
-		c.vertex_color_use_as_albedo = true
-		return c
+	if n.begins_with("cupula"):
+		return _sombreador("cupula.gdshader", {"ruido": ruido()})
 	var t := _liso(Color.WHITE, 0.18 if n == "telha_a" else 0.75)
 	t.vertex_color_use_as_albedo = true
 	t.normal_enabled = true
