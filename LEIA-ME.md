@@ -18,6 +18,8 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `scripts/realista.gd`: luz, materiais, arena, tamanho e animação das figuras.
 - `scripts/gente.gd`: materiais de cada figura e a pose de cada imagem de carta. Os modelos estão em `realista/gente/`: `<carta>.glb` para as partidas e `<carta>_perto.glb`, muito mais detalhado, para o menu e as imagens.
 - `ferramentas/gente/`: um script de Blender por carta. `gente.py` e `movimentos.py` servem as pessoas e o Adamastor; `coisas.py` serve o Galo, as Sardinhas, o Elétrico, a Caravela e o Pastel. Depois de gerar, copiar o resultado para `realista/gente/`, correr `importar.py` e importar no Godot.
+- `ferramentas/gente/aliviar.gd`: corre sozinho ao importar os modelos das partidas. Faz versões mais simples para ver ao longe, tira pestanas, deixa metade dos fios (mais largos) e junta a malha `sombra`. Se for alterado, apagar esses modelos de `.godot/imported/` e importar outra vez.
+- Nas partidas não usar `pele.gdshader`: um só material com SSS_STRENGTH, mesmo a zero, liga passagens a mais no ecrã inteiro. Usar `pele_leve.gdshader`.
 - `testes/estudio.gd`: fotografa uma carta no estúdio; é assim que se fazem as imagens `realista/carta_<carta>.png`.
 - `scripts/vida.gd`: o que mexe à volta da arena (barcos, gaivotas, peixes e sombras de nuvens). O mar está em `realista/agua.gdshader` e o vento em `realista/vento.gdshader`.
 - `realista/`: modelos, texturas, sombreadores e imagens das cartas. As licenças estão em `realista/LICENCAS.md`.

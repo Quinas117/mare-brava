@@ -34,8 +34,9 @@ static func vestir(malhas: Array, tipo: String, lado: int, perto: bool) -> void:
 		for i in m.mesh.get_surface_count():
 			var n: String = m.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
 			m.set_surface_override_material(i, material(n, tipo, lado, perto))
-		if String(m.name).begins_with("fios") and not perto:
+		if not perto:  # a sombra vem de uma malha simples à parte; ver ferramentas/gente/aliviar.gd
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.lod_bias = 0.5
 
 ## Cada material é criado uma vez por carta e por equipa.
 static func material(n: String, tipo: String, lado: int, perto: bool) -> Material:
@@ -51,9 +52,9 @@ static func _novo(n: String, tipo: String, lado: int, perto: bool) -> Material:
 	var equipa := _linear(EQUIPA[lado])
 	match n:
 		"pele":
-			return _sombreador("pele", {"cor": _tex(tipo + "_pele.jpg"), "rel": _tex(tipo + "_pele_n.jpg"), "poros": _tex("poros_n.png"),
-				"barba": _tex("barba.png"), "sss": 0.25 if perto else 0.0}.merged(PELES.get(tipo, {})))
-		"olho": return _sombreador("olho", OLHOS.get(tipo, {}))
+			return _sombreador("pele" if perto else "pele_leve", {"cor": _tex(tipo + "_pele.jpg"), "rel": _tex(tipo + "_pele_n.jpg"), "poros": _tex("poros_n.png"),
+				"barba": _tex("barba.png")}.merged(PELES.get(tipo, {})))
+		"olho": return _sombreador("olho" if perto else "olho_leve", OLHOS.get(tipo, {}))
 		"pestana": return _sombreador("pestana", {"cor": _tex("pestanas.png")})
 		"fio": return _sombreador("fio", {"tingir": true, "equipa": equipa})
 		"meias": return _sombreador("meias", {"equipa": equipa})

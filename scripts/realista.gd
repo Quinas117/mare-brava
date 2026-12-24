@@ -263,7 +263,7 @@ static func cobrir(f: Node3D, capa: Material) -> void:
 
 static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
 	var f: Node3D = Gente.modelo(tipo, perto).instantiate()
-	var malhas := f.find_children("*", "MeshInstance3D", true, false)
+	var malhas := f.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.name != "sombra")
 	Gente.vestir(malhas, tipo, lado, perto)
 	var ap: AnimationPlayer = f.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
