@@ -37,7 +37,7 @@ zc=b.osso('head').head_local.z;zo=b.osso('eye_l').head_local;zs=b.osso('spine_03
 bl_=item(b,'toigo_basic_tucked_t-shirt',obra('padeira_linho',90,0,'linho',9),1,.3);textura('toigo_basic_tucked_t-shirt.jpg','padeira_linho',1024,lambda x:.86+(x-np.median(x))*1.6)
 P=pontos(bl_.data);N=normais(bl_.data);x,y,z=P.T;ax=np.abs(x);r=ruido_suave(P,45,2);man=sm(.17,.21,ax);P=P+N*(.007+.016*man*sm(.0,.05,z.max()-z)+.0035*np.sin(ax*160+r[:,0]*3)*man)[:,None]
 bl_.data.vertices.foreach_set('co',P.astype(np.float32).ravel());W=b.le_pesos(bl_);tinge(bl_,(.80,.75,.64))
-co=copia(bl_,'colete');Pc=pontos(co.data);x,y,z=Pc.T;ax=np.abs(x);dec=np.where(y<0,zb-.02-.055*np.clip(1-(ax/.10)**2,0,1),zb+.05);alca=np.minimum(np.minimum(ax-.080,.127-ax),zb+.22-z);corta_campo(co,np.maximum(np.minimum(z-dec,-alca),ax-.158));uniforme(co,.009,2);alisa(co,3);Pc=pontos(co.data)
+co=copia(bl_,'colete');Pc=pontos(co.data);x,y,z=Pc.T;ax=np.abs(x);dec=np.where(y<0,zb-.02-.055*np.clip(1-(ax/.10)**2,0,1),zb+.05);alca=np.minimum(np.minimum(ax-.080,.127-ax),zb+.22-z);corta_campo(co,np.maximum(np.minimum(z-dec,-alca),ax-.158));solda(co);maior_ilha(co);uniforme(co,.009,2);alisa(co,3);Pc=pontos(co.data)
 W=difunde(b.pesos_do_corpo(Pc),arestas(co.data),6);co.data.vertices.foreach_set('co',(Pc+normais(co.data)*.006).astype(np.float32).ravel());m=co.modifiers.new('e','SOLIDIFY');m.thickness=.004;m.offset=1;co.modifiers.active=m;b.veste(co,W,.3,obra('0',58,0,'couro',7));aplica_=[m for m in co.modifiers if m.type!='ARMATURE'];aplica(co);W=b.le_pesos(co);uv_caixa(co,1);tinge(co,np.array((.20,.045,.025))*(1+.5*ruido_suave(pontos(co.data),30,2)[:,:1]));b.veste(co,W,.3,obra('0',58,0,'couro',7))
 # atacador
 tc=arvore(co);pts=[];z0,z1=zs-.12,zb-.085

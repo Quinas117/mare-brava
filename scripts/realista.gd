@@ -3,7 +3,7 @@ extends RefCounted
 ## Materiais, arena e figuras realistas. As cartas que ainda não estão aqui continuam em loiça (Bonecos).
 
 const PASTA := "res://realista/"
-const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos"]
+const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista"]
 const TORRES := ["guarita", "castelo"]
 const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima

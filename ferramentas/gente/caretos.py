@@ -27,9 +27,9 @@ sp=Sup(fa,W);braco=sum(W[:,b.nomes.index(n+l)] for n in('upperarm_','lowerarm_')
 def fiada(n,larg,comp,so,K=5):
     v=sp.V;h=v[:,2].copy();a0=np.array(b.osso('upperarm_l').head_local);ax=np.array(b.osso('hand_l').head_local)-a0;La=np.linalg.norm(ax);ax/=La;q=v.copy();q[:,0]=np.abs(q[:,0]);al=(q-a0)@ax;h=np.where(braco>.5,1.36-al,h);PASSO=.052
     f=h/PASSO;dentro=np.abs((f%1)-.5)<.5   # todas as alturas, com mais raízes no topo de cada fiada
-    p_=lambda t,tl:np.exp(-(((f[t].mean(1)%1)-.75)/.20)**2)+.12
+    p_=lambda t,tl:np.exp(-(((f[t].mean(1)%1)-.75)/.20)**2)*(v[t][:,:,2].mean(1)*0+1)*~((v[t][:,:,1].mean(1)<zo.y+.095)&(v[t][:,:,2].mean(1)>zo.z-.02))+.10*~((v[t][:,:,1].mean(1)<zo.y+.095)&(v[t][:,:,2].mean(1)>zo.z-.02))
     t,_=sp.T,0;ar=np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]),axis=1)*p_(t,t);i=rng.choice(len(t),n,p=ar/ar.sum());u=rng.random((n,2));m=u.sum(1)>1;u[m]=1-u[m];w=np.stack([1-u.sum(1),u[:,0],u[:,1]],1);p=(v[t[i]]*w[...,None]).sum(1);nn=norm((sp.N[t[i]]*w[...,None]).sum(1));WW=(W[t[i]]*w[...,None]).sum(1);hh=(h[t[i]]*w).sum(1);br=(braco[t[i]]*w).sum(1)>.5
-    baixo=np.where(br[:,None],ax*np.stack([np.sign(p[:,0]),np.ones(n),np.ones(n)],1),np.array([0,0,-1.]));r=ruido_suave(p,70,4)
+    baixo=np.where(br[:,None],ax*np.stack([np.sign(p[:,0]),np.ones(n),np.ones(n)],1),np.array([0,0,-1.]));r=ruido_suave(p,70,4);baixo=baixo-nn*(baixo*nn).sum(1,keepdims=True)*.85;baixo=norm(baixo+np.where(np.linalg.norm(baixo,axis=1,keepdims=True)<.35,np.stack([np.sign(p[:,0]),0*hh,0*hh],1)*.4,0))
     d0=norm(nn*.9+baixo*.7+r*.3);d1=norm(baixo+nn*.12+r*.35);c=comp*rng.uniform(.8,1.15,n);P=[p-nn*.001]
     for k in range(1,K):t_=k/(K-1);P.append(P[-1]+norm(d0*(1-t_)**1.2+d1*(1-(1-t_)**1.2))*(c/(K-1))[:,None])
     P=np.stack(P,1);ond=np.sin(np.linspace(0,8,K)[None]+rng.random((n,1))*6.28)*.0022;P+=(ond[...,None])*norm(np.cross(nn,baixo)+1e-6)[:,None]*np.linspace(0,1,K)[None,:,None]
@@ -42,7 +42,7 @@ nu,nv=45,57;V=[];F=[];cy=zo.y+.075;tb=b.t_base
 for i in range(nv):
     v=i/(nv-1)*2-1
     for k in range(nu):
-        u=k/(nu-1)*2-1;a=u*1.25*(1-.16*v*v);r=.088*(1-.10*v*v-.10*max(0,-v)**2);x=math.sin(a)*r;z=zo.z-.020+v*.112;y=cy-math.cos(a)*(.125+.0)*(1-.10*abs(v)**2.4);y-=.050*math.exp(-(u/.13)**2)*(max(0,min(1,(.38-v)/.62))**1.3 if v>-.24 else math.exp(-((v+.24)/.05)**2));y-=.012*math.exp(-((v-.42)/.10)**2)*math.exp(-(u/.55)**4);V.append((x,y,z))
+        u=k/(nu-1)*2-1;a=u*1.25*(1-.16*v*v);r=.088*(1-.10*v*v-.10*max(0,-v)**2);x=math.sin(a)*r;z=zo.z-.020+v*.112;y=cy-math.cos(a)*(.125+.0)*(1-.10*abs(v)**2.4);y-=.078*math.exp(-(u/.12)**2)*(max(0,min(1,(.38-v)/.62))**1.3 if v>-.24 else math.exp(-((v+.24)/.05)**2));y-=.012*math.exp(-((v-.42)/.10)**2)*math.exp(-(u/.55)**4);V.append((x,y,z))
 for i in range(nv-1):
     for k in range(nu-1):a=i*nu+k;F.append((a,a+1,a+nu+1,a+nu))
 V=np.array(V);q=V.copy();ma=objeto('mascara',V,F);x,z=V[:,0],V[:,2]

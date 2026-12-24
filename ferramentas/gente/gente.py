@@ -50,6 +50,17 @@ def corta_campo(o,val):
             except Exception:pass
     bmesh.ops.delete(bm,geom=[q for q in bm.faces if sum(vl[v] for v in q.verts)>1e-9],context='FACES');bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS');bmesh.ops.triangulate(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free()
     for p in o.data.polygons:p.use_smooth=True
+def maior_ilha(o,quantas=1):
+    bm=bmesh.new();bm.from_mesh(o.data);vis=set();il=[]
+    for v in bm.verts:
+        if v in vis:continue
+        p=[v];vis.add(v);l=[v]
+        while p:
+            for e in p.pop().link_edges:
+                for y in e.verts:
+                    if y not in vis:vis.add(y);p.append(y);l.append(y)
+        il.append(l)
+    il.sort(key=len);bmesh.ops.delete(bm,geom=[v for i in il[:-quantas] for v in i],context='VERTS');bm.to_mesh(o.data);bm.free()
 def pesos_perto(P0,W0,P,n=3):
     k=KDTree(len(P0));[k.insert(p,i) for i,p in enumerate(P0)];k.balance();W=np.zeros((len(P),W0.shape[1]),np.float32)
     for i,p in enumerate(P):
@@ -340,9 +351,11 @@ def poe_fios(b,P,l,c,osso='head',brilho=1.0,W=None,**k):
     else:o=fita('fio',P,l,c,brilho);b.veste(o,np.repeat(W,P.shape[1]*2,0),1,'fio')
     for a,v in k.items():o[a]=v
     return o
-def acaba_pele(b,esc,roupas,tapa=None,longe=.14,cara=True):
+def acaba_pele(b,esc,roupas,tapa=None,longe=.14,cara=True,tira=None):
     """esconde o que a roupa cobre, calcula as sombras próprias e pinta as zonas da pele"""
-    P0=pontos(b.pele.data);k=KDTree(len(P0));[k.insert(p,i) for i,p in enumerate(P0)];k.balance();b.esconde_pele(roupas);P=pontos(b.pele.data);esc=np.array([esc[k.find(Vector(p))[1]] for p in P]);tapa=[b.pele]+(tapa if tapa is not None else roupas);zo=b.osso('eye_l').head_local.z
+    P0=pontos(b.pele.data);k=KDTree(len(P0));[k.insert(p,i) for i,p in enumerate(P0)];k.balance();b.esconde_pele(roupas)
+    if tira is not None:apaga_faces(b.pele,tira(pontos(b.pele.data)))
+    P=pontos(b.pele.data);esc=np.array([esc[k.find(Vector(p))[1]] for p in P]);tapa=[b.pele]+(tapa if tapa is not None else roupas);zo=b.osso('eye_l').head_local.z
     ao=b.sombra_propria(b.pele,tapa);cor_vertice(b.pele,np.stack([esc,sm(zo-.15,zo-.13,P[:,2]) if cara else 0*esc,sm(.045,0,np.abs(P[:,0]))*sm(zo-.05,zo-.01,P[:,2]),ao],1));b.veste(b.pele,b.le_pesos(b.pele),longe,'pele')
     for o in roupas:acrescenta_ao(o,b.sombra_propria(o,tapa,raios=12))
     log('sombras')
