@@ -50,7 +50,6 @@ func _menu_inicial() -> void:
 	p = Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO])
 	arena.limpar()
 	arena.p = p
-	mao.queue_redraw()
 	arena.carta = ""
 	$Interface.visible = false
 	$Interface/Barras.visiveis = false

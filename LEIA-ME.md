@@ -4,12 +4,13 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 
 - `scripts/cartas.gd`: todos os números das cartas e das torres. É o melhor sítio para experimentar mudanças.
 - `scripts/partida.gd`: regras. `scripts/adversario.gd`: o computador.
-- `scripts/bonecos.gd`: figuras e torres de loiça. `cenario.gd` e `azulejos.gd`: arena, rio e casario. `arena.gd`: animações e efeitos (`enxame.gd` desenha de uma vez os cacos, o pó e o fumo). `barras.gd` e `mao.gd`: vida, cartas e energia. `desenho.gd`: cores.
+- `scripts/bonecos.gd`: figuras e torres de loiça. `cenario.gd` e `azulejos.gd`: arena, rio e casario. `arena.gd`: animações e efeitos (`enxame.gd` desenha de uma vez os cacos, o pó e o fumo). `barras.gd` e `mao.gd`: vida, cartas e energia (`folha.gd` é uma parte do ecrã que só se redesenha quando muda). `desenho.gd`: cores.
 - `scripts/menus.gd`: todos os menus, o tema dos botões e a dificuldade guardada. `mare.gd` e `realista/mare.gdshader`: a água que lhes serve de fundo, mais agitada quanto mais difícil a partida.
 - `scripts/escolha_baralho.gd`, `carta_menu.gd` e `baralhos.gd`: ver, trocar e guardar as cartas do baralho.
 - `testes/menus.gd`: confirma, sem ecrã, que os menus se percorrem com as setas e que o Esc volta atrás.
 - `testes/regras.gd` e `testes/equilibrio.gd`: correm sem ecrã, com `godot --headless --path . -s res://testes/regras.gd`.
 - `scripts/sons.gd`: música e efeitos. Os ficheiros de `sons/` são originais e saem de `ferramentas/sons.py`, sem gravações de terceiros.
+- `testes/rasto.gd`: impressão digital de partidas inteiras, sem ecrã. Se mudares o código das regras sem querer mudar o jogo, os números têm de sair iguais aos de antes.
 - `testes/desempenho.gd`: mede arranque, tempo por imagem e peças desenhadas numa partida sempre igual.
 
 ## Aspeto realista (ramo realista)
@@ -21,4 +22,8 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `scripts/qualidade.gd`: três níveis gráficos, contador de imagens por segundo e descida automática quando o computador não acompanha. No fim de cada partida escreve um resumo em `user://desempenho.txt`.
 - `scripts/preparacao.gd`: cortina inicial, onde se constroem as figuras e se desenha uma vez cada material.
 - `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios.
-- `testes/realista.gd`: tira imagens das figuras novas. `testes/peso.gd` mede o peso de uma partida e `testes/qualidade.gd` confirma a descida automática. Com `-- --maximos` usam os gráficos máximos.
+- `testes/realista.gd`: tira imagens das figuras novas. `testes/peso.gd` mede o peso de uma partida e `testes/qualidade.gd` confirma a descida automática. `testes/paragens.gd` confirma que nada obriga a placa a preparar materiais a meio da partida; corre-o sempre que juntares um material ou um efeito. Com `-- --maximos` usam os gráficos máximos.
+
+## Fazer o ficheiro para Windows
+
+O jogo leva os sombreadores já preparados, para o primeiro arranque ser mais rápido. Isso só funciona a exportar com ecrã; num computador sem ele: `xvfb-run -a godot --rendering-method forward_plus --editor --path . --export-release Windows ficheiro.exe`. Com `--headless` o jogo também sai, mas sem eles.
