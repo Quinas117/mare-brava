@@ -12,6 +12,7 @@ uniform float rugosidade = 0.8;
 uniform float metal = 0.0;
 uniform bool chave = false;
 uniform float pelo = 0.0;
+uniform float brasa = 0.0; // luz própria: olhos do Adamastor, faróis
 uniform vec3 equipa = vec3(0.016, 0.062, 0.33);
 void fragment(){
 	vec3 c = texture(cor, UV).rgb * COLOR.rgb * COLOR.rgb;
@@ -28,5 +29,6 @@ void fragment(){
 	ROUGHNESS = clamp(rugosidade * (1.0 - 0.65 * br), 0.05, 1.0);
 	METALLIC = metal;
 	SPECULAR = 0.4;
+	EMISSION = c * brasa;
 	RIM = pelo; RIM_TINT = 0.7;
 }

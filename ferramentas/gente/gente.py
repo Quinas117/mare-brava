@@ -281,8 +281,8 @@ def pele_tex(nome,tom,idade='young',sexo='male',cor=1.05,tinta=(1,.965,.95),f=.0
 def obra(tex='0',rug=80,metal=0,fio='',escala=0):return f'obra-{tex}-{rug}-{metal}'+(f'-{fio}-{escala}' if fio else '')
 def tinge(o,cor=(1,1,1),equipa=0.,brilho=0.,ao=None):
     """cor por vértice (linear), parte com a cor da equipa e brilho; cada um pode ser um valor ou um vetor"""
+    if not o.data.uv_layers:o.data.uv_layers.new(name='UV')   # a UV tem de ser a primeira camada: é essa a ordem no .glb
     n=len(o.data.vertices);c=np.broadcast_to(np.asarray(cor,float),(n,3));a=np.ones(n) if ao is None else ao;cor_vertice(o,np.c_[np.sqrt(c.clip(0,1)),a]);por_uv(o,np.stack([np.broadcast_to(equipa,(n,)),np.broadcast_to(brilho,(n,))],1),'UV2')
-    if o.data.uv_layers[0].name=='UV2':o.data.uv_layers.new(name='UV')
 def acrescenta_ao(o,ao):c=le_cor(o);c[:,3]*=ao;cor_vertice(o,c)
 def uv_caixa(o,k=1.0):
     P=pontos(o.data);N=np.abs(normais(o.data));e=N.argmax(1);uv=np.where((e==0)[:,None],P[:,[1,2]],np.where((e==1)[:,None],P[:,[0,2]],P[:,[0,1]]))*k
@@ -377,7 +377,7 @@ def exporta(b,mov,nome=None):
             c=copia(o,'t_'+o.name);c.modifiers.clear()
             if not sufixo:simplifica(c,1 if o.get('so_longe') else o['longe']*teto)
             n=c.data.materials[0].name.split('.')[0]   # um só material por nome; ao longe os metais e os lisos não se distinguem
-            if not sufixo and n.startswith('obra-0-'):n='obra-0-36-90' if int(n.split('-')[3])>50 else 'obra-0-78-0'
+            if not sufixo and n.startswith('obra-0-') and 'brasa' not in n:n='obra-0-36-90' if int(n.split('-')[3])>50 else 'obra-0-78-0'
             unicos[n]=unicos.get(n) or c.data.materials[0];c.data.materials[0]=unicos[n];nomes_[unicos[n]]=n;juntos.append(c)
         for m in nomes_:m.name='t_'+m.name
         for m,n in nomes_.items():

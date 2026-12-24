@@ -22,7 +22,7 @@ def chaves(ks):
 class Movimentos:
     """anim: nome -> (função do tempo que dá a pose, duração). depois(g): acertos próprios da figura, como agarrar um objeto."""
     def __init__(s,b,fecha,anim=None,depois=None,fps=30):
-        s.b=b;s.p=b.p;s.pb=b.arm.pose.bones;s.fecha=fecha;s.anim=anim or {};s.depois=depois;s.fps=fps;s.rep={n:b.arm.data.bones[n].head_local.copy() for n in('foot_l','foot_r','ball_l','ball_r')};b.mov=s
+        s.b=b;s.p=b.p;s.pb=b.arm.pose.bones;s.fecha=fecha;s.anim=anim or {};s.depois=depois;s.fps=fps;s.rep={n:b.arm.data.bones[n].head_local.copy() for n in('foot_l','foot_r','ball_l','ball_r')};b.mov=s;bpy.context.scene.render.fps=fps   # sem isto o .glb sai com os tempos errados
         for q in s.pb:q.rotation_mode='QUATERNION'
     def limpa(s):
         for q in s.pb:q.matrix_basis=Matrix()

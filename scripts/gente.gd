@@ -4,7 +4,7 @@ extends RefCounted
 ## <nome>.glb para as partidas e <nome>_perto.glb para o menu e as imagens das cartas.
 
 const PASTA := "res://realista/gente/"
-const FEITAS := ["craque", "viriato", "padeira", "mister", "caretos", "fadista"]
+const FEITAS := ["craque", "viriato", "padeira", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel"]
 const EQUIPA := [Color(0.016, 0.062, 0.33), Color(0.62, 0.17, 0.012)]  # em luz linear
 
 const PELES := {"fadista": {"barba_forca": 0.0, "cor_cabelo": Color(0.09, 0.07, 0.06)}, "mister": {"cor_cabelo": Color(0.42, 0.40, 0.39)}, "viriato": {"cor_cabelo": Color(0.20, 0.14, 0.10)}, "padeira": {"barba_forca": 0.0, "cor_cabelo": Color(0.28, 0.19, 0.12)}}
@@ -73,6 +73,9 @@ static func _novo(n: String, tipo: String, lado: int, perto: bool) -> Material:
 			v.chave = q[1].ends_with("_eq")
 			if ResourceLoader.exists(PASTA + q[1] + "_n.jpg"):
 				v.rel = _tex(q[1] + "_n.jpg")
+		if q.size() > 5 and q[4] == "brasa":
+			v.brasa = v.fio_escala
+			v.fio_escala = 0.0
 		if v.fio_escala > 0:
 			v.fio = _tex("malha_n.png") if q[4] == "malha" else Realista.tex(q[4] + "_nor_gl.jpg")
 		v.pelo = 0.2 if v.metal == 0.0 and v.rugosidade > 0.7 else 0.0
