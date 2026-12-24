@@ -2,6 +2,8 @@ extends Node2D
 ## Barra de cima (tempo, maré, torres) e as cartas em baixo.
 ## Cada parte é uma Folha, que só se redesenha quando muda.
 
+signal retratos_prontos
+
 var p: Partida
 var escolhida := -1
 var aviso := ""
@@ -14,6 +16,7 @@ var titulo: Font = preload("res://fontes/titulo.woff2")
 var letra: Font = preload("res://fontes/texto.woff2")
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_folha("fundo", _fundo)
 	_folha("topo", _topo)
 	_folha("seguinte", _seguinte.bind(Rect2(206, 616, 76, 92)))
@@ -30,16 +33,18 @@ func _ready() -> void:
 	for id in _estudios:
 		var imagem: Image = retratos[id].get_image()
 		if imagem != null and not imagem.is_empty():
+			imagem.generate_mipmaps()  # sem isto, as miniaturas ficam com serrilha
 			retratos[id] = ImageTexture.create_from_image(imagem)
 			_estudios[id].queue_free()
 	_estudios.clear()
+	retratos_prontos.emit()
 
 ## Fotografa a figura 3D uma vez, para servir de imagem da carta.
 func _retrato(id: String) -> Texture2D:
 	if Realista.tem(id):
 		return Realista.retrato(id)
 	var vp := SubViewport.new()
-	vp.size = Vector2i(216, 216)
+	vp.size = Vector2i(432, 432)  # chega para a carta em grande, no ecrã do baralho
 	vp.own_world_3d = true
 	vp.transparent_bg = true
 	vp.msaa_3d = Viewport.MSAA_4X
@@ -153,15 +158,7 @@ func _topo() -> void:
 		_texto(letra, Vector2(r.position.x + 42, 41), ["Tu", "Bot"][lado], 25, Desenho.VIDRADO, 92, HORIZONTAL_ALIGNMENT_LEFT if lado == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
 		for i in 3:  # uma coroa por torre derrubada
 			var x := r.position.x + 88 + i * 30 if lado == 0 else r.end.x - 102 - i * 30
-			_coroa(Vector2(x, 32), Color("f7c04a") if i < p.pontos(lado) else Color(Desenho.VIDRADO, 0.22))
-
-func _coroa(c: Vector2, cor: Color) -> void:
-	var pontos := PackedVector2Array()
-	for q in [[-10, 8], [-12, -5], [-5, 0], [0, -9], [5, 0], [12, -5], [10, 8]]:
-		pontos.append(c + Vector2(q[0], q[1]))
-	_em.draw_colored_polygon(pontos, cor)
-	pontos.append(pontos[0])
-	_em.draw_polyline(pontos, cor, 1.0, true)
+			Desenho.coroa(_em, Vector2(x, 32), Color("f7c04a") if i < p.pontos(lado) else Color(Desenho.VIDRADO, 0.22))
 
 func _seguinte(r: Rect2) -> void:
 	_texto(letra, r.position - Vector2(0, 9), "A seguir", 17, Desenho.VIDRADO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)

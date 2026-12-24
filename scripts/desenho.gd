@@ -12,6 +12,10 @@ const PEDRA := Color("a9b4bd")
 const PELE := Color("e2ad86")
 const TINTA := Color("0a262c")     # fundo das placas, da cor da água funda
 const ESPUMA := Color("6fdcd6")    # energia
+const BAIXIO := Color("1f7d84")    # água rasa, junto à espuma
+const CARTA := Color("fbf6ea")
+const JANELA := Color("cfe3e0")    # fundo do retrato nas cartas
+const SOL := Color("ffc857")       # botão principal e o que está escolhido
 const EQUIPA := [Color("2f6fc4"), Color("eda91c")]
 const EQUIPA_ESCURA := [Color("173f7d"), Color("94600c")]
 
@@ -33,3 +37,11 @@ static func placa(cor: Color, raio := 14, rebordo := Color.TRANSPARENT, sombra :
 		s.shadow_offset = Vector2(0, sombra * 0.4)
 		_placas[chave] = s
 	return _placas[chave]
+
+static func coroa(tela: CanvasItem, c: Vector2, cor: Color, k := 1.0) -> void:
+	var pontos := PackedVector2Array()
+	for q in [[-10, 8], [-12, -5], [-5, 0], [0, -9], [5, 0], [12, -5], [10, 8]]:
+		pontos.append(c + Vector2(q[0], q[1]) * k)
+	tela.draw_colored_polygon(pontos, cor)
+	pontos.append(pontos[0])
+	tela.draw_polyline(pontos, cor, 1.0, true)
