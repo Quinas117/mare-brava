@@ -48,6 +48,7 @@ static func arrumar() -> void:
 			f.free()
 	_livres.clear()
 	_feitos.clear()
+	Gente.arrumar()
 	_ruido = null
 
 # --- luz -------------------------------------------------------------------
@@ -230,9 +231,11 @@ static func torre(tipo: String, lado: int) -> Node3D:
 # --- figuras ---------------------------------------------------------------
 
 ## Dá uma figura pronta a entrar. Devolver com recolher() em vez de apagar.
-static func figura(tipo: String, lado: int) -> Node3D:
-	var lista: Array = _livres.get("%s%d" % [tipo, lado], [])
-	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado)
+## perto: versão detalhada, para o menu e para as imagens das cartas. As partidas usam a leve.
+static func figura(tipo: String, lado: int, perto := false) -> Node3D:
+	perto = perto and Gente.tem(tipo)
+	var lista: Array = _livres.get(_chave(tipo, lado, perto), [])
+	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado, perto)
 	f.position = Vector3.ZERO
 	f.rotation = Vector3.ZERO
 	f.scale = Vector3.ONE * TAMANHO
@@ -240,6 +243,9 @@ static func figura(tipo: String, lado: int) -> Node3D:
 	ap.stop()
 	ap.play("parado")
 	return f
+
+static func _chave(tipo: String, lado: int, perto: bool) -> String:
+	return "%s%d%s" % [tipo, lado, "p" if perto else ""]
 
 static func reservar(tipo: String, lado: int) -> void:
 	recolher(_nova_figura(tipo, lado))
@@ -255,10 +261,13 @@ static func cobrir(f: Node3D, capa: Material) -> void:
 	for m: MeshInstance3D in f.get_meta("malhas"):
 		m.material_overlay = capa
 
-static func _nova_figura(tipo: String, lado: int) -> Node3D:
-	var f: Node3D = load(PASTA + tipo + ".glb").instantiate()
+static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
+	var nova := Gente.tem(tipo)
+	var f: Node3D = Gente.modelo(tipo, perto).instantiate() if nova else load(PASTA + tipo + ".glb").instantiate()
 	var malhas := f.find_children("*", "MeshInstance3D", true, false)
-	for m: MeshInstance3D in malhas:
+	if nova:
+		Gente.vestir(malhas, tipo, lado, perto)
+	for m: MeshInstance3D in malhas if not nova else []:
 		for i in m.mesh.get_surface_count():
 			m.set_surface_override_material(i, _roupa(m.mesh.surface_get_material(i), tipo, lado))
 	var ap: AnimationPlayer = f.find_children("*", "AnimationPlayer", true, false)[0]
@@ -267,7 +276,7 @@ static func _nova_figura(tipo: String, lado: int) -> Node3D:
 		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	f.set_meta("anim", ap)
 	f.set_meta("malhas", malhas)
-	f.set_meta("chave", "%s%d" % [tipo, lado])
+	f.set_meta("chave", _chave(tipo, lado, perto))
 	if tipo == "craque":
 		var b := bola()
 		b.name = "Bola"
@@ -275,10 +284,10 @@ static func _nova_figura(tipo: String, lado: int) -> Node3D:
 	return f
 
 static func bola() -> Node3D:
-	var b: Node3D = load(PASTA + "bola.glb").instantiate()
-	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
-			m.set_surface_override_material(i, _roupa(m.mesh.surface_get_material(i), "bola", 0))
+	var b := Node3D.new()
+	var m := MeshInstance3D.new()
+	m.mesh = Gente.bola()
+	b.add_child(m)
 	return b
 
 static func _roupa(v: StandardMaterial3D, tipo: String, lado: int) -> Material:

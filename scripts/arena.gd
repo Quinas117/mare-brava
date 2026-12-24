@@ -182,7 +182,7 @@ func _novo_real(u: Tropa) -> Dictionary:
 		x.fig = Realista.torre(u.tipo, u.lado)
 		x.bandeira = x.fig.get_node_or_null("Bandeira")
 	else:
-		x.fig = Realista.figura(u.tipo, u.lado)
+		x.fig = Realista.figura(u.tipo, u.lado, u.pose != INF)  # só as figuras do menu têm pose fixa
 		x.fig.rotation.y = PI / 2  # os modelos olham para +z e o rumo 0 é +x
 		x.anim = true
 		x.marca = Realista.marca(u.lado, 0.95)
