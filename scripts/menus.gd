@@ -146,7 +146,7 @@ func opcoes(voltar: Callable) -> void:
 			sons.mudar(x[1], valor)
 			if x[1] == "Efeitos":
 				sons.tocar("remate")
-			elif x[1] == "Vozes":
+			elif x[1] == "Vozes" and not sons.a_falar():
 				sons.falar("craque"))
 		_linha(x[0], s)
 		if _primeiro == null:

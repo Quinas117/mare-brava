@@ -17,6 +17,22 @@ func _tocam(s: Sons, f: String) -> int:
 func _a_falar(s: Sons) -> Array:
 	return s._bocas.filter(func(b: AudioStreamPlayer) -> bool: return b.playing)
 
+func _calar_todas(s: Sons) -> void:
+	for b in s._bocas:
+		b.stop()
+
+## A carta diz a sua segunda fala. Devolve quem a está a dizer.
+func _falar(s: Sons, quem: String, inimiga: bool) -> AudioStreamPlayer:
+	s._versao["fala_" + quem] = 0  # a seguir à primeira vem sempre a segunda
+	s.falar(quem, inimiga)
+	return _a_falar(s).filter(func(b: AudioStreamPlayer) -> bool: return b.stream == s._falas[quem + "2"])[0]
+
+## Espera pelo fim de uma fala e pelo tempo que as outras levam a subir.
+func _esperar_que_acabe(boca: AudioStreamPlayer) -> void:
+	while boca.playing:
+		await process_frame
+	await create_timer(0.4).timeout
+
 func _correr() -> void:
 	var s := Sons.new()
 	root.add_child(s)
@@ -53,12 +69,30 @@ func _correr() -> void:
 	_ver(_a_falar(s).size() == 1 and _a_falar(s)[0].stream in [s._falas[carta + "1"], s._falas[carta + "2"]], "a carta que entrou diz uma fala sua")
 	s.acontecer({"tipo": "fala", "pos": Vector2(24, 7), "quem": "padeira", "lado": 1})
 	_ver(s._bocas[0].volume_db < 0.0, "a carta do adversário fala mais baixo")
+	_calar_todas(s)
+	var minha := _falar(s, "padeira", false)  # uma fala comprida
 	await create_timer(0.3).timeout
-	_ver(_a_falar(s).size() == 1 and _a_falar(s)[0].stream in [s._falas.padeira1, s._falas.padeira2], "a fala nova cala a anterior")
-	for i in 3:  # muitas de seguida: a última tem de se ouvir até ao fim
-		s.falar("viriato")
+	var dele := _falar(s, "mister", true)  # uma curta por cima
+	_ver(is_equal_approx(dele.volume_db, Sons.FALA_INIMIGA), "a carta que entra por cima fala logo com o volume dela")
 	await create_timer(0.3).timeout
-	_ver(_a_falar(s).size() == 1 and s._bocas[0].playing and s._bocas[0].volume_db == 0.0, "com várias cartas de seguida, ouve-se só a última")
+	_ver(minha.playing and minha.get_playback_position() > 0.4 and dele.playing, "a carta do adversário não corta a que já estava a falar")
+	_ver(minha.volume_db < -3.0 and minha.volume_db > -12.0, "a que já falava baixa um pouco, mas continua a ouvir-se")
+	await _esperar_que_acabe(dele)
+	_ver(minha.playing and is_zero_approx(minha.volume_db), "quando a outra se cala, a primeira volta a subir")
+	_calar_todas(s)
+	dele = _falar(s, "padeira", true)
+	await create_timer(0.3).timeout
+	minha = _falar(s, "mister", false)
+	await create_timer(0.3).timeout
+	_ver(dele.playing and dele.volume_db < Sons.FALA_INIMIGA - 1.0 and dele.volume_db > -14.0, "a do adversário também só baixa um pouco")
+	await _esperar_que_acabe(minha)
+	_ver(dele.playing and is_equal_approx(dele.volume_db, Sons.FALA_INIMIGA), "e também volta a subir")
+	_calar_todas(s)
+	for quem in ["craque", "viriato", "galo", "fadista"]:
+		s.falar(quem)
+		s.falar(quem, true)
+	await create_timer(0.3).timeout
+	_ver(_a_falar(s).size() == 8, "com quatro cartas de cada lado ao mesmo tempo, ninguém é cortado")
 	s.tocar("vitoria")
 	s.musica("menu")
 	_ver(not s._musica.playing, "a música espera pelo som da vitória")

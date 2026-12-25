@@ -17,6 +17,9 @@ const IMPORTANTES := ["torre_cai", "sino", "acordar", "vitoria", "derrota", "mar
 const FALAS := {"craque": 2, "padeira": 2, "caretos": 2, "adamastor": 2, "mister": 2, "viriato": 2, "galo": 2, "fadista": 2, "sardinhas": 2,
 	"eletrico": 2, "caravela": 2, "pastel": 2, "francesinha": 2, "sebastiao": 2}
 const FALA_INIMIGA := -7.0  # as cartas do adversário falam mais baixo, em decibéis
+const FALA_ABAFADA := -9.0  # uma fala minha enquanto outra carta fala por cima
+const FALA_INIMIGA_ABAFADA := -10.0
+const BOCAS := 8  # quatro cartas de cada lado: a energia não chega para mais dentro do tempo de uma fala
 const FINAIS := {"vitoria": 4.2, "derrota": 3.2}  # segundos que a música espera depois destes sons
 const LADOS := {"Esquerda": -0.55, "Meio": 0.0, "Direita": 0.55}
 
@@ -25,7 +28,7 @@ var mudo := false
 var _efeitos := {}
 var _vozes: Array[AudioStreamPlayer] = []
 var _falas := {}
-var _bocas: Array[AudioStreamPlayer] = []  # duas: a que fala e a que se está a calar
+var _bocas: Array[AudioStreamPlayer] = []  # quem diz as falas, da mais recente para a mais antiga
 var _ultima := {}
 var _versao := {}
 var _musicas := {}
@@ -54,7 +57,7 @@ func _ready() -> void:
 	for quem in FALAS:
 		for i in range(1, FALAS[quem] + 1):
 			_falas[quem + str(i)] = load("res://sons/falas/%s%d.ogg" % [quem, i])
-	for i in 2:
+	for i in BOCAS:
 		var b := AudioStreamPlayer.new()
 		b.bus = "Vozes"
 		add_child(b)
@@ -87,6 +90,7 @@ func _ciclo(nome: String) -> AudioStreamOggVorbis:
 	return m
 
 func _process(dt: float) -> void:
+	_afinar_falas(dt)
 	_gaivota -= dt
 	if _gaivota < 0:
 		_gaivota = randf_range(14, 34)
@@ -161,21 +165,35 @@ func tocar(nome: String, tom := 1.0, onde := Partida.L / 2) -> void:
 	v.set_meta("importante", nome in IMPORTANTES)
 	v.play()
 
-## A carta diz uma das suas falas. Só fala uma de cada vez: a mais recente cala a anterior.
+## A carta diz uma das suas falas, sem cortar as que ainda se ouvem.
 func falar(quem: String, inimiga := false) -> void:
-	_bocas.reverse()
-	var antiga := _bocas[1]
-	if antiga.playing:
-		var sai := antiga.create_tween()
-		sai.tween_property(antiga, "volume_db", -40.0, 0.08)
-		sai.tween_callback(antiga.stop)
-		antiga.set_meta("sai", sai)
-	var boca := _bocas[0]
-	if boca.has_meta("sai"):
-		(boca.get_meta("sai") as Tween).kill()
+	var boca: AudioStreamPlayer = _bocas.back()  # se estiverem todas a falar, é a mais antiga que se cala
+	for b in _bocas:
+		if not b.playing:
+			boca = b
+			break
+	_bocas.erase(boca)
+	_bocas.push_front(boca)
 	boca.stream = _falas[_escolher(quem, FALAS[quem], "fala_")]
+	boca.set_meta("inimiga", inimiga)
 	boca.volume_db = FALA_INIMIGA if inimiga else 0.0
 	boca.play()
+
+func a_falar() -> bool:
+	return _bocas.any(func(b: AudioStreamPlayer) -> bool: return b.playing)
+
+## A carta mais recente fala com o volume normal e as outras baixam um pouco. Quando se cala, a anterior volta a subir.
+func _afinar_falas(dt: float) -> void:
+	var por_baixo := false
+	for b in _bocas:
+		if not b.playing:
+			continue
+		var inimiga: bool = b.get_meta("inimiga")
+		var certo := FALA_INIMIGA if inimiga else 0.0
+		if por_baixo:
+			certo = FALA_INIMIGA_ABAFADA if inimiga else FALA_ABAFADA
+		b.volume_db = move_toward(b.volume_db, certo, dt * (75.0 if certo < b.volume_db else 30.0))  # desce depressa, sobe devagar
+		por_baixo = true
 
 func _escolher(nome: String, n: int, grupo := "") -> String:
 	if n == 1:
