@@ -54,15 +54,37 @@ static func custo(tela: CanvasItem, c: Vector2, valor: int, k := 1.0) -> void:
 	tela.draw_circle(c, 15 * k, Desenho.ESPUMA, true, -1, true)
 	tela.draw_string(TITULO, c + Vector2(-15, 8) * k, str(valor), HORIZONTAL_ALIGNMENT_CENTER, 30 * k, int(22 * k), Desenho.TINTA)
 
+## Carta de feitiço: o azulejo e o nome, à largura que houver. base: altura da linha do nome, a contar de baixo.
+static func azulejo(tela: CanvasItem, t: Texture2D, r: Rect2, nome: String, margem: float, base: float, acesa := false) -> void:
+	tela.draw_style_box(Desenho.placa(Desenho.COBALTO, 4, Color.TRANSPARENT, 12 if acesa else 7), r.grow(-1))
+	tela.draw_texture_rect(t, r, false, Color(1.08, 1.08, 1.08) if acesa else Color.WHITE)
+	var larg := r.size.x - margem * 2
+	var tam := 18
+	while tam > 12 and LETRA.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg - 6:
+		tam -= 1
+	tela.draw_string(LETRA, Vector2(r.position.x + margem, r.end.y - base), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, Desenho.TINTA_AZUL)
+
 func _draw() -> void:
 	var d: Dictionary = Cartas.CARTAS[id]
 	var r := Rect2(Vector2.ZERO, TAMANHO)
 	var acesa := has_focus() or is_hovered()
 	if pegada:
 		r.position.y -= 8
+	if Cartas.feitico(id):
+		if pegada:
+			draw_style_box(Desenho.placa(Desenho.SOL, 7), r.grow(4))
+		azulejo(self, Realista.azulejo(id), r, d.nome, 13, 17, acesa or pegada)
+		custo(self, r.position + Vector2(13, 13), d.custo)
+		if has_focus():
+			draw_style_box(_anel(), r.grow(5))
+		return
 	draw_style_box(Desenho.placa(Desenho.CARTA, 14, Desenho.SOL if pegada else Desenho.CARTA, 12 if acesa or pegada else 6), r)
 	draw_style_box(Desenho.placa(Color("e4f3ee") if acesa else Desenho.JANELA, 10), Rect2(r.position + Vector2(5, 5), Vector2(116, 108)))
-	retrato(self, _retratos[id], Rect2(r.position + Vector2(12, 10), Vector2(102, 98)))
+	var janela := Realista.janela(id)
+	if janela != null:
+		draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(116, 108)), false, Color(1.06, 1.06, 1.06) if acesa else Color.WHITE)
+	else:
+		retrato(self, _retratos[id], Rect2(r.position + Vector2(12, 10), Vector2(102, 98)))
 	draw_string(LETRA, r.position + Vector2(0, 135), d.nome, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 19, Desenho.TINTA)
 	custo(self, r.position + Vector2(13, 13), d.custo)
 	if has_focus():

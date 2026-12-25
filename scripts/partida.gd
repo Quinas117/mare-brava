@@ -8,6 +8,10 @@ const MARGEM_E := 15.0
 const MARGEM_D := 17.0
 const PASSO := 1.0 / 30.0
 const DURACAO := 180.0
+const QUEDA_MOLHO := 0.55  # segundos entre jogar a Francesinha e o molho cair
+const EM_EDIFICIOS := 0.4  # parte do dano do Elétrico e da Francesinha que passa para torres e caravelas
+const NEVOA := 0.9         # segundos sumido
+const ALCANCE_NEVOA := 5.5
 const EXTRA := 90.0  # minuto e meio final, com energia a dobrar
 const MAX_ENERGIA := 10.0
 const MARE_BAIXA := 20.0
@@ -22,6 +26,7 @@ var t := 0.0
 var tropas: Array[Tropa] = []
 var tiros: Array[Dictionary] = []
 var carris: Array[Dictionary] = []  # elétricos em andamento
+var pocas: Array[Dictionary] = []   # molho a ferver no chão
 var eventos: Array[Dictionary] = []
 var energia := [5.0, 5.0]
 var ganho := [1.0, 1.0]
@@ -116,7 +121,7 @@ func pode_por(lado: int, p: Vector2, carta := "caretos") -> bool:
 		return false
 	var d: Dictionary = Cartas.CARTAS[carta]
 	var tipo: String = d.get("tipo", "tropa")
-	if tipo == "cura" or tipo == "linha":
+	if tipo in ["cura", "molho", "linha"]:
 		return true
 	var x := espelho(lado, p).x
 	if x > limite(lado, p.y) or (x > MARGEM_E - 0.3 and x < MARGEM_D + 0.3):
@@ -143,6 +148,10 @@ func jogar(lado: int, casa: int, p: Vector2) -> bool:
 				if u.lado == lado and not u.edificio and u.pos.distance_to(p) < d.raio + u.raio:
 					u.vida = minf(u.d.vida, u.vida + d.cura)
 			_evento("cura", p, {"raio": d.raio})
+			return true
+		"molho":
+			pocas.append({"pos": p, "lado": lado, "d": d, "falta": d.dura + QUEDA_MOLHO, "caiu": false})
+			_evento("molho", p, {"lado": lado, "raio": d.raio, "dura": d.dura})
 			return true
 		"linha":
 			carris.append({"pos": p, "antes": p, "lado": lado, "rumo": -1.0 if lado == 1 else 1.0, "falta": d.comprimento, "d": d, "feitos": {}})
@@ -179,6 +188,7 @@ func passo() -> void:
 	_afastar()
 	_mover_tiros()
 	_mover_carris()
+	_ferver()
 	for u in tropas:
 		if u.vida <= 0 and u.d.has("renasce") and not u.renasceu:
 			u.renasceu = true
@@ -198,6 +208,7 @@ func _agir(u: Tropa) -> void:
 	u.anda = false
 	u.golpe = maxf(0, u.golpe - PASSO)
 	u.dor = maxf(0, u.dor - PASSO)
+	u.queima = maxf(0, u.queima - PASSO)
 	if u.vida <= 0:
 		return
 	if u.tipo == "castelo" and not castelo_acordado[u.lado]:
@@ -214,10 +225,12 @@ func _agir(u: Tropa) -> void:
 				a.pressa = 0.2
 	u.lento = maxf(0, u.lento - PASSO)
 	u.pressa = maxf(0, u.pressa - PASSO)
+	if u.d.has("nevoeiro") and _no_nevoeiro(u):
+		return
 	var ritmo := (0.6 if u.lento > 0 else 1.0) * (1.35 if u.pressa > 0 else 1.0)
 	u.espera -= PASSO * ritmo
 	u.procura -= PASSO
-	if u.procura <= 0 or u.alvo == null or u.alvo.vida <= 0:
+	if u.procura <= 0 or u.alvo == null or u.alvo.vida <= 0 or u.alvo.nevoa > 0:
 		u.alvo = _procurar(u)
 		u.procura = 0.25
 	var g := u.alvo
@@ -237,17 +250,66 @@ func _agir(u: Tropa) -> void:
 	u.pos = u.pos.move_toward(destino, u.d.vel * ritmo * (1.0 + u.balanco * 1.1) * PASSO)
 	u.anda = true
 
+## Dom Sebastião: some, e volta atrás do inimigo mais recuado que tiver à vista. Devolve se está sumido.
+func _no_nevoeiro(u: Tropa) -> bool:
+	if u.nevoa > 0:
+		u.nevoa = maxf(0, u.nevoa - PASSO)
+		if u.nevoa > 0:
+			return true
+		if u.presa == null or u.presa.vida <= 0 or u.presa.nevoa > 0:
+			u.presa = _presa(u)  # a primeira já caiu: vai a outra
+		if u.presa != null:
+			u.pos = _atras(u, u.presa)
+			u.antes = u.pos
+			u.alvo = u.presa
+			u.procura = 0.25
+			u.espera = 0.45  # tempo de o ver chegar antes do primeiro golpe
+		u.presa = null
+		_evento("aparece", u.pos, {"lado": u.lado})
+		return false
+	u.salto -= PASSO
+	if u.salto > 0:
+		return false
+	u.presa = _presa(u)
+	if u.presa == null:
+		return false
+	u.salto = u.d.nevoeiro
+	u.nevoa = NEVOA
+	_evento("some", u.pos, {"lado": u.lado})
+	return true
+
+## O inimigo mais recuado, no campo dele, que o Dom Sebastião alcança pelo nevoeiro.
+func _presa(u: Tropa) -> Tropa:
+	var escolhida: Tropa = null
+	var melhor := -INF
+	for e in tropas:
+		if e.lado == u.lado or e.edificio or e.vida <= 0 or e.nevoa > 0 or e.chegada > 0 or not _alcanca(u.d, e) or e.pos.distance_to(u.pos) > ALCANCE_NEVOA:
+			continue
+		var fundo := e.pos.x if u.lado == 0 else -e.pos.x
+		if fundo > melhor:
+			melhor = fundo
+			escolhida = e
+	return escolhida
+
+## Lugar nas costas de e, sempre em chão firme.
+func _atras(u: Tropa, e: Tropa) -> Vector2:
+	var rumo := 1.0 if u.lado == 0 else -1.0
+	var q := e.pos + Vector2(rumo * (u.raio + e.raio + 0.3), 0)
+	if _margem(q.x) == 0 and not PASSAGENS.any(func(c): return absf(q.y - c.y) <= c.meia and (not c.mare or mare_baixa())):
+		q.x = MARGEM_D if rumo > 0 else MARGEM_E
+	return q.clamp(Vector2(0.3, 0.3), Vector2(L - 0.3, A - 0.3))
+
 func _procurar(u: Tropa) -> Tropa:
 	var fixa: bool = u.d.vel <= 0
 	var visao: float = u.d.alcance + u.raio if fixa else 5.5
-	if u.alvo != null and u.alvo.vida > 0 and u.pos.distance_to(u.alvo.pos) - u.raio - u.alvo.raio <= u.d.alcance:
+	if u.alvo != null and u.alvo.vida > 0 and u.alvo.nevoa <= 0 and u.pos.distance_to(u.alvo.pos) - u.raio - u.alvo.raio <= u.d.alcance:
 		return u.alvo
 	var perto: Tropa = null
 	var dp := INF
 	var longe: Tropa = null
 	var dl := INF
 	for e in tropas:
-		if e.lado == u.lado or e.vida <= 0 or not _alcanca(u.d, e):
+		if e.lado == u.lado or e.vida <= 0 or e.nevoa > 0 or not _alcanca(u.d, e):
 			continue
 		var dist: float = u.pos.distance_to(e.pos) - e.raio
 		if dist < visao and dist < dp:
@@ -310,7 +372,7 @@ func _bater(u: Tropa, g: Tropa) -> void:
 
 func _rebentar(lado: int, p: Vector2, d: Dictionary, dano: float) -> void:
 	for e in tropas:
-		if e.lado != lado and e.vida > 0 and _alcanca(d, e) and e.pos.distance_to(p) < d.area + e.raio:
+		if e.lado != lado and e.vida > 0 and e.nevoa <= 0 and _alcanca(d, e) and e.pos.distance_to(p) < d.area + e.raio:
 			e.magoar(dano)
 			if d.has("lento"):
 				e.lento = d.lento
@@ -322,16 +384,36 @@ func _mover_carris() -> void:
 		c.pos.x += c.rumo * v
 		c.falta -= v
 		for u in tropas:
-			if u.lado == c.lado or u.voa() or u.vida <= 0 or absf(u.pos.y - c.pos.y) > c.d.raio + u.raio * 0.5 or absf(u.pos.x - c.pos.x) > 1.1 + u.raio:
+			if u.lado == c.lado or u.voa() or u.vida <= 0 or u.nevoa > 0 or absf(u.pos.y - c.pos.y) > c.d.raio + u.raio * 0.5 or absf(u.pos.x - c.pos.x) > 1.1 + u.raio:
 				continue
 			if not c.feitos.has(u.id):
 				c.feitos[u.id] = true
-				u.magoar(c.d.dano * (0.4 if u.edificio else 1.0))
+				u.magoar(c.d.dano * (EM_EDIFICIOS if u.edificio else 1.0))
 				u.balanco = 0
 				_evento("toque", u.pos, {"forte": true})
 			if not u.edificio:
 				u.pos.x += c.rumo * v * (0.15 if u.raio > 0.6 else 0.45)
 	carris = carris.filter(func(c): return c.falta > 0 and c.pos.x > 0 and c.pos.x < L)
+
+## O molho magoa ao cair; depois fica no chão, a queimar e a abrandar quem lá está.
+func _ferver() -> void:
+	for c in pocas:
+		c.falta -= PASSO
+		if not c.caiu:
+			if c.falta > c.d.dura:
+				continue
+			c.caiu = true
+			_evento("molho_cai", c.pos, {"raio": c.d.raio, "dura": c.d.dura})
+			for u in _no_molho(c):
+				u.magoar(c.d.dano * (EM_EDIFICIOS if u.edificio else 1.0))
+		for u in _no_molho(c):
+			u.lento = 0.3
+			u.queima = 0.2
+			u.vida -= c.d.queima * PASSO * (EM_EDIFICIOS if u.edificio else 1.0)
+	pocas = pocas.filter(func(c): return c.falta > 0)
+
+func _no_molho(c: Dictionary) -> Array[Tropa]:
+	return tropas.filter(func(u): return u.lado != c.lado and u.vida > 0 and u.nevoa <= 0 and not u.a_renascer and u.pos.distance_to(c.pos) < c.d.raio + u.raio)
 
 func _mover_tiros() -> void:
 	for s in tiros:
@@ -351,6 +433,8 @@ func _afastar() -> void:
 	var quantas := tropas.size()
 	for i in quantas:
 		var a := tropas[i]
+		if a.nevoa > 0:
+			continue
 		var fixa := a.edificio
 		var no_ar := a.voa()
 		var raio := a.raio
@@ -360,7 +444,7 @@ func _afastar() -> void:
 			var minimo := raio + b.raio
 			if absf(v.x) > minimo or absf(v.y) > minimo:  # longe: é o caso de quase todos os pares
 				continue
-			if (fixa and b.edificio) or no_ar != b.voa():
+			if b.nevoa > 0 or (fixa and b.edificio) or no_ar != b.voa():
 				continue
 			if not fixa and not b.edificio:
 				minimo *= 0.85

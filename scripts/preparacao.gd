@@ -52,7 +52,7 @@ func _por(n: Node3D) -> void:
 	_montra.add_child(n)
 
 func _figura(tipo: String, lado: int) -> void:
-	for capa in [null, _arena._clarao_leve, _arena._frio, _arena._brio]:
+	for capa in [null, _arena._clarao_leve, _arena._frio, _arena._quente, _arena._brio]:
 		var f := Realista.figura(tipo, lado)
 		Realista.cobrir(f, capa)
 		_por(f)
@@ -72,6 +72,8 @@ func _efeitos() -> void:
 	_arena._partir(q, 4, [Desenho.VIDRADO], 0.5, 0.1)
 	_arena._nuvem(q, _arena.PO, 0.2, Vector3.ZERO, 1.0)
 	_arena._abrir_anel(q, 0.5, Desenho.OCRE, 0.8)
+	_arena._por_poca(q, 0.5, 0.8)
+	_arena._por_nevoa(q, _arena.PO, 1.0, 0.8, 0.5, 0.0)
 	_arena._estrela(q, 0.4, Desenho.OCRE)
 
 func _process(_dt: float) -> void:

@@ -113,6 +113,35 @@ func _init() -> void:
 		p.passo()
 	_ver(v.lento > 0 and f.vida > 0, "a Fadista abranda")
 	p = _nova()
+	p.mao[0][0] = "francesinha"
+	p.energia[0] = 10.0
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(24, 6))
+	galo = p._nova("galo", Cartas.CARTAS.galo, 1, Vector2(24, 8))
+	var meu := p._nova("adamastor", Cartas.CARTAS.adamastor, 0, Vector2(23, 7))
+	for u in [v, galo, meu]:
+		u.chegada = 99.0
+	_ver(p.jogar(0, 0, Vector2(24, 7)) and v.vida == v.d.vida, "a Francesinha cai em qualquer lado, mas demora a cair")
+	for i in 20:
+		p.passo()
+	_ver(v.vida < 1350 - 175 and galo.vida < 400 - 175 and meu.vida == meu.d.vida and v.lento > 0 and v.queima > 0, "o molho queima e abranda inimigos no chão e no ar, e poupa os meus")
+	for i in 100:
+		p.passo()
+	_ver(p.pocas.is_empty() and absf(v.vida - (1350.0 - 180 - 105)) < 5, "o molho queima três segundos e acaba")
+	p = _nova()
+	var rei := p._nova("sebastiao", Cartas.CARTAS.sebastiao, 0, Vector2(10, 7))
+	m = p._nova("mister", Cartas.CARTAS.mister, 1, Vector2(14, 7))
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(12.5, 7))
+	p.passo()
+	var antes_nevoa := rei.vida
+	rei.magoar(100)
+	_ver(rei.nevoa > 0 and rei.vida == antes_nevoa, "Dom Sebastião some e ninguém lhe acerta")
+	while rei.nevoa > 0:
+		p.passo()
+	_ver(rei.pos.x > m.pos.x and rei.alvo == m, "reaparece atrás do inimigo mais recuado")
+	for i in 30:
+		p.passo()
+	_ver(m.vida < m.d.vida and rei.salto > 0, "ataca-o logo e espera antes de sumir outra vez")
+	p = _nova()
 	var alvo_fixo := p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(5.5, 7))
 	alvo_fixo.chegada = 99.0
 	for u in p.tropas:

@@ -38,6 +38,10 @@ var _nuvens: Array[Nuvem] = []
 var _estrelas: Array[Dictionary] = []
 var _aneis_livres: Array[MeshInstance3D] = []  # já usados, à espera de outro efeito
 var _estrelas_livres: Array[MeshInstance3D] = []
+var _pocas: Array[Dictionary] = []       # molho no chão
+var _pocas_livres: Array[MeshInstance3D] = []
+var _nevoas: Array[Dictionary] = []      # nevoeiro e vapor
+var _nevoas_livres: Array[MeshInstance3D] = []
 var _ruinas: Array[Node3D] = []
 var _caidos: Array[Dictionary] = []  # figuras realistas a cair
 var _sombras := {}                    # figura transparente da carta escolhida
@@ -47,6 +51,7 @@ var _mira: MeshInstance3D
 var _faixa: MeshInstance3D  # percurso do elétrico
 var _clarao_leve: StandardMaterial3D
 var _frio: StandardMaterial3D  # abrandada
+var _quente: StandardMaterial3D  # a queimar no molho
 var _brio: StandardMaterial3D  # apressada pelo Mister
 var _verde: StandardMaterial3D
 var _vermelho: StandardMaterial3D
@@ -73,6 +78,7 @@ func _ready() -> void:
 	_argola = _anel(0.86, 1.0)
 	_clarao_leve = _luz(Color(1, 0.85, 0.7, 0.11))
 	_frio = _luz(Color(0.25, 0.45, 1, 0.24))
+	_quente = _luz(Color(1, 0.32, 0.05, 0.3))
 	_brio = _luz(Color(1, 0.75, 0.2, 0.2))
 	_verde = _luz(Color(Desenho.VERDE.lightened(0.25), 0.8))
 	_vermelho = _luz(Color("d2453b", 0.9))
@@ -149,6 +155,12 @@ func limpar() -> void:
 	for e in _estrelas:
 		_guardar(e.no, _estrelas_livres)
 	_estrelas.clear()
+	for c in _pocas:
+		_guardar(c.no, _pocas_livres)
+	_pocas.clear()
+	for c in _nevoas:
+		_guardar(c.no, _nevoas_livres)
+	_nevoas.clear()
 	_cacos.clear()
 	_nuvens.clear()
 	for e: Enxame in [_monte, _ar]:
@@ -185,6 +197,14 @@ func _mover_caidos(dt: float) -> void:
 	for c in _caidos:
 		c.t += dt
 		c.fig.get_meta("anim").advance(dt)
+		if c.has("a_cair"):  # a Francesinha cai do céu, bate no chão e o molho espalha-se
+			c.fig.rotation.y = c.t * 1.5
+			c.no.position.y = 9.0 * maxf(0.0, 1.0 - pow(c.t / Partida.QUEDA_MOLHO, 2.0))
+			c.no.scale = Vector3.ONE * maxf(0.02, 1.0 - smoothstep(0.75, 1.15, c.t))
+			if c.t > 1.15:
+				_arrumar(c)
+				c.t = 9.0
+			continue
 		if c.has("servido"):  # o pastel aparece de repente, dá uma volta e some-se
 			c.fig.rotation.y = c.t * 2.0
 			c.no.scale = Vector3.ONE * maxf(0.02, smoothstep(0.0, 0.18, c.t) * 1.35 * (1.0 - smoothstep(0.9, 1.4, c.t)))
@@ -222,7 +242,7 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		_tropas[u.id] = _novo_real(u)
 	var x: Dictionary = _tropas[u.id]
 	var q := onde_esta(u)
-	var capa: Material = _clarao_leve if u.dor > 0.05 else (_frio if u.lento > 0 else (_brio if u.pressa > 0 else null))
+	var capa: Material = _clarao_leve if u.dor > 0.05 else (_quente if u.queima > 0 else (_frio if u.lento > 0 else (_brio if u.pressa > 0 else null)))
 	if x.capa != capa:
 		x.capa = capa
 		for m in x.malhas:
@@ -234,6 +254,11 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		if u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:
 			_nuvem(x.no.position + Vector3(randf_range(-.4, .4), 2.4 if u.tipo == "guarita" else 3.4, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
 		return
+	if u.nevoa > 0:  # a figura some-se quando o nevoeiro já a tapa
+		x.no.visible = u.nevoa > Partida.NEVOA - 0.22
+	elif not x.no.visible:
+		x.no.show()
+		x.rumo = atan2(u.pos.y - u.alvo.pos.y, u.alvo.pos.x - u.pos.x) if u.alvo != null else x.rumo
 	if q.x > 14.6 and q.x < 17.4 and absf(q.y - 7) > 2 and not u.voa():
 		x.no.position.y = 0.17
 	var para := Vector2.ZERO
@@ -380,6 +405,26 @@ func acontecer(e: Dictionary) -> void:
 			no.add_child(f)
 			add_child(no)
 			_caidos.append({"no": no, "fig": f, "anim": true, "t": 0.0, "servido": true})
+		"molho":
+			_abrir_anel(q, e.raio, Color("ff8a2a"), Partida.QUEDA_MOLHO)
+			var no := Node3D.new()
+			var f := Realista.figura("francesinha", e.lado)
+			no.position = q + Vector3(0, 9, 0)
+			no.add_child(f)
+			add_child(no)
+			_caidos.append({"no": no, "fig": f, "anim": true, "t": 0.0, "a_cair": true})
+		"molho_cai":
+			_por_poca(q, e.raio, e.dura)
+			_por_nevoa(q + Vector3(0, 0.5, 0), Color("fff1e2"), 2.4, e.dura + 0.4, 0.3, 1.8)
+			_partir(q + Vector3(0, 0.5, 0), 26, [MOLHO, Color("ff9a3c"), Color("b83208")], 0.55, 4.2)
+			for i in 20:
+				var a := TAU * i / 20
+				_nuvem(q + Vector3(cos(a), 0.3, sin(a)) * 0.9, MOLHO if i % 3 else Color("ffa347"), 0.3, Vector3(cos(a) * 4.2, randf_range(1.0, 3.2), sin(a) * 4.2), 0.55)
+			cenario.abalar(0.35)
+		"some", "aparece":
+			_por_nevoa(q + Vector3(0, 0.4, 0), Color("f3f7f9"), 3.2, 1.4, 0.9, 0.7)
+			if e.tipo == "aparece":
+				_abrir_anel(q, 1.6, Desenho.EQUIPA[e.lado], 0.6)
 		"eletrico":
 			_abrir_anel(q, 1.8, Desenho.EQUIPA[e.lado], 0.5)
 		"renascer":
@@ -431,6 +476,7 @@ static var _forma_estrela: ArrayMesh
 const PO := Color("d8cdb8")
 const CINZA := Color("7d8590")
 const ESPUMA := Color("ffffff")
+const MOLHO := Color("e2560f")
 const FOGO := Color("ffc23a")
 
 func _baco(cor: Color) -> StandardMaterial3D:
@@ -492,6 +538,64 @@ func _abrir_anel(q: Vector3, raio: float, cor: Color, dura: float) -> void:
 	n.show()
 	_aneis.append({"no": n, "raio": raio, "t": 0.0, "dura": dura})
 
+func _por_poca(q: Vector3, raio: float, dura: float) -> void:
+	var n: MeshInstance3D = _pocas_livres.pop_back()
+	if n == null:
+		n = MeshInstance3D.new()
+		var plano := PlaneMesh.new()
+		plano.size = Vector2.ONE * 2.0
+		n.mesh = plano
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.material_override = Realista.sombreador("poca.gdshader", {"ruido": Realista.ruido()})
+		add_child(n)
+	n.material_override.set_shader_parameter("semente", randf() * 9.0)
+	n.material_override.set_shader_parameter("cheia", 0.2)
+	n.material_override.set_shader_parameter("forca", 1.0)
+	n.position = q + Vector3(0, 0.06, 0)
+	n.scale = Vector3(raio * 1.12, 1, raio * 1.12)
+	n.show()
+	_pocas.append({"no": n, "t": 0.0, "dura": dura})
+
+## Nuvem macia de nevoeiro ou de vapor. É uma só peça, com as folhas todas.
+func _por_nevoa(q: Vector3, cor: Color, tam: float, dura: float, forca: float, sobe: float) -> void:
+	var n: MeshInstance3D = _nevoas_livres.pop_back()
+	if n == null:
+		n = MeshInstance3D.new()
+		n.mesh = _folhas_de_nevoa()
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.material_override = Realista.sombreador("nevoa.gdshader", {"ruido": Realista.ruido()})
+		add_child(n)
+	var m: ShaderMaterial = n.material_override
+	for x in [["cor", cor], ["tam", tam], ["forca", forca], ["sobe", sobe], ["k", 0.0]]:
+		m.set_shader_parameter(x[0], x[1])
+	n.position = q
+	n.rotation.y = randf() * TAU
+	n.show()
+	_nevoas.append({"no": n, "t": 0.0, "dura": dura})
+
+func _folhas_de_nevoa() -> ArrayMesh:
+	if not _feitas.has("nevoa"):
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		var pontos := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var cores := PackedColorArray()
+		for i in 9:
+			var a := TAU * i / 8.0
+			var c := Vector3(cos(a), 0.35 + 0.75 * (i % 3), sin(a)) * Vector3(0.85, 1, 0.85) if i < 8 else Vector3(0, 1.1, 0)
+			for canto in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+				pontos.append(c)
+				uv.append(canto)
+				cores.append(Color(fmod(i * 0.618, 1.0), 0, 0))
+		arr[Mesh.ARRAY_VERTEX] = pontos
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_COLOR] = cores
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		m.custom_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 9, 8))
+		_feitas.nevoa = m
+	return _feitas.nevoa
+
 ## Esconde o nó em vez de o apagar. Assim o material nunca desaparece e a placa não tem de o preparar outra vez a meio da partida.
 func _guardar(n: MeshInstance3D, livres: Array[MeshInstance3D]) -> void:
 	n.hide()
@@ -547,6 +651,19 @@ func _mover_efeitos(dt: float) -> void:
 		if k >= 1:
 			_guardar(a.no, _aneis_livres)
 	_aneis = _aneis.filter(func(a): return a.t < a.dura)
+	for c in _pocas:
+		c.t += dt
+		c.no.material_override.set_shader_parameter("cheia", 1.0 - 0.8 * pow(1.0 - minf(1.0, c.t / 0.35), 3.0))
+		c.no.material_override.set_shader_parameter("forca", 1.0 - smoothstep(c.dura - 0.45, c.dura, c.t))
+		if c.t >= c.dura:
+			_guardar(c.no, _pocas_livres)
+	_pocas = _pocas.filter(func(c): return c.t < c.dura)
+	for c in _nevoas:
+		c.t += dt
+		c.no.material_override.set_shader_parameter("k", minf(1.0, c.t / c.dura))
+		if c.t >= c.dura:
+			_guardar(c.no, _nevoas_livres)
+	_nevoas = _nevoas.filter(func(c): return c.t < c.dura)
 
 ## Figura transparente que mostra onde a carta vai cair.
 func sombra(tipo: String) -> Node3D:
@@ -561,7 +678,7 @@ func sombra(tipo: String) -> Node3D:
 	return _sombras[tipo]
 
 func _mostrar_escolha() -> void:
-	var livre: bool = carta != "" and Cartas.CARTAS[carta].get("tipo", "tropa") in ["linha", "cura"]
+	var livre: bool = carta != "" and Cartas.CARTAS[carta].get("tipo", "tropa") in ["linha", "cura", "molho"]
 	for i in 4:
 		_zonas[i].visible = carta != "" and not livre and (i < 2 or p.limite(0, 1.0 + 7 * (i % 2)) > 20)
 	var q := casa(rato)

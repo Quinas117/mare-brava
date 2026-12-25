@@ -23,6 +23,9 @@ func _ready() -> void:
 	_folha("aviso", _mostrar_aviso)
 	for id in Cartas.CARTAS:
 		retratos[id] = Realista.retrato(id)
+		Realista.janela(id, true)  # já prontas quando a partida começa
+		if Cartas.feitico(id):
+			Realista.azulejo(id, true)
 
 func retangulo(casa: int) -> Rect2:
 	return Rect2(300 + casa * 118, 570, 108, 138)
@@ -115,8 +118,12 @@ func _topo() -> void:
 
 func _seguinte(r: Rect2) -> void:
 	_texto(letra, r.position - Vector2(0, 9), "A seguir", 17, Desenho.VIDRADO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var id: String = p.fila[0][0]
+	if Cartas.feitico(id):
+		_em.draw_texture_rect(Realista.azulejo(id, true), r.grow_individual(-2, 0, -2, 0), false)
+		return
 	_em.draw_style_box(Desenho.placa(Color("c9d6d4"), 12, Color.TRANSPARENT, 6), r)
-	_em.draw_texture_rect(retratos[p.fila[0][0]], Rect2(r.position + Vector2(3, 11), Vector2(70, 70)), false)
+	_em.draw_texture_rect(retratos[id], Rect2(r.position + Vector2(3, 11), Vector2(70, 70)), false)
 
 func _carta(i: int) -> void:
 	var r := retangulo(i)
@@ -124,18 +131,35 @@ func _carta(i: int) -> void:
 		r.position.y -= 14
 	var id: String = p.mao[0][i]
 	var d: Dictionary = Cartas.CARTAS[id]
-	_em.draw_style_box(Desenho.placa(Color("fbf6ea"), 14, Color("ffc857") if i == escolhida else Color("fbf6ea"), 14 if i == escolhida else 8), r)
-	_em.draw_style_box(Desenho.placa(Color("cfe3e0"), 10), Rect2(r.position + Vector2(5, 5), Vector2(98, 102)))
-	_em.draw_texture_rect(retratos[id], Rect2(r.position + Vector2(5, 6), Vector2(98, 98)), false)
-	_texto(letra, r.position + Vector2(0, 129), d.nome, 19 if d.nome.length() < 12 else 16, Desenho.TINTA, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var feitico := Cartas.feitico(id)
+	if feitico:
+		if i == escolhida:
+			_em.draw_style_box(Desenho.placa(Color("ffc857"), 6, Color.TRANSPARENT, 8), r.grow(3))
+		CartaMenu.azulejo(_em, Realista.azulejo(id, true), r, d.nome, 10, 15)
+	else:
+		_moldura(id, d.nome, r, i == escolhida)
 	var falta := _falta(id)
 	if falta > 0:
-		_em.draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.5), 14), Rect2(r.position, Vector2(r.size.x, maxf(28, r.size.y * falta))))
+		_em.draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.5), 3 if feitico else 14), Rect2(r.position, Vector2(r.size.x, maxf(28, r.size.y * falta))))
 	var c := r.position + Vector2(13, 13)
 	_em.draw_circle(c, 18, Desenho.TINTA, true, -1, true)
 	_em.draw_circle(c, 15, Desenho.ESPUMA, true, -1, true)
 	_texto(titulo, c + Vector2(-15, 8), str(d.custo), 22, Desenho.TINTA, 30, HORIZONTAL_ALIGNMENT_CENTER)
-	_texto(letra, r.position + Vector2(r.size.x - 19, 24), str(i + 1), 16, Color(Desenho.TINTA, 0.55))
+	var tecla := r.position + Vector2(r.size.x - 15, 18)
+	if feitico:  # em cima da cercadura precisa de fundo
+		_em.draw_circle(tecla, 10, Desenho.CARTA, true, -1, true)
+	_texto(letra, tecla + Vector2(-10, 6), str(i + 1), 16, Color(Desenho.TINTA, 0.8 if feitico else 0.55), 20, HORIZONTAL_ALIGNMENT_CENTER)
+
+## Carta de tropa: moldura clara, janela com a figura e nome por baixo.
+func _moldura(id: String, nome: String, r: Rect2, acesa: bool) -> void:
+	_em.draw_style_box(Desenho.placa(Color("fbf6ea"), 14, Color("ffc857") if acesa else Color("fbf6ea"), 14 if acesa else 8), r)
+	_em.draw_style_box(Desenho.placa(Color("cfe3e0"), 10), Rect2(r.position + Vector2(5, 5), Vector2(98, 102)))
+	var janela := Realista.janela(id, true)
+	if janela != null:
+		_em.draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(98, 102)), false)
+	else:
+		_em.draw_texture_rect(retratos[id], Rect2(r.position + Vector2(5, 6), Vector2(98, 98)), false)
+	_texto(letra, r.position + Vector2(0, 129), nome, 19 if nome.length() < 12 else 16, Desenho.TINTA, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _energia(r: Rect2) -> void:
 	_placa(r)

@@ -5,8 +5,9 @@ extends Control
 signal mudou(baralho: Array)
 
 const COLUNA := 652.0
-const PASSO := Vector2(142, 158)
-const TOPO := [76.0, 440.0]   # primeira fila do baralho e das cartas de fora
+const ESCALA := 0.9
+const PASSO := Vector2(142, 146)
+const TOPO := [66.0, 404.0]   # primeira fila do baralho e das cartas de fora
 
 var escolhidas: Array = []
 var fora: Array = []
@@ -26,14 +27,14 @@ func montar(atual: Array, retratos: Dictionary) -> void:
 	_retratos = retratos
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_rotulo("O teu baralho", Vector2(COLUNA, 22), 34, true)
-	_media.position = Vector2(COLUNA + 312, 34)
+	_rotulo("O teu baralho", Vector2(COLUNA, 14), 34, true)
+	_media.position = Vector2(COLUNA + 312, 26)
 	_media.size = Vector2(240, 28)
 	_media.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_media.add_theme_font_size_override("font_size", 19)
 	add_child(_media)
-	_rotulo("De fora", Vector2(COLUNA, 396), 24, true)
-	_aviso.position = Vector2(COLUNA + 112, 401)
+	_rotulo("De fora", Vector2(COLUNA, 362), 24, true)
+	_aviso.position = Vector2(COLUNA + 112, 367)
 	_aviso.size = Vector2(440, 28)
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_aviso.add_theme_font_size_override("font_size", 18)
@@ -59,6 +60,7 @@ func montar(atual: Array, retratos: Dictionary) -> void:
 		c.focus_entered.connect(_mostrar.bind(id))
 		add_child(c)
 		_cartas[id] = c
+		c.scale = Vector2.ONE * ESCALA
 		c.position = _lugar(id)
 	_atualizar()
 	_mostrar(escolhidas[0])
@@ -152,8 +154,13 @@ static func _numeros(d: Dictionary) -> Array:
 		lista.append(["Vida" if d.quantos == 1 else "Vida de cada", str(int(d.vida))])
 	if d.has("dano"):
 		lista.append(["Dano", str(int(d.dano))])
+	if d.has("queima"):
+		lista.append(["Queima", "%d por s" % d.queima])
+		lista.append(["Duração", "%d s" % d.dura])
 	if d.has("cura"):
 		lista.append(["Cura", str(int(d.cura))])
+	if d.get("tipo", "") in ["cura", "molho"]:
+		lista.append(["Raio", ("%.1f casas" % d.raio).replace(".", ",")])
 	if d.get("vel", 0.0) > 0:
 		lista.append(["Passo", "Lento" if d.vel < 1.0 else ("Rápido" if d.vel >= 1.5 else "Normal")])
 	if d.has("comprimento"):
