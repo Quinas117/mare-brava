@@ -197,7 +197,7 @@ static func _novo_material(n: String) -> Material:
 			var v := Arenas.agua(int(n.right(1)))
 			v.merge({"onda": _feitos.onda, "ruido": ruido()})
 			return sombreador("agua.gdshader", v)
-		"chao_douro": return sombreador("chao_douro.gdshader", {"azul": tex("chao_douro_a.jpg"), "ocre": tex("chao_douro_b.jpg"), "relevo": tex("lajes_nor_gl.jpg"), "arm": tex("lajes_arm.jpg"), "ruido": ruido()})
+		"chao_douro": return sombreador("chao_douro.gdshader", {"azul": tex("chao_douro_a.jpg"), "ocre": tex("chao_douro_b.jpg"), "relevo": tex("terreiro_nor_gl.jpg"), "ruido": ruido()})
 		"xisto": return _pbr("xisto", 0.5, Color(1.12, 1.06, 1.0), 1.2)
 		"xisto_fino": return _pbr("lisa", 0.4, Color(0.50, 0.42, 0.33))
 		"lajes": return _pbr("lajes", 0.25, Color.WHITE)
