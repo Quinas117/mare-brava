@@ -1,6 +1,6 @@
 extends SceneTree
 ## Confirma que a placa não tem de preparar materiais a meio de uma partida, que é o que faz o jogo parar.
-## Precisa de ecrã: godot --resolution 320x180 --path . -s res://testes/paragens.gd
+## Precisa de ecrã: godot --resolution 320x180 --path . -s res://testes/paragens.gd [-- --douro]
 ## "a parar" tem de dar 0. Se subir, falta desenhar o material novo em preparacao.gd ou guardá-lo em vez de o apagar.
 var n := 0
 var j: Node
@@ -31,6 +31,8 @@ func _process(_d: float) -> bool:
 	if n == 17:
 		a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+	if n == 30 and OS.get_cmdline_user_args().has("--douro"):  # troca de arena já a contar
+		j.arena.cenario.vestir(1)
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
 		degraus += 1
 	for i in 6:

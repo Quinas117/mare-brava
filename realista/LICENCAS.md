@@ -7,5 +7,6 @@ Nada aqui é a cara ou o corpo de uma pessoa real. As pessoas foram montadas a p
 - Luz da pele: a ideia vem de github.com/matmadness/HumanShaders (MIT); o código é nosso.
 - Pedra, calçada, madeira, malha, linho e couro, e o céu: Poly Haven, CC0.
 - Cartas de azulejo, com a ponte Luís I e a Torre de Belém, e nevoeiro: desenhados para este jogo em `ferramentas/cartas/`.
+- Arena do Douro (vinhas, rabelos, pipas, quinta, muros de xisto e chão com parras): feita para este jogo com `ferramentas/figuras/arena_douro.py` e `chao_douro.py`.
 - Azulejos, camisola às riscas, calções, meias, avental, colete, lenço, pá, bola, torres, castelo, pontes, casas e telhas: feitos para esta amostra.
 - Motor: Godot 4.8 (MIT).

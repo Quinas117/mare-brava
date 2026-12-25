@@ -34,7 +34,7 @@ func _setas(nome: String) -> void:
 				fila.append(v)
 	var todas: Array = j.menus.painel.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.focus_mode == Control.FOCUS_ALL)
 	var perdidas := todas.filter(func(c: Control) -> bool: return not vistas.has(c))
-	_ver(perdidas.is_empty(), "%s: as setas chegam às %d peças" % [nome, todas.size()])
+	_ver(perdidas.is_empty(), "%s: as setas chegam às %d peças%s" % [nome, todas.size(), "" if perdidas.is_empty() else ", menos " + str(perdidas.map(func(c: Control) -> String: return c.accessibility_name + (c.text if c is Button else "") + str(c.get_global_rect())))])
 	var ecra := Rect2(0, 0, 1280, 720)
 	_ver(todas.all(func(c: Control) -> bool: return ecra.encloses(c.get_global_rect())), nome + " cabe no ecrã")
 
@@ -46,6 +46,64 @@ func _esc() -> void:
 
 func _titulo() -> String:
 	return j.menus.painel.find_children("*", "Label", true, false)[0].text.replace("\n", " ") if j.menus.aberto() else ""
+
+## O caminho todo da campanha, com um ficheiro à parte para não mexer no progresso do jogador.
+func _campanha(m: Menus) -> void:
+	var onde := "user://campanha_menus.cfg"
+	var c: Campanha = j.progresso
+	c.ficheiro = onde
+	c.recorde = 230
+	c.tacas = 230
+	c.baralho = Cartas.BARALHO.duplicate()
+	j._campanha()
+	await _setas("campanha")
+	_ver(_titulo() == "Campanha" and j.arena.cenario.arena == 0, "a campanha abre na primeira arena")
+	m.escolher_baralho_campanha()
+	await _setas("baralho da campanha")
+	var e: EscolhaBaralho = m.painel.get_meta("escolha")
+	e._cartas.francesinha.pressed.emit()
+	e._cartas.craque.pressed.emit()
+	_ver(not c.baralho.has("francesinha"), "uma carta por ganhar não entra no baralho")
+	e._cartas.sardinhas.pressed.emit()
+	_ver(c.baralho.has("sardinhas") and not is_same(m.baralho, c.baralho), "uma carta ganha entra, só no baralho da campanha")
+	_esc()
+	_ver(_titulo() == "Campanha", "Esc volta do baralho à campanha")
+	j._comecar_campanha()
+	_ver(j.a_jogar and j.em_campanha and j.nivel == "vivo", "a partida da campanha começa com o bot da altura")
+	_esc()
+	await _setas("pausa da campanha")
+	j.menus.desistir.emit()
+	_ver(c.tacas == 215 and _titulo() == "Campanha", "desistir tira 15 taças")
+	c.tacas = 230
+	j._comecar_campanha()
+	j.p.vencedor = 0
+	j._final()
+	await _setas("fim na campanha")
+	_ver(c.tacas == 260, "ganhar dá 30 taças")
+	var vistos := []
+	for i in 3:
+		m._primeiro.pressed.emit()
+		await _setas("novidade %d" % (i + 1))
+		vistos.append(m.painel.find_children("*", "Label", true, false)[0].text)
+	_ver(vistos == ["Subiste de arena", "Carta nova", "Campanha"] and j.arena.cenario.arena == 1, "às 250 mostra a arena nova, a carta nova e volta à campanha")
+	_esc()
+	_ver(_titulo() == "Maré Brava" and j.arena.cenario.arena == 0, "Esc volta ao menu, na arena de sempre")
+	j._comecar("calmo")
+	j.p.vencedor = 0
+	j._final()
+	_ver(c.tacas == 260 and not j.em_campanha, "a partida normal não mexe nas taças")
+	c.tacas = 490
+	c.recorde = 490
+	j._campanha()
+	j._comecar_campanha()
+	j.p.vencedor = 0
+	j._final()
+	m._primeiro.pressed.emit()
+	await _setas("meta")
+	_ver(_titulo() == "500 taças!" and c.completa(), "às 500 aparece o aviso da arena que aí vem")
+	m._primeiro.pressed.emit()
+	await _setas("campanha completa")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(onde))
 
 func _correr() -> void:
 	await process_frame
@@ -81,5 +139,6 @@ func _correr() -> void:
 	await _setas("fim")
 	_esc()
 	_ver(_titulo() == "Maré Brava", "Esc no fim volta ao menu inicial")
+	await _campanha(m)
 	print("falhas: ", falhas)
 	quit(1 if falhas > 0 else 0)

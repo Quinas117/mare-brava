@@ -5,6 +5,8 @@ var p: Partida
 var ia: Adversario
 var nivel := "calmo"
 var a_jogar := false
+var em_campanha := false
+var progresso := Campanha.new()
 var resto := 0.0
 var premida := Vector2.ZERO
 var arrasta := false
@@ -35,6 +37,11 @@ func _ready() -> void:
 	menus.jogar.connect(_comecar)
 	menus.continuar.connect(_continuar)
 	menus.inicio.connect(_menu_inicial)
+	menus.progresso = progresso
+	menus.abrir_campanha.connect(_campanha)
+	menus.jogar_campanha.connect(_comecar_campanha)
+	menus.desistir.connect(_desistir)
+	menus.subir.connect(func(menu: Callable): _na_arena(progresso.arena(), menu))
 	_menu_inicial()
 	if DisplayServer.get_name() != "headless":
 		add_child(preparacao)
@@ -42,6 +49,15 @@ func _ready() -> void:
 		preparacao.montar(arena, letra)
 
 func _menu_inicial() -> void:
+	_parar()
+	_na_arena(0, menus.inicial)
+
+func _campanha() -> void:
+	_parar()
+	_na_arena(progresso.arena(), menus.campanha)
+
+## Acaba a partida que houver e põe as figuras em pose por trás dos menus.
+func _parar() -> void:
 	a_jogar = false
 	qualidade.relatar()
 	mao.p = null
@@ -54,7 +70,15 @@ func _menu_inicial() -> void:
 	$Interface/Barras.visiveis = false
 	arena.cenario.enquadrar(true)
 	_montra()
-	menus.inicial()
+
+## Mostra um menu por cima de uma arena. Se for preciso trocá-la, a maré tapa o ecrã enquanto muda.
+func _na_arena(qual: int, menu: Callable) -> void:
+	if arena.cenario.arena != qual:
+		if not Preparacao.imediata:
+			menus.tapar()
+			await get_tree().create_timer(0.5).timeout
+		arena.cenario.vestir(qual)
+	menu.call()
 
 ## Algumas figuras em pose, ao lado do menu.
 func _montra() -> void:
@@ -63,12 +87,20 @@ func _montra() -> void:
 		u.pose = deg_to_rad(x[4])
 
 func _comecar(qual: String) -> void:
+	em_campanha = false
+	_iniciar(qual, menus.baralho, Cartas.CARTAS.keys())
+
+func _comecar_campanha() -> void:
+	em_campanha = true
+	_iniciar(progresso.nivel(), progresso.baralho, progresso.cartas_do_bot())
+
+func _iniciar(qual: String, baralho: Array, do_bot: Array) -> void:
 	menus.fechar()
 	$Interface.visible = true
 	nivel = qual
 	var sorte := RandomNumberGenerator.new()
 	sorte.randomize()
-	p = Partida.new(randi(), [menus.baralho, Adversario.baralho(sorte)], [1.0, Adversario.NIVEIS[qual].ganho])
+	p = Partida.new(randi(), [baralho, Adversario.baralho(sorte, do_bot)], [1.0, Adversario.NIVEIS[qual].ganho])
 	ia = Adversario.new(p, 1, qual)
 	arena.p = p
 	arena.limpar()
@@ -83,7 +115,7 @@ func _comecar(qual: String) -> void:
 func _pausa() -> void:
 	a_jogar = false
 	$Interface.visible = false
-	menus.pausa(p)
+	menus.pausa(p, em_campanha)
 
 ## Faz pausa se o jogador mudar para outra janela.
 func _notification(que: int) -> void:
@@ -101,7 +133,15 @@ func _final() -> void:
 	sons.tocar("vitoria" if p.vencedor == 0 else "derrota")
 	sons.musica("menu")
 	$Interface.visible = false
-	menus.final(p)
+	if em_campanha:
+		menus.final_campanha(p, progresso.acabar(p.vencedor))
+	else:
+		menus.final(p)
+
+## Sair a meio de uma partida da campanha conta como derrota.
+func _desistir() -> void:
+	progresso.acabar(1)
+	_campanha()
 
 func _process(dt: float) -> void:
 	qualidade.a_medir = a_jogar

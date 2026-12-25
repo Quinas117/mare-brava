@@ -12,6 +12,7 @@ const TOPO := [66.0, 404.0]   # primeira fila do baralho e das cartas de fora
 var escolhidas: Array = []
 var fora: Array = []
 var _cartas := {}
+var _trancadas := {}  # na campanha: cartas por ganhar e as taças de cada uma
 var _pegada := ""
 var _vista := ""
 var _retratos := {}
@@ -21,9 +22,11 @@ var _nome := Label.new()
 var _texto := Label.new()
 var _factos := GridContainer.new()
 
-func montar(atual: Array, retratos: Dictionary) -> void:
+func montar(atual: Array, retratos: Dictionary, trancadas := {}) -> void:
+	_trancadas = trancadas
 	escolhidas = atual.duplicate()
-	fora = Cartas.CARTAS.keys().filter(func(id: String) -> bool: return not escolhidas.has(id))
+	fora = Cartas.CARTAS.keys().filter(func(id: String) -> bool: return not escolhidas.has(id) and not trancadas.has(id))
+	fora.append_array(trancadas.keys())
 	_retratos = retratos
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -55,6 +58,7 @@ func montar(atual: Array, retratos: Dictionary) -> void:
 	add_child(_factos)
 	for id in escolhidas + fora:
 		var c := CartaMenu.new(id, retratos)
+		c.trancada = trancadas.get(id, 0)
 		c.pressed.connect(_carregar.bind(id))
 		c.mouse_entered.connect(_mostrar.bind(id))
 		c.focus_entered.connect(_mostrar.bind(id))
@@ -83,7 +87,10 @@ func _lugar(id: String) -> Vector2:
 	return Vector2(COLUNA + i % 4 * PASSO.x, TOPO[0 if dentro else 1] + i / 4 * PASSO.y)
 
 func _carregar(id: String) -> void:
-	if _pegada == "" or escolhidas.has(_pegada) == escolhidas.has(id):
+	if _trancadas.has(id):
+		_pegar("")
+		_aviso.text = "Ganhas esta carta às %d taças" % _trancadas[id]
+	elif _pegada == "" or escolhidas.has(_pegada) == escolhidas.has(id):
 		_pegar("" if _pegada == id else id)
 	else:
 		_trocar(_pegada, id)
