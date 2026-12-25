@@ -26,7 +26,8 @@ func _init() -> void:
 			for u in p.tropas:
 				h = hash([h, u.id, u.pos, u.vida, u.espera, u.alvo.id if u.alvo != null else 0, u.balanco])
 			for e in p.eventos:
-				h = hash([h, e])
+				if e.tipo != "fala":  # só som
+					h = hash([h, e])
 			p.eventos.clear()
 		print("partida %d: %08x, vencedor %d, %.1f s" % [s, h, p.vencedor, p.t])
 	print("%d passos, %.3f ms por passo, pior %.2f ms" % [passos, tempo / 1000.0 / passos, pior / 1000.0])

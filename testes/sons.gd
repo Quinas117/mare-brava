@@ -14,6 +14,9 @@ func _ver(certo: bool, o_que: String) -> void:
 func _tocam(s: Sons, f: String) -> int:
 	return s._vozes.filter(func(v: AudioStreamPlayer) -> bool: return v.playing and v.stream == s._efeitos[f]).size()
 
+func _a_falar(s: Sons) -> Array:
+	return s._bocas.filter(func(b: AudioStreamPlayer) -> bool: return b.playing)
+
 func _correr() -> void:
 	var s := Sons.new()
 	root.add_child(s)
@@ -26,7 +29,7 @@ func _correr() -> void:
 	var antes := ""
 	var repetiu := false
 	for i in 200:
-		var agora := s._escolher("canhao")
+		var agora := s._escolher("canhao", Sons.VERSOES.canhao)
 		repetiu = repetiu or agora == antes
 		antes = agora
 	_ver(not repetiu, "nunca repete a mesma versão duas vezes seguidas")
@@ -40,6 +43,22 @@ func _correr() -> void:
 	_ver(_tocam(s, "carta1") + _tocam(s, "carta2") + _tocam(s, "carta3") == 0, "com as vozes ocupadas, um som pequeno espera")
 	s.acontecer({"tipo": "torre", "pos": Vector2(30, 7), "quem": "castelo", "lado": 1})
 	_ver(_tocam(s, "torre_cai1") + _tocam(s, "torre_cai2") == 1, "com as vozes ocupadas, a queda de uma torre ouve-se")
+	_ver(Cartas.CARTAS.keys().all(func(c: String) -> bool: return Sons.FALAS.has(c)) and s._falas.values().all(func(x: AudioStream) -> bool: return x != null), "todas as cartas têm falas e os %d ficheiros abrem" % s._falas.size())
+	var p := Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO])
+	p.energia = [10.0, 10.0]
+	var carta: String = p.mao[0][0]
+	_ver(p.jogar(0, 0, Vector2(8, 7)), "a carta entra em campo")
+	for e in p.eventos:
+		s.acontecer(e)
+	_ver(_a_falar(s).size() == 1 and _a_falar(s)[0].stream in [s._falas[carta + "1"], s._falas[carta + "2"]], "a carta que entrou diz uma fala sua")
+	s.acontecer({"tipo": "fala", "pos": Vector2(24, 7), "quem": "padeira", "lado": 1})
+	_ver(s._bocas[0].volume_db < 0.0, "a carta do adversário fala mais baixo")
+	await create_timer(0.3).timeout
+	_ver(_a_falar(s).size() == 1 and _a_falar(s)[0].stream in [s._falas.padeira1, s._falas.padeira2], "a fala nova cala a anterior")
+	for i in 3:  # muitas de seguida: a última tem de se ouvir até ao fim
+		s.falar("viriato")
+	await create_timer(0.3).timeout
+	_ver(_a_falar(s).size() == 1 and s._bocas[0].playing and s._bocas[0].volume_db == 0.0, "com várias cartas de seguida, ouve-se só a última")
 	s.tocar("vitoria")
 	s.musica("menu")
 	_ver(not s._musica.playing, "a música espera pelo som da vitória")

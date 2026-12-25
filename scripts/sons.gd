@@ -13,13 +13,19 @@ const VERSOES := {"remate": 3, "remate_forte": 2, "toque": 4, "partir": 3, "cair
 	"mare_sobe": 1, "mare_desce": 1, "sino": 1, "acordar": 1, "vitoria": 1, "derrota": 1, "gaivota": 2}
 ## Sons que têm de se ouvir: com as vozes todas ocupadas, calam o mais antigo dos outros.
 const IMPORTANTES := ["torre_cai", "sino", "acordar", "vitoria", "derrota", "mare_sobe", "mare_desce", "remate_forte", "galo", "erro"]
+## Quantas falas tem cada carta, em sons/falas/<carta><número>.ogg. Diz uma sempre que entra em campo.
+const FALAS := {"craque": 2, "padeira": 2, "caretos": 2, "adamastor": 2, "mister": 2, "viriato": 2, "galo": 2, "fadista": 2, "sardinhas": 2,
+	"eletrico": 2, "caravela": 2, "pastel": 2, "francesinha": 2, "sebastiao": 2}
+const FALA_INIMIGA := -7.0  # as cartas do adversário falam mais baixo, em decibéis
 const FINAIS := {"vitoria": 4.2, "derrota": 3.2}  # segundos que a música espera depois destes sons
 const LADOS := {"Esquerda": -0.55, "Meio": 0.0, "Direita": 0.55}
 
-var volume := {"Musica": 0.6, "Efeitos": 0.8}
+var volume := {"Musica": 0.6, "Efeitos": 0.8, "Vozes": 0.9}
 var mudo := false
 var _efeitos := {}
 var _vozes: Array[AudioStreamPlayer] = []
+var _falas := {}
+var _bocas: Array[AudioStreamPlayer] = []  # duas: a que fala e a que se está a calar
 var _ultima := {}
 var _versao := {}
 var _musicas := {}
@@ -45,6 +51,14 @@ func _ready() -> void:
 		for i in range(1, VERSOES[nome] + 1):
 			var f: String = nome if VERSOES[nome] == 1 else nome + str(i)
 			_efeitos[f] = load("res://sons/%s.wav" % f)
+	for quem in FALAS:
+		for i in range(1, FALAS[quem] + 1):
+			_falas[quem + str(i)] = load("res://sons/falas/%s%d.ogg" % [quem, i])
+	for i in 2:
+		var b := AudioStreamPlayer.new()
+		b.bus = "Vozes"
+		add_child(b)
+		_bocas.append(b)
 	for nome in ["menu", "partida", "final"]:
 		_musicas[nome] = _ciclo("musica_" + nome)
 	for i in VOZES:
@@ -141,18 +155,34 @@ func tocar(nome: String, tom := 1.0, onde := Partida.L / 2) -> void:
 		return
 	_ultima[nome] = agora
 	_espera = FINAIS.get(nome, _espera)
-	v.stream = _efeitos[_escolher(nome)]
+	v.stream = _efeitos[_escolher(nome, VERSOES[nome])]
 	v.bus = "Esquerda" if onde < Partida.L * 0.36 else ("Direita" if onde > Partida.L * 0.64 else "Meio")
 	v.pitch_scale = tom * randf_range(0.96, 1.04)
 	v.set_meta("importante", nome in IMPORTANTES)
 	v.play()
 
-func _escolher(nome: String) -> String:
-	var n: int = VERSOES[nome]
+## A carta diz uma das suas falas. Só fala uma de cada vez: a mais recente cala a anterior.
+func falar(quem: String, inimiga := false) -> void:
+	_bocas.reverse()
+	var antiga := _bocas[1]
+	if antiga.playing:
+		var sai := antiga.create_tween()
+		sai.tween_property(antiga, "volume_db", -40.0, 0.08)
+		sai.tween_callback(antiga.stop)
+		antiga.set_meta("sai", sai)
+	var boca := _bocas[0]
+	if boca.has_meta("sai"):
+		(boca.get_meta("sai") as Tween).kill()
+	boca.stream = _falas[_escolher(quem, FALAS[quem], "fala_")]
+	boca.volume_db = FALA_INIMIGA if inimiga else 0.0
+	boca.play()
+
+func _escolher(nome: String, n: int, grupo := "") -> String:
 	if n == 1:
 		return nome
-	_versao[nome] = (int(_versao.get(nome, 0)) + randi_range(1, n - 1)) % n
-	return nome + str(_versao[nome] + 1)
+	var chave := grupo + nome
+	_versao[chave] = (int(_versao.get(chave, 0)) + randi_range(1, n - 1)) % n
+	return nome + str(_versao[chave] + 1)
 
 func _livre(importante: bool) -> AudioStreamPlayer:
 	var velha: AudioStreamPlayer = null
@@ -168,6 +198,7 @@ func acontecer(e: Dictionary) -> void:
 	match e.tipo:
 		"golpe": tocar("remate_forte" if e.quem == "craque" and e.forte else GOLPES.get(e.quem, "toque"), 1.0, x)
 		"toque": tocar("toque", 1.0, x)
+		"fala": falar(e.quem, e.lado == 1)
 		"entrada": tocar("carta", 1.0, x)
 		"queda": tocar("peixe" if e.quem == "sardinhas" else "cair", 0.7 if e.quem in ["adamastor", "caravela"] else 1.0, x)
 		"torre": tocar("torre_cai", 0.85 if e.quem == "castelo" else 1.0, x)
