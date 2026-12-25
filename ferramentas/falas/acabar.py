@@ -58,11 +58,15 @@ def ecoar(y, r, forca, cauda, morre):
     return y + forca * fftconvolve(y, sala / np.sqrt((sala ** 2).sum()))[: len(y)]
 
 
-def aparar(y, r, folga=0.02):
-    """Tira o silêncio das pontas: a fala tem de começar mal a carta entra."""
+def aparar(y, r, folga=0.03):
+    """Tira o silêncio das pontas: a fala tem de começar mal a carta entra.
+
+    No início o limite é muito mais baixo: o R de "Roma" e o F de "Fujam" são fracos e perdiam-se.
+    """
     forca = np.sqrt(np.convolve(y ** 2, np.ones(int(r * 0.02)) / int(r * 0.02), "same"))
-    ouve = np.flatnonzero(forca > 0.025 * forca.max())
-    y = y[max(0, ouve[0] - int(folga * r)): ouve[-1] + int(0.06 * r)].copy()
+    inicio = np.flatnonzero(forca > 0.005 * forca.max())[0]
+    fim = np.flatnonzero(forca > 0.025 * forca.max())[-1]
+    y = y[max(0, inicio - int(folga * r)): fim + int(0.06 * r)].copy()
     n = int(0.01 * r)
     y[:n] *= np.linspace(0, 1, n)
     y[-3 * n:] *= np.linspace(1, 0, 3 * n)
