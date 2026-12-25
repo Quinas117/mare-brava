@@ -128,6 +128,12 @@ def efeitos():
     gravar('vitoria', juntar(*[(i * .13, .7, corda(num(x), 1.6)) for i, x in enumerate(['D4', 'F#4', 'A4', 'D5', 'F#5', 'A5'])], (.82, .6, rasgado(['D3', 'A3', 'D4', 'F#4', 'D5'], 2.8, passo=.018)), (.82, .9, bombo()), (.82, .5, adufe()), (.5, .8, palmas)), -15)
     gravar('derrota', juntar(*[(i * .32, .8, corda(num(x), 2, 'nylon')) for i, x in enumerate(['A4', 'G4', 'F4', 'D4'])], (1.28, .7, rasgado(['D3', 'A3', 'F4'], 2.6, 'nylon', .05))), -19)
     gravar('gaivota1', rec('gaivota', 1, ini=3.2, d=3.6, entra=.5, sai=1.6), -27); gravar('gaivota2', rec('gaivota', .94, ini=7.2, d=3.4, entra=.4, sai=1.8), -27)
+    # Francesinha: o prato bate, o molho espalha-se e fica a fritar (espuma do mar só com os agudos e muitos estalidos)
+    frita = filtro(rec('margem', 1.5, ini=6.5, d=3.3, entra=.15, sai=1.6), 3200, 12000)
+    gravar('molho', juntar((0, .7, rec('prato1', .8, d=.5, sai=.3)), (0, .6, rec('murro2', .8, d=.4, sai=.2)), (.02, 1, rec('chape1', .75, d=1, sai=.5)), (.05, 3, frita),
+        *[(float(a), float(rng.uniform(.03, .16)) * (1 - a / 3.4), filtro(rec('leve', float(rng.uniform(2.2, 3.4)), d=.03, sai=.02), 1800, 12000)) for a in np.sort(rng.uniform(.1, 3.1, 90))]), -18)
+    # nevoeiro: uma onda do mar abafada e o ar a passar
+    gravar('nevoa', juntar((0, 1, filtro(rec('onda', .8, ini=13.6, d=1.5, entra=.25, sai=.9), 120, 1400)), (.05, .5, rec('espada_ar', .45, d=1.0, entra=.1, sai=.6))), -23)
 
 def ogg(nome, y, q):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libvorbis', '-q:a', str(q), os.path.join(PASTA, nome + '.ogg')], input=(np.clip(y, -1, 1) * 32767).astype('<i2').tobytes(), check=True)

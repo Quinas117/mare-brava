@@ -72,11 +72,11 @@ func _pensar() -> void:
 	if not _defender(opcoes, atento):
 		_atacar(opcoes, atento)
 
-## Elétrico contra grupos no chão e pastel de nata para tropas feridas.
+## Elétrico e Francesinha contra grupos, e pastel de nata para tropas feridas.
 func _truques(opcoes: Array) -> bool:
 	for o in opcoes:
 		var tipo: String = o.d.get("tipo", "tropa")
-		if tipo != "linha" and tipo != "cura":
+		if not tipo in ["linha", "cura", "molho"]:
 			continue
 		var melhor: Tropa = null
 		var mv := 0.0
@@ -91,6 +91,9 @@ func _truques(opcoes: Array) -> bool:
 				if tipo == "cura":
 					if u.pos.distance_to(c.pos) < o.d.raio:
 						v += parte * minf(o.d.cura, u.d.vida - u.vida) / u.d.vida
+				elif tipo == "molho":
+					if u.pos.distance_to(c.pos) < o.d.raio:
+						v += parte * minf(1.0, (o.d.dano + o.d.queima * o.d.dura * 0.6) / u.vida)
 				else:
 					var frente := _x(u) - _x(c)
 					if not u.voa() and frente > -0.8 and frente < 7 and absf(u.pos.y - c.pos.y) < o.d.raio:
@@ -105,7 +108,7 @@ func _truques(opcoes: Array) -> bool:
 func _defender(opcoes: Array, atento: bool) -> bool:
 	var frente: Tropa = null
 	for u in p.tropas:
-		if u.lado != lado and not u.edificio and _x(u) < 15.5 and (frente == null or _x(u) < _x(frente)):
+		if u.lado != lado and not u.edificio and u.nevoa <= 0 and _x(u) < 15.5 and (frente == null or _x(u) < _x(frente)):
 			frente = u
 	if frente == null:
 		return false

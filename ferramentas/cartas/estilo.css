@@ -1,0 +1,8 @@
+*{box-sizing:border-box;margin:0}body{background:transparent}
+.carta{position:relative;width:max-content}
+.azulejo{border-radius:22px;overflow:hidden}.azulejo svg{display:block}
+.bisel{position:absolute;inset:0;border-radius:22px;box-shadow:inset 10px 10px 12px #ffffffd0,inset -12px -14px 16px #0b2a5a70,inset 0 0 0 3px #ffffff60}
+.prato{position:absolute;filter:drop-shadow(0 26px 16px #0a265070)}
+.v1,.v2{position:absolute;left:15%;width:70%;height:55%;top:20px}.v2{top:-30px;left:17%;opacity:.75;height:48%}
+.jan{position:relative;background:#cfe3e0;border-radius:80px;overflow:hidden}
+.jan img{position:absolute}.fig{left:6%;top:5%;width:88%;height:95%;object-fit:contain;object-position:bottom}.n1,.n2{left:0;top:0;width:100%;height:100%}

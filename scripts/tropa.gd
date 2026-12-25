@@ -27,12 +27,16 @@ var torre := false     # conta para a vitória
 var edificio := false  # não se mexe: torres e caravelas
 var lento := 0.0
 var pressa := 0.0
+var queima := 0.0   # ainda está no molho a ferver
+var nevoa := 0.0    # sumida: ninguém a vê nem lhe acerta
+var salto := 0.0    # tempo até poder sumir outra vez
+var presa: Tropa = null  # atrás de quem vai reaparecer
 var renasceu := false
 var a_renascer := false
 var alvo: Tropa = null
 
 func magoar(quanto: float) -> void:
-	if a_renascer:
+	if a_renascer or nevoa > 0:
 		return
 	vida -= quanto
 	dor = 0.15

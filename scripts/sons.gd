@@ -6,10 +6,10 @@ extends Node
 const FICHEIRO := "user://opcoes.cfg"
 const VOZES := 18
 const GOLPES := {"craque": "remate", "padeira": "pa", "caretos": "chocalho", "adamastor": "gigante", "mister": "apito", "viriato": "espada",
-	"galo": "pau", "fadista": "fado", "sardinhas": "peixe", "guarita": "canhao", "castelo": "canhao", "caravela": "canhao"}
+	"galo": "pau", "fadista": "fado", "sebastiao": "espada", "sardinhas": "peixe", "guarita": "canhao", "castelo": "canhao", "caravela": "canhao"}
 ## Quantas versões tem cada som. Nunca toca duas vezes seguidas a mesma.
 const VERSOES := {"remate": 3, "remate_forte": 2, "toque": 4, "partir": 3, "cair": 3, "torre_cai": 2, "canhao": 3, "pa": 3, "espada": 3, "pau": 3,
-	"chocalho": 3, "gigante": 2, "peixe": 3, "fado": 3, "apito": 1, "galo": 1, "eletrico": 1, "cura": 1, "carta": 3, "erro": 1, "clique": 2,
+	"chocalho": 3, "gigante": 2, "peixe": 3, "fado": 3, "apito": 1, "galo": 1, "eletrico": 1, "cura": 1, "molho": 1, "nevoa": 1, "carta": 3, "erro": 1, "clique": 2,
 	"mare_sobe": 1, "mare_desce": 1, "sino": 1, "acordar": 1, "vitoria": 1, "derrota": 1, "gaivota": 2}
 ## Sons que têm de se ouvir: com as vozes todas ocupadas, calam o mais antigo dos outros.
 const IMPORTANTES := ["torre_cai", "sino", "acordar", "vitoria", "derrota", "mare_sobe", "mare_desce", "remate_forte", "galo", "erro"]
@@ -174,6 +174,11 @@ func acontecer(e: Dictionary) -> void:
 		"renascer": tocar("galo", 1.0, x)
 		"eletrico": tocar("eletrico", 1.0, x)
 		"cura": tocar("cura", 1.0, x)
+		"molho_cai": tocar("molho", 1.0, x)
+		"some": tocar("nevoa", 1.0, x)
+		"aparece":
+			tocar("nevoa", 1.2, x)
+			tocar("espada", 1.1, x)
 		"mare": tocar("mare_desce" if e.baixa else "mare_sobe")
 		"acordar": tocar("acordar", 1.0, x)
 		"prolongamento": tocar("sino")

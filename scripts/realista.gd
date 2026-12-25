@@ -3,12 +3,13 @@ extends RefCounted
 ## Luz, materiais, arena e figuras. As figuras são vestidas em gente.gd.
 
 const PASTA := "res://realista/"
-const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel"]
+const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao"]
 const TORRES := ["guarita", "castelo"]
 const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
-const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35}  # por cima de TAMANHO
+const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75}  # raio do anel da equipa
+const JANELAS := ["sebastiao"]
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
 static var _feitos := {}
@@ -118,7 +119,7 @@ static func _por_vertice(rug: float, tinta: Color, relevo := "", escala := 1.0) 
 		m.uv1_scale = Vector3.ONE * escala
 	return m
 
-static func _sombreador(ficheiro: String, valores: Dictionary) -> ShaderMaterial:
+static func sombreador(ficheiro: String, valores: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(PASTA + ficheiro)
 	for k in valores:
@@ -126,7 +127,7 @@ static func _sombreador(ficheiro: String, valores: Dictionary) -> ShaderMaterial
 	return m
 
 static func _ao_vento(valores: Dictionary) -> ShaderMaterial:
-	return _sombreador("vento.gdshader", valores)
+	return sombreador("vento.gdshader", valores)
 
 static func _parede(cor: Color, az := "") -> ShaderMaterial:
 	if not _feitos.has("reboco"):
@@ -135,7 +136,7 @@ static func _parede(cor: Color, az := "") -> ShaderMaterial:
 	if az:
 		v.vidrado = true
 		v.azulejo = tex("azulejo_%s.png" % az)
-	return _sombreador("parede.gdshader", v)
+	return sombreador("parede.gdshader", v)
 
 static func material(n: String) -> Material:
 	if not _feitos.has(n):
@@ -170,7 +171,7 @@ static func _novo_material(n: String) -> Material:
 		"joia": return _liso(Color(0.5, 0.02, 0.05), 0.4)
 		"tapete_a": return _liso(Color("1c3f94"), 0.95)
 		"tapete_b": return _liso(Color("a83a12"), 0.95)
-		"cantaria": return _sombreador("cantaria.gdshader", {"grao": tex("lisa_diff.jpg"), "grao_n": tex("lisa_nor_gl.jpg"), "ruido": ruido()})
+		"cantaria": return sombreador("cantaria.gdshader", {"grao": tex("lisa_diff.jpg"), "grao_n": tex("lisa_nor_gl.jpg"), "ruido": ruido()})
 		"corda": return _liso(Color(0.50, 0.37, 0.21), 0.95)
 		"gelo": return _liso(Color(0.36, 0.44, 0.48), 0.25)
 		"rede": return _por_vertice(0.95, Color(0.09, 0.20, 0.17), "malha", 3.0)
@@ -182,17 +183,17 @@ static func _novo_material(n: String) -> Material:
 		"folha": return _ao_vento({"geral": 0.018, "ritmo": 2.2, "costas": Color(0.25, 0.35, 0.15)})
 		"festa": return _ao_vento({"geral": 0.03, "solto": 0.16, "ritmo": 3.6, "costas": Color(0.5, 0.48, 0.42)})
 		"vela": return _ao_vento({"solto": 0.16, "ritmo": 1.4, "costas": Color(0.45, 0.42, 0.35)})
-		"gaivota": return _sombreador("gaivota.gdshader", {})
-		"peixes": return _sombreador("peixes.gdshader", {})
-		"nuvens": return _sombreador("nuvens.gdshader", {"ruido": ruido()})
+		"gaivota": return sombreador("gaivota.gdshader", {})
+		"peixes": return sombreador("peixes.gdshader", {})
+		"nuvens": return sombreador("nuvens.gdshader", {"ruido": ruido()})
 		"areia": return _pbr("calcada", 0.25, Color(1.5, 1.25, 0.85), 0.4, false)
 		"bandeira_a", "bandeira_b":
 			var cor := Color("1c3f94") if n.ends_with("a") else Color("c9881d")
 			return _ao_vento({"cor": cor, "solto": 0.2, "ritmo": 4.5, "costas": cor.darkened(0.3)})
-		"chao": return _sombreador("chao.gdshader", {"azul": tex("chao_a.jpg"), "ocre": tex("chao_b.jpg"), "ruido": ruido()})
-		"agua": return _sombreador("agua.gdshader", {"obstaculos": PackedVector3Array(Vida.OBSTACULOS), "onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
+		"chao": return sombreador("chao.gdshader", {"azul": tex("chao_a.jpg"), "ocre": tex("chao_b.jpg"), "ruido": ruido()})
+		"agua": return sombreador("agua.gdshader", {"obstaculos": PackedVector3Array(Vida.OBSTACULOS), "onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
 	if n.begins_with("cupula"):
-		return _sombreador("cupula.gdshader", {"ruido": ruido()})
+		return sombreador("cupula.gdshader", {"ruido": ruido()})
 	var t := _liso(Color.WHITE, 0.18 if n == "telha_a" else 0.75)
 	t.vertex_color_use_as_albedo = true
 	t.normal_enabled = true
@@ -291,7 +292,7 @@ static func marca(lado: int, raio: float) -> MeshInstance3D:
 	p.size = Vector2.ONE * raio * 2
 	var n := MeshInstance3D.new()
 	n.mesh = p
-	n.material_override = _sombreador("marca.gdshader", {"cor": Desenho.EQUIPA[lado]})
+	n.material_override = sombreador("marca.gdshader", {"cor": Desenho.EQUIPA[lado]})
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
@@ -325,3 +326,17 @@ static func cair(f: Node3D) -> void:
 
 static func retrato(tipo: String) -> Texture2D:
 	return load(PASTA + "carta_" + tipo + ".png")
+
+## Carta inteira de um feitiço, em azulejo; o nome e o custo escrevem-se por cima. mao: o formato mais estreito, das partidas.
+static func azulejo(tipo: String, mao := false) -> Texture2D:
+	return _imagem("azulejo_" + tipo + ("_mao.png" if mao else ".png"))
+
+## Fundo próprio da janela de uma tropa, já com ela dentro. Só algumas o têm.
+static func janela(tipo: String, mao := false) -> Texture2D:
+	return _imagem("janela_" + tipo + ("_mao.png" if mao else ".png")) if tipo in JANELAS else null
+
+## As imagens das cartas ficam guardadas: uma desenhada e logo largada aparecia em branco.
+static func _imagem(ficheiro: String) -> Texture2D:
+	if not _feitos.has(ficheiro):
+		_feitos[ficheiro] = load(PASTA + ficheiro)
+	return _feitos[ficheiro]

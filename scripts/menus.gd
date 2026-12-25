@@ -440,7 +440,7 @@ class BaralhoResumo extends Button:
 		var passo := (size.x - 26) / _baralho.size()
 		for i in _baralho.size():
 			var r := Rect2(13 + i * passo + 2, 42, passo - 4, 44)
-			draw_style_box(Desenho.placa(Desenho.JANELA, 8), r)
+			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if Cartas.feitico(_baralho[i]) else Desenho.placa(Desenho.JANELA, 8), r)
 			CartaMenu.retrato(self, _retratos[_baralho[i]], r.grow(-3))
 
 class Interruptor extends Button:

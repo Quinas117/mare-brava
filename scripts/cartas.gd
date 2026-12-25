@@ -4,7 +4,8 @@ class_name Cartas
 ## cerco: o computador usa a carta para abrir ataques.
 ## alvo: "chao" ataca tropas e edifícios, "torres" só edifícios.
 ## voa: passa por cima do rio. ar: consegue acertar em quem voa.
-## tipo: "tropa" (se faltar), "edificio", "linha" (atropela em frente) ou "cura".
+## tipo: "tropa" (se faltar), "edificio", "linha" (atropela em frente) ou, nos feitiços, "cura" e "molho".
+## nevoeiro: segundos entre dois sumiços; some e reaparece atrás de um inimigo.
 
 const CARTAS := {
 	"craque": {"nome": "O Craque", "custo": 4, "quantos": 1, "vida": 480.0, "dano": 78.0, "ritmo": 1.4, "alcance": 4.5, "vel": 1.25, "raio": 0.42, "alvo": "chao", "balanco": true, "tiro": true, "ar": true, "cerco": true,
@@ -31,6 +32,10 @@ const CARTAS := {
 		"texto": "Defende o teu lado durante 30 segundos, contra terra e ar."},
 	"pastel": {"nome": "Pastel de nata", "custo": 2, "tipo": "cura", "quantos": 1, "cura": 320.0, "raio": 2.6, "alvo": "chao",
 		"texto": "Cura logo as tuas tropas dentro do círculo."},
+	"francesinha": {"nome": "Francesinha", "custo": 4, "tipo": "molho", "quantos": 1, "dano": 180.0, "queima": 35.0, "dura": 3.0, "raio": 2.5, "alvo": "chao", "ar": true,
+		"texto": "O molho a ferver cai na zona que escolheres: queima os inimigos e deixa-os lentos."},
+	"sebastiao": {"nome": "Dom Sebastião", "custo": 5, "quantos": 1, "vida": 900.0, "dano": 140.0, "ritmo": 1.2, "alcance": 0.8, "vel": 1.25, "raio": 0.46, "alvo": "chao", "nevoeiro": 8.0,
+		"texto": "Some no nevoeiro e reaparece atrás dos inimigos, de espada na mão."},
 }
 
 const TORRES := {
@@ -40,3 +45,7 @@ const TORRES := {
 
 const BARALHO := ["craque", "padeira", "caretos", "adamastor", "galo", "fadista", "eletrico", "caravela"]
 const TAMANHO_BARALHO := 8
+
+## Os feitiços não põem ninguém em campo e têm cartas em forma de azulejo.
+static func feitico(id: String) -> bool:
+	return CARTAS[id].get("tipo", "tropa") in ["cura", "molho"]

@@ -4,6 +4,7 @@ extends RefCounted
 
 const VIDRADO := Color("eef3f5")
 const COBALTO := Color("1f4e9e")
+const TINTA_AZUL := Color("143a7a")  # letra pintada nos azulejos
 const FUNDO := Color("12295c")
 const OCRE := Color("e3a51f")
 const AREIA := Color("e9cf94")
