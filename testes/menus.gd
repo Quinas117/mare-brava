@@ -59,6 +59,13 @@ func _correr() -> void:
 		await _setas(x[0])
 		_esc()
 		_ver(_titulo() == "Maré Brava", "Esc volta de " + x[0])
+	m.opcoes(m.inicial)
+	var vozes: HSlider = m.painel.find_children("*", "HSlider", true, false)[2]
+	var volume := vozes.value
+	for v in [0.2, 0.4, 0.6, volume]:
+		vozes.value = v
+	_ver(j.sons._bocas.filter(func(b: AudioStreamPlayer) -> bool: return b.playing).size() == 1, "arrastar o volume das vozes faz ouvir uma fala, sem as amontoar")
+	_esc()
 	j._comecar("vivo")
 	_ver(not m.aberto() and j.a_jogar, "começar fecha o menu")
 	_esc()

@@ -2,7 +2,7 @@
 
 Jogo de duelo de torres para Windows, com figuras e temas portugueses, em que jogas contra o computador. Escolhes um baralho entre 14 cartas e tentas derrubar as torres do adversário.
 
-Versão atual: 1.10, com a arena e as catorze cartas em figuras realistas. Traz a Francesinha, o Dom Sebastião e as cartas de feitiço em azulejo. A versão antiga, com figuras de loiça, é a 1.0.1 e está no commit `8148e2f`.
+Versão atual: 1.12, com a arena e as catorze cartas em figuras realistas. Cada carta diz uma fala quando entra em campo. Traz também a Francesinha, o Dom Sebastião e as cartas de feitiço em azulejo. A versão antiga, com figuras de loiça, é a 1.0.1 e está no commit `8148e2f`.
 
 ## Abrir o projeto
 

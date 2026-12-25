@@ -136,7 +136,7 @@ func opcoes(voltar: Callable) -> void:
 	_abrir(0.5, sair)
 	coluna.size.x = 500
 	_titulo("Opções", 52)
-	for x in [["Música", "Musica"], ["Efeitos", "Efeitos"]]:
+	for x in [["Música", "Musica"], ["Efeitos", "Efeitos"], ["Vozes", "Vozes"]]:
 		var s := HSlider.new()
 		s.max_value = 1.0
 		s.step = 0.05
@@ -145,7 +145,9 @@ func opcoes(voltar: Callable) -> void:
 		s.value_changed.connect(func(valor: float):
 			sons.mudar(x[1], valor)
 			if x[1] == "Efeitos":
-				sons.tocar("remate"))
+				sons.tocar("remate")
+			elif x[1] == "Vozes" and not sons.a_falar():
+				sons.falar("craque"))
 		_linha(x[0], s)
 		if _primeiro == null:
 			_primeiro = s

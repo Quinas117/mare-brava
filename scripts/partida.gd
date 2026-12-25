@@ -142,6 +142,7 @@ func jogar(lado: int, casa: int, p: Vector2) -> bool:
 	energia[lado] -= d.custo
 	fila[lado].append(carta)
 	mao[lado][casa] = fila[lado].pop_front()
+	_evento("fala", p, {"lado": lado, "quem": carta})  # só para o som: não mexe nas regras
 	match d.get("tipo", "tropa"):
 		"cura":
 			for u in tropas:

@@ -6,6 +6,14 @@ As gravações usadas foram postas pelos autores em domínio público (CC0 1.0):
 - A música (melodia e acompanhamento) foi escrita de raiz para este jogo.
 - O apito do Mister é o único som feito por síntese.
 
+## Falas das cartas (pasta `falas/`)
+
+Vozes inventadas por computador; não são gravações nem imitações de pessoas reais. Feitas por `ferramentas/falas/` com:
+
+- Qwen3-TTS 1.7B VoiceDesign e Base, da equipa Qwen (Apache 2.0): os timbres e a fala.
+- Chatterbox, da Resemble AI (MIT): passa cada timbre para a leitura com sotaque de Lisboa. Marca o som que faz com uma marca de água que não se ouve.
+- tiny-voca PT-PT, de joserui (Apache 2.0): as vozes F07 e M02, também inventadas, que serviram de guia ao sotaque.
+
 ## Pacotes, pela coleção github.com/Robj1925/free-sfx-library (813cc8a)
 
 | Gravação | Ficheiro de origem | Autor |
