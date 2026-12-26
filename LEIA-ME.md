@@ -37,3 +37,13 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 ## Fazer o ficheiro para Windows
 
 O jogo leva os sombreadores já preparados, para o primeiro arranque ser mais rápido. Isso só funciona a exportar com ecrã; num computador sem ele: `xvfb-run -a godot --rendering-method forward_plus --editor --path . --export-release Windows ficheiro.exe`. Com `--headless` o jogo também sai, mas sem eles.
+
+## Pôr uma versão nova no PC do Quinas
+
+O jogo está em `Ambiente de Trabalho\Mare Brava\MareBrava.exe`, com o atalho "Maré Brava" ao lado da pasta. O atalho aponta sempre para esse ficheiro, por isso uma versão nova só troca o `.exe`.
+
+1. `python3 ferramentas/entrega/preparar.py ANTIGO.exe NOVO.exe SAIDA` compara as duas versões e deixa em `SAIDA` só o que mudou, em partes de 20 MB. Com `-` no lugar do antigo, prepara o jogo inteiro.
+2. Copiar `SAIDA` para `Mare Brava\envio\<versão>\`.
+3. Dentro da pasta `Mare Brava`: `python3 envio/<versão>/aplicar.py . envio/<versão>`. Só troca o jogo depois de confirmar que ficou igual ao original, e guarda a versão de antes em `MareBrava-anterior.exe`.
+
+O envio só fica pequeno (cerca de 4 MB) se a versão nova for exportada com a mesma pasta `.godot/` da anterior. Se o Godot importar tudo de novo, os modelos e as texturas saem diferentes e o envio passa dos 250 MB.
