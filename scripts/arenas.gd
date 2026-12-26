@@ -6,11 +6,12 @@ class_name Arenas
 ## camara e olhar: de onde se vê a arena por trás dos menus.
 ## barcos: peça, sítio (x, z), rumo em graus e tamanho.
 ## obstaculos: x, z e raio do que a espuma contorna: rochas, estacas e barcos (no máximo 12, como em agua.gdshader).
+## torres: número da arena cujo modelo tem as torres e as ruínas que se usam aqui. cacos: cores do que salta quando uma cai (a seguir vem a da equipa).
 ## margens: retângulos de terra (x e z mínimos, x e z máximos) a que a água encosta (no máximo 6).
 
 const DADOS := [
 	{
-		"nome": "O Cais", "gaivotas": true, "modelo": "arena.glb", "camara": Vector3(18.4, 7.2, 21.5), "olhar": Vector3(18.4, 1.9, 8.0), "sol": Color("ffe3bd"), "forca": 2.4,
+		"nome": "O Cais", "torres": 0, "cacos": [Color("b9b1a0"), Color("8f8676")], "gaivotas": true, "modelo": "arena.glb", "camara": Vector3(18.4, 7.2, 21.5), "olhar": Vector3(18.4, 1.9, 8.0), "sol": Color("ffe3bd"), "forca": 2.4,
 		"barcos": [["barco_0", -0.1, 17.2, 24.0, 1.0], ["barco_1", 32.6, 16.9, 156.0, 1.0],
 			["veleiro_0", -2.0, 1.75, 8.0, 0.66], ["veleiro_1", 34.0, 1.75, 172.0, 0.66],
 			["veleiro_0", 16.2, -24.0, 200.0, 1.0]],  # o último é só para o menu
@@ -21,7 +22,7 @@ const DADOS := [
 		"agua": {},
 	},
 	{
-		"nome": "O Douro", "gaivotas": false, "longe": true, "modelo": "arena_douro.glb", "camara": Vector3(18.4, 7.4, 24.0), "olhar": Vector3(18.4, 3.0, 9.0), "sol": Color("ffd6a0"), "forca": 2.55,
+		"nome": "O Douro", "torres": 1, "cacos": [Color("8a5a2e"), Color("5a1020")], "gaivotas": false, "longe": true, "modelo": "arena_douro.glb", "camara": Vector3(18.4, 7.4, 24.0), "olhar": Vector3(18.4, 3.0, 9.0), "sol": Color("ffd6a0"), "forca": 2.55,
 		"barcos": [["rabelo_0", -1.78, 7.2, 87.0, 0.92], ["rabelo_1", 33.78, 7.2, 93.0, 0.92], ["rabelo_1", 15.6, -20.0, 250.0, 1.0]],
 		"obstaculos": [Vector3(-2.0, 13.2, 0.7), Vector3(34.0, 13.2, 0.7), Vector3(-1.78, 7.2, 0.7), Vector3(33.78, 7.2, 0.7), Vector3(-1.78, 9.0, 0.5), Vector3(33.78, 9.0, 0.5), Vector3(-1.78, 5.4, 0.5), Vector3(33.78, 5.4, 0.5)],
 		"margens": [Vector4(-30.0, -46.0, 14.1, -0.8), Vector4(17.9, -46.0, 62.0, -0.8), Vector4(-7.0, 16.5, 2.7, 24.0), Vector4(29.3, 16.5, 39.0, 24.0)],

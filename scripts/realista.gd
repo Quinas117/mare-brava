@@ -5,7 +5,7 @@ extends RefCounted
 const PASTA := "res://realista/"
 const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao"]
 const TORRES := ["guarita", "castelo"]
-const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa", "chao_douro", "lajes", "terra", "uva", "xisto"]
+const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa", "chao_douro", "lajes", "terra", "uva", "xisto", "vinho"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
 const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75}  # raio do anel da equipa
@@ -199,6 +199,8 @@ static func _novo_material(n: String) -> Material:
 			return sombreador("agua.gdshader", v)
 		"chao_douro": return sombreador("chao_douro.gdshader", {"azul": tex("chao_douro_a.jpg"), "ocre": tex("chao_douro_b.jpg"), "relevo": tex("terreiro_nor_gl.jpg"), "ruido": ruido()})
 		"xisto": return _pbr("xisto", 0.5, Color(1.12, 1.06, 1.0), 1.2)
+		"xisto_torre": return _pbr("xisto", 0.62, Color(1.25, 1.16, 1.06), 1.3)  # à parte do "xisto" porque este faz sombra
+		"vinho": return _por_vertice(0.12, Color.WHITE)
 		"xisto_fino": return _pbr("lisa", 0.4, Color(0.50, 0.42, 0.33))
 		"lajes": return _pbr("lajes", 0.25, Color.WHITE)
 		"granito": return _pbr("lisa", 0.3, Color(1.0, 0.95, 0.86), 0.9)
@@ -220,7 +222,7 @@ static func _novo_material(n: String) -> Material:
 
 # --- arena -----------------------------------------------------------------
 
-## Uma peça da arena: fixo, guarita_a, castelo_b, bandeira_a, ruina_b, ... As torres são as mesmas em todas e estão na primeira.
+## Uma peça da arena: fixo, guarita_a, castelo_b, bandeira_a, ruina_b, ... As bandeiras estão só na primeira.
 static func peca(nome: String, arena := 0) -> Node3D:
 	if not _arenas.has(arena):
 		_arenas[arena] = load(PASTA + Arenas.DADOS[arena].modelo).instantiate()
@@ -232,9 +234,12 @@ static func peca(nome: String, arena := 0) -> Node3D:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
-static func torre(tipo: String, lado: int) -> Node3D:
+static func ruina(lado: int, arena: int) -> Node3D:
+	return peca("ruina_" + "ab"[lado], Arenas.DADOS[arena].torres)
+
+static func torre(tipo: String, lado: int, arena := 0) -> Node3D:
 	var t: String = "ab"[lado]
-	var n := peca(tipo + "_" + t)
+	var n := peca(tipo + "_" + t, Arenas.DADOS[arena].torres)
 	if tipo == "castelo":
 		n.rotation.y = 0.0 if lado == 0 else PI
 		var b := peca("bandeira_" + t)

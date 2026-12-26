@@ -40,7 +40,10 @@ func montar(arena: Arena, letra: Font) -> void:
 			for i in RESERVA.get(tipo, 2):
 				_tarefas.append(Realista.reservar.bind(tipo, lado))
 			_tarefas.append(_figura.bind(tipo, lado))
-		_tarefas.append(func(): _por(Realista.peca("ruina_" + "ab"[lado])))
+		for i in Arenas.DADOS.size():
+			_tarefas.append(func(): _por(Realista.ruina(lado, i)))
+			for tipo in Realista.TORRES:
+				_tarefas.append(func(): _por(Realista.torre(tipo, lado, i)))
 	_tarefas.append(_efeitos)
 	for i in Arenas.DADOS.size():
 		_tarefas.append(arena.cenario.construir.bind(i))
