@@ -4,7 +4,7 @@ Jogo de duelo de torres para Windows, com figuras e temas portugueses, em que jo
 
 No modo campanha ganhas taças: às 250 sobes à arena do Douro e pelo caminho ganhas cartas novas.
 
-Versão atual: 1.14, com a arena e as catorze cartas em figuras realistas. Cada carta diz uma fala quando entra em campo. Traz também a Francesinha, o Dom Sebastião e as cartas de feitiço em azulejo. A versão antiga, com figuras de loiça, é a 1.0.1 e está no commit `8148e2f`.
+Versão atual: 1.15, com a arena e as catorze cartas em figuras realistas. Cada carta diz uma fala quando entra em campo. Traz também a Francesinha, o Dom Sebastião e as cartas de feitiço em azulejo. A versão antiga, com figuras de loiça, é a 1.0.1 e está no commit `8148e2f`.
 
 ## Abrir o projeto
 

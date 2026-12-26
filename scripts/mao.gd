@@ -76,6 +76,19 @@ func avancar(dt: float) -> void:
 func _falta(id: String) -> float:
 	return 1.0 - minf(1, p.energia[0] / Cartas.CARTAS[id].custo)
 
+## Pedaço de uma placa de cantos redondos, a contar do canto de cima à esquerda.
+## Uma placa mais pequena não serve: os cantos não cabem nela, e o enchimento parava antes do fim.
+static func parte(r: Rect2, raio: float, quanto: Vector2) -> PackedVector2Array:
+	var corte := r.size * quanto
+	var pontos := PackedVector2Array()
+	for canto in 4:
+		var centro := Vector2(r.size.x - raio if canto in [1, 2] else raio, r.size.y - raio if canto >= 2 else raio)
+		for k in 7:
+			pontos.append(centro + Vector2.from_angle(PI + (canto + k / 6.0) * PI / 2) * raio)
+	var caixa := PackedVector2Array([Vector2.ZERO, Vector2(corte.x, 0), corte, Vector2(0, corte.y)])
+	var dentro := Geometry2D.intersect_polygons(pontos, caixa)
+	return Transform2D(0, r.position) * dentro[0] if not dentro.is_empty() else PackedVector2Array()
+
 func _forca_aviso() -> float:
 	return snappedf(minf(1, aviso_t * 2), 0.1)
 
@@ -140,7 +153,7 @@ func _carta(i: int) -> void:
 		_moldura(id, d.nome, r, i == escolhida)
 	var falta := _falta(id)
 	if falta > 0:
-		_em.draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.5), 3 if feitico else 14), Rect2(r.position, Vector2(r.size.x, maxf(28, r.size.y * falta))))
+		_em.draw_colored_polygon(parte(r, 3 if feitico else 14, Vector2(1, falta)), Color(Desenho.TINTA, 0.5))
 	var c := r.position + Vector2(13, 13)
 	_em.draw_circle(c, 18, Desenho.TINTA, true, -1, true)
 	_em.draw_circle(c, 15, Desenho.ESPUMA, true, -1, true)
@@ -177,5 +190,5 @@ func _energia(r: Rect2) -> void:
 		var k := clampf(tem - i, 0, 1)
 		if k >= 1:
 			_em.draw_style_box(Desenho.placa(Desenho.ESPUMA, 5), c)
-		elif k > 0.2:
-			_em.draw_style_box(Desenho.placa(Color(Desenho.ESPUMA, 0.5), 5), Rect2(c.position, Vector2(c.size.x * k, c.size.y)))
+		elif k > 0.01:
+			_em.draw_colored_polygon(parte(c, 5, Vector2(k, 1)), Color(Desenho.ESPUMA, 0.5))
