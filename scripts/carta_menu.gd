@@ -11,6 +11,7 @@ var pegada := false:       # à espera de trocar com outra
 	set(sim):
 		pegada = sim
 		queue_redraw()
+var trancada := 0          # taças da campanha a que se ganha; 0 se já se tem
 var _retratos := {}
 static var _cortes := {}   # parte de cada retrato que tem figura
 
@@ -65,6 +66,13 @@ static func azulejo(tela: CanvasItem, t: Texture2D, r: Rect2, nome: String, marg
 	tela.draw_string(LETRA, Vector2(r.position.x + margem, r.end.y - base), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, Desenho.TINTA_AZUL)
 
 func _draw() -> void:
+	_carta()
+	if trancada > 0:
+		draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.62), 4 if Cartas.feitico(id) else 14), Rect2(Vector2.ZERO, TAMANHO))
+		Desenho.taca(self, Vector2(TAMANHO.x / 2, 60), Desenho.SOL, 1.7)
+		draw_string(TITULO, Vector2(0, 112), str(trancada), HORIZONTAL_ALIGNMENT_CENTER, TAMANHO.x, 28, Desenho.CARTA)
+
+func _carta() -> void:
 	var d: Dictionary = Cartas.CARTAS[id]
 	var r := Rect2(Vector2.ZERO, TAMANHO)
 	var acesa := has_focus() or is_hovered()

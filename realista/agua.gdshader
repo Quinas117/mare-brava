@@ -4,6 +4,14 @@ shader_type spatial;
 uniform sampler2D onda : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
 uniform vec3 obstaculos[12];   // x, z e raio de rochas, estacas e barcos: a espuma contorna-os
+uniform vec4 margens[6];       // terra à volta das duas ilhas: x e z mínimos, x e z máximos
+// valores de origem: o mar do cais. Cada arena pode dar outros (scripts/arenas.gd)
+uniform vec3 mar_raso = vec3(0.010, 0.150, 0.215);
+uniform vec3 mar_fundo = vec3(0.003, 0.058, 0.125);
+uniform vec3 leito = vec3(0.52, 0.53, 0.46);
+uniform vec3 passagem = vec3(1.70, 0.46, 0.30);   // o que cada cor perde por metro de fundo
+uniform float vagas = 1.0;
+uniform float espumar = 1.0;
 varying vec3 w;
 void vertex(){ w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float caixa(vec2 p, vec2 a, vec2 b){ vec2 d = max(a - p, p - b); return length(max(d, 0.0)); }
@@ -20,7 +28,7 @@ void fragment(){
 	float r = texture(ruido, p * 0.21 + n * 0.10).r;
 	float largo = texture(ruido, p * 0.018 + 0.3).r;
 	float d = min(caixa(p, vec2(-0.36, -0.36), vec2(15.36, 14.36)), caixa(p, vec2(16.64, -0.36), vec2(32.36, 14.36)));
-	d = min(d, min(caixa(p, vec2(-9.0, -14.0), vec2(14.1, -0.8)), caixa(p, vec2(17.9, -14.0), vec2(41.0, -0.8))));
+	for (int i = 0; i < 6; i++) d = min(d, caixa(p, margens[i].xy, margens[i].zw));
 	float muro = d;
 	float volta = 9.0;   // distância ao contorno do obstáculo mais perto; faz um anel, não um disco
 	for (int i = 0; i < 12; i++) volta = min(volta, abs(distance(p, obstaculos[i].xy) - obstaculos[i].z * (0.55 + 0.7 * r)));
@@ -28,16 +36,16 @@ void fragment(){
 	float fundo = 0.75 + 2.5 * smoothstep(0.0, 4.5, muro + (largo - 0.5) * 3.0) + 2.2 * smoothstep(5.0, 16.0, muro);
 	vec2 q = p + n * min(fundo, 2.0) * 0.35;   // refração
 	float limo = smoothstep(0.52, 0.66, texture(ruido, q * 0.055 + 0.7).r);
-	vec3 chao = vec3(0.52, 0.53, 0.46) * (0.45 + 0.7 * texture(ruido, q * 0.31).r + 0.5 * texture(ruido, q.yx * 1.1).r);
+	vec3 chao = leito * (0.45 + 0.7 * texture(ruido, q * 0.31).r + 0.5 * texture(ruido, q.yx * 1.1).r);
 	chao = mix(chao, vec3(0.05, 0.10, 0.08) * (0.6 + r), limo * 0.6);
 	float luz = rede(q * 0.17);
 	chao *= 0.72 + 1.9 * luz * exp(-fundo * 0.45);
-	vec3 passa = exp(-fundo * vec3(1.70, 0.46, 0.30));
-	vec3 mar = mix(vec3(0.010, 0.150, 0.215), vec3(0.003, 0.058, 0.125), smoothstep(1.0, 4.5, fundo));
+	vec3 passa = exp(-fundo * passagem);
+	vec3 mar = mix(mar_raso, mar_fundo, smoothstep(1.0, 4.5, fundo));
 	vec3 c = chao * passa * 0.62 + mar * (1.0 - passa);
 	// dorso das vagas: mais claro onde a água sobe para a luz
 	float vaga = sin(p.y * 1.25 + p.x * 0.28 + (largo + r * 0.35) * 9.0 + TIME * 0.8);
-	float aberto = smoothstep(0.8, 3.0, muro);
+	float aberto = smoothstep(0.8, 3.0, muro) * vagas;
 	c += vec3(0.004, 0.050, 0.052) * smoothstep(0.1, 1.0, vaga) * aberto;
 	n.y += cos(p.y * 1.25 + p.x * 0.28 + (largo + r * 0.35) * 9.0 + TIME * 0.8) * 0.07 * aberto;
 	d += n.x * 0.5;
@@ -49,7 +57,7 @@ void fragment(){
 	float resto = renda * smoothstep(1.05, 0.1, d) * smoothstep(0.35, 0.6, r);
 	float anel = smoothstep(0.20, 0.02, volta) * (0.30 + 0.5 * renda) * smoothstep(0.30, 0.55, r);
 	float crista = smoothstep(0.90, 1.0, vaga) * smoothstep(0.60, 0.74, r) * aberto * smoothstep(0.25, 0.8, renda);
-	float espuma = clamp(orla * (0.55 + 0.45 * r) + resto * 0.6 + anel + crista * 0.55, 0.0, 0.92);
+	float espuma = clamp(orla * (0.55 + 0.45 * r) + resto * 0.6 + anel + crista * 0.55, 0.0, 0.92) * espumar;
 	ALBEDO = mix(c, vec3(0.80, 0.85, 0.84), espuma);
 	// centelhas: só as facetas viradas para o sol, a acender e a apagar
 	float cent = texture(ruido, p * 1.9 + vec2(0.05, 0.02) * TIME).r * texture(ruido, p.yx * 2.3 - vec2(0.03, 0.05) * TIME).r;

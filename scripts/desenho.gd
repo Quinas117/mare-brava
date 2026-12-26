@@ -46,3 +46,15 @@ static func coroa(tela: CanvasItem, c: Vector2, cor: Color, k := 1.0) -> void:
 	tela.draw_colored_polygon(pontos, cor)
 	pontos.append(pontos[0])
 	tela.draw_polyline(pontos, cor, 1.0, true)
+
+static func taca(tela: CanvasItem, c: Vector2, cor: Color, k := 1.0) -> void:
+	for lado in [-1, 1]:
+		tela.draw_arc(c + Vector2(lado * 8, -5) * k, 5 * k, -PI / 2 if lado > 0 else PI / 2, PI / 2 if lado > 0 else PI * 1.5, 12, cor, 2.4 * k, true)
+	var copa := PackedVector2Array([Vector2(-9, -12), Vector2(9, -12)])
+	for i in 9:
+		copa.append(Vector2(9 * cos(i * PI / 8), -5 + 9 * sin(i * PI / 8)))
+	for i in copa.size():
+		copa[i] = c + copa[i] * k
+	tela.draw_colored_polygon(copa, cor)
+	tela.draw_rect(Rect2(c + Vector2(-1.8, 3) * k, Vector2(3.6, 6) * k), cor)
+	tela.draw_rect(Rect2(c + Vector2(-6.5, 8.5) * k, Vector2(13, 3.5) * k), cor)

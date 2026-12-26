@@ -6,6 +6,10 @@ extends CanvasLayer
 signal jogar(nivel: String)
 signal continuar
 signal inicio
+signal abrir_campanha
+signal jogar_campanha
+signal desistir
+signal subir(menu: Callable)  # passar à arena nova e só depois abrir este menu
 
 const X := 64.0
 const LARGURA := 420.0
@@ -18,6 +22,7 @@ var coluna: VBoxContainer
 var mare := Mare.new()
 var nivel := "calmo"
 var baralho: Array = Baralhos.ler()
+var progresso: Campanha
 var sons: Sons
 var qualidade: Qualidade
 var retratos := {}
@@ -40,6 +45,8 @@ func _ready() -> void:
 
 func inicial() -> void:
 	_abrir(0.445, inicial_sair)
+	mare.agitar(MARES[nivel][2])
+	coluna.add_theme_constant_override("separation", 10)
 	var t := _titulo("Maré\nBrava", 116)
 	t.add_theme_constant_override("line_spacing", -44)
 	_espaco(2)
@@ -55,11 +62,15 @@ func inicial() -> void:
 		_som(b)
 		mares.add_child(b)
 	_primeiro = _botao("Jogar", func(): jogar.emit(nivel), "Principal")
-	_primeiro.custom_minimum_size.y = 74
+	_primeiro.custom_minimum_size.y = 68
 	_resumo = BaralhoResumo.new(baralho, retratos)
 	_som(_resumo)
 	_resumo.pressed.connect(escolher_baralho)
 	coluna.add_child(_resumo)
+	var c := BotaoCampanha.new(progresso)
+	_som(c)
+	c.pressed.connect(func(): abrir_campanha.emit())
+	coluna.add_child(c)
 	_fila([["Como se joga", ajuda], ["Opções", opcoes.bind(inicial)], ["Sair", get_tree().quit]])
 	var v := _texto("Versão " + str(ProjectSettings.get_setting("application/config/version")), 16)
 	v.modulate.a = 0.65
@@ -70,15 +81,24 @@ func inicial_sair() -> void:
 	pass
 
 func escolher_baralho() -> void:
-	_abrir(Mare.CHEIA, inicial)
+	_baralho(baralho, {}, inicial, func(novo: Array):
+		baralho = novo
+		Baralhos.guardar(baralho))
+
+func escolher_baralho_campanha() -> void:
+	_baralho(progresso.baralho, progresso.trancadas(), campanha, func(novo: Array):
+		progresso.baralho = novo
+		progresso.guardar())
+
+func _baralho(atual: Array, trancadas: Dictionary, voltar: Callable, mudar: Callable) -> void:
+	_abrir(Mare.CHEIA, voltar)
 	var e := EscolhaBaralho.new()
-	e.montar(baralho, retratos)
+	e.montar(atual, retratos, trancadas)
 	e.mudou.connect(func(novo: Array):
-		baralho = novo.duplicate()
-		Baralhos.guardar(baralho)
+		mudar.call(novo.duplicate())
 		sons.tocar("carta"))
 	painel.add_child(e)
-	var b := _botao("Voltar", inicial)
+	var b := _botao("Voltar", voltar)
 	b.reparent(painel)
 	b.position = Vector2(X, 636)
 	b.size = Vector2(180, 52)
@@ -177,16 +197,22 @@ func opcoes(voltar: Callable) -> void:
 	b.custom_minimum_size.x = 180
 	_mostrar()
 
-func pausa(p: Partida) -> void:
+func pausa(p: Partida, da_campanha := false) -> void:
 	var seguir := func(): continuar.emit()
 	_abrir(0.445, seguir)
 	_titulo("Pausa", 84)
 	_coroas(p, false)
 	_espaco(6)
 	_primeiro = _botao("Continuar", seguir, "Principal")
-	_botao("Recomeçar", func(): jogar.emit(nivel))
-	_botao("Opções", opcoes.bind(pausa.bind(p)))
-	_botao("Menu inicial", func(): inicio.emit())
+	if not da_campanha:
+		_botao("Recomeçar", func(): jogar.emit(nivel))
+	_botao("Opções", opcoes.bind(pausa.bind(p, da_campanha)))
+	if not da_campanha:
+		_botao("Menu inicial", func(): inicio.emit())
+	elif progresso.completa():
+		_botao("Desistir", func(): desistir.emit())
+	else:
+		_botao("Desistir e perder %d taças" % (progresso.tacas - maxi(progresso.tacas - Campanha.DERROTA, Campanha.ARENAS[progresso.arena()])), func(): desistir.emit())
 	_mostrar()
 
 func final(p: Partida) -> void:
@@ -200,6 +226,117 @@ func final(p: Partida) -> void:
 	_primeiro = _botao("Jogar outra vez", func(): jogar.emit(nivel), "Principal")
 	_botao("Menu inicial", func(): inicio.emit())
 	_mostrar()
+
+# --- campanha --------------------------------------------------------------
+
+func campanha() -> void:
+	_abrir(0.66, func(): inicio.emit())
+	coluna.size.x = 680
+	_titulo("Campanha", 64)
+	var e := Estrada.new(progresso, retratos)
+	coluna.add_child(e)
+	if progresso.completa():
+		_breve()
+	else:
+		var falta := progresso.proximo()
+		var o_que := "chegares à meta" if falta == Campanha.META else "ganhares a carta %s" % Cartas.CARTAS[Campanha.PREMIOS[falta]].nome
+		_texto("Faltam %d taças para %s. Ganhar dá %d, perder tira %d." % [falta - progresso.tacas, o_que, Campanha.VITORIA, Campanha.DERROTA], 21)
+	_primeiro = _botao("Jogar em mar %s" % MARES[progresso.nivel()][0].to_lower(), func(): jogar_campanha.emit(), "Principal")
+	mare.agitar(MARES[progresso.nivel()][2])
+	var r := BaralhoResumo.new(progresso.baralho, retratos)
+	r.titulo = "O teu baralho da campanha"
+	_som(r)
+	r.pressed.connect(escolher_baralho_campanha)
+	coluna.add_child(r)
+	var b := _botao("Voltar", func(): inicio.emit())
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size.x = 180
+	_mostrar()
+
+func _breve() -> void:
+	var l := _texto("Nova arena em breve", 34)
+	l.add_theme_font_override("font", TITULO)
+	l.add_theme_color_override("font_color", Desenho.SOL)
+	_texto("Chegaste às %d taças, o máximo por agora. Podes continuar a jogar, que já não as perdes." % Campanha.META, 21)
+
+## Fim de uma partida da campanha. r é o que Campanha.acabar() devolveu.
+func final_campanha(p: Partida, r: Dictionary) -> void:
+	var seguir := novidades.bind(r)
+	_abrir(0.66, seguir)
+	coluna.size.x = 680
+	_titulo({0: "Ganhaste!", 1: "Perdeste", -1: "Empate"}[p.vencedor], 76)
+	_coroas(p, true)
+	var mudou: int = r.depois - r.antes
+	var l := _texto("%s taças" % ("+%d" % mudou if mudou > 0 else str(mudou)) if mudou != 0 else "As taças ficam iguais", 34)
+	l.add_theme_font_override("font", TITULO)
+	l.add_theme_color_override("font_color", Desenho.SOL if mudou > 0 else Desenho.VIDRADO)
+	var e := Estrada.new(progresso, retratos)
+	coluna.add_child(e)
+	e.andar(r.antes, r.depois)
+	var ha_novas: bool = r.arena >= 0 or r.meta or not r.cartas.is_empty()
+	_primeiro = _botao("Continuar" if ha_novas else "Jogar outra vez", seguir if ha_novas else func(): jogar_campanha.emit(), "Principal")
+	if not ha_novas:
+		_botao("Ver a campanha", func(): abrir_campanha.emit())
+	_mostrar()
+
+## Mostra, uma de cada vez, as coisas novas: a arena, as cartas e a meta. No fim volta ao ecrã da campanha.
+func novidades(r: Dictionary) -> void:
+	var resto := r.duplicate(true)
+	if r.arena >= 0:
+		resto.arena = -1
+		subir.emit(_arena_nova.bind(r.arena, novidades.bind(resto)))
+	elif not r.cartas.is_empty():
+		var id: String = resto.cartas.pop_front()
+		_carta_nova(id, novidades.bind(resto))
+	elif r.meta:
+		resto.meta = false
+		_meta(novidades.bind(resto))
+	else:
+		abrir_campanha.emit()
+
+func _arena_nova(qual: int, seguir: Callable) -> void:
+	_abrir(0.445, seguir)
+	_texto("Subiste de arena", 26).add_theme_color_override("font_color", Desenho.ESPUMA)
+	_titulo("Arena %d" % (qual + 1), 92)
+	_titulo(Arenas.DADOS[qual].nome, 52).add_theme_color_override("font_color", Desenho.SOL)
+	_texto("Chegaste às %d taças. A partir daqui já não desces desta arena, mesmo que percas." % Campanha.ARENAS[qual], 21)
+	_espaco(6)
+	_primeiro = _botao("Continuar", seguir, "Principal")
+	sons.tocar("vitoria")
+	_mostrar()
+
+func _carta_nova(id: String, seguir: Callable) -> void:
+	_abrir(0.5, seguir)
+	coluna.size.x = 480
+	_texto("Carta nova", 26).add_theme_color_override("font_color", Desenho.ESPUMA)
+	var moldura := Control.new()
+	moldura.custom_minimum_size = CartaMenu.TAMANHO * 1.7
+	var c := CartaMenu.new(id, retratos)
+	c.focus_mode = Control.FOCUS_NONE
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.pivot_offset = Vector2.ZERO
+	c.scale = Vector2.ONE * 1.7
+	moldura.add_child(c)
+	coluna.add_child(moldura)
+	_titulo(Cartas.CARTAS[id].nome, 52)
+	_texto(Cartas.CARTAS[id].texto, 21)
+	_primeiro = _botao("Continuar", seguir, "Principal")
+	sons.falar(id)
+	_mostrar()
+
+func _meta(seguir: Callable) -> void:
+	_abrir(0.5, seguir)
+	coluna.size.x = 480
+	_titulo("%d taças!" % Campanha.META, 84)
+	_breve()
+	_espaco(6)
+	_primeiro = _botao("Continuar", seguir, "Principal")
+	_mostrar()
+
+## Enche o ecrã de água, para se trocar de arena por trás.
+func tapar() -> void:
+	_largar_painel()
+	mare.correr(Mare.CHEIA, 0.45)
 
 ## Continua a onda do ecrã de espera, que acabou com a água a tapar tudo.
 func descobrir() -> void:
@@ -305,6 +442,11 @@ func _fila(botoes: Array) -> void:
 		b.reparent(f)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	coluna.add_child(f)
+	for i in range(1, f.get_child_count()):  # as setas nem sempre acham sozinhas o botão do lado
+		var de: Control = f.get_child(i - 1)
+		var ate: Control = f.get_child(i)
+		de.focus_neighbor_right = de.get_path_to(ate)
+		ate.focus_neighbor_left = ate.get_path_to(de)
 
 func _linha(nome: String, peca: Control) -> void:
 	var f := HBoxContainer.new()
@@ -426,24 +568,102 @@ class BotaoMar extends Button:
 
 ## Botão do baralho, com as oito cartas em miniatura.
 class BaralhoResumo extends Button:
+	var titulo := "O teu baralho"
 	var _baralho: Array
 	var _retratos: Dictionary
 
 	func _init(b: Array, r: Dictionary) -> void:
 		_baralho = b
 		_retratos = r
-		custom_minimum_size.y = 96
+		custom_minimum_size.y = 90
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		accessibility_name = "Mudar o baralho"
 
 	func _draw() -> void:
-		draw_string(LETRA, Vector2(16, 30), "O teu baralho", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Desenho.VIDRADO)
-		draw_string(LETRA, Vector2(0, 30), "Mudar", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 20, Desenho.SOL)
+		draw_string(LETRA, Vector2(16, 28), titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Desenho.VIDRADO)
+		draw_string(LETRA, Vector2(0, 28), "Mudar", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 20, Desenho.SOL)
 		var passo := (size.x - 26) / _baralho.size()
 		for i in _baralho.size():
-			var r := Rect2(13 + i * passo + 2, 42, passo - 4, 44)
+			var r := Rect2(13 + i * passo + 2, 39, passo - 4, 44)
 			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if Cartas.feitico(_baralho[i]) else Desenho.placa(Desenho.JANELA, 8), r)
 			CartaMenu.retrato(self, _retratos[_baralho[i]], r.grow(-3))
+
+## Entrada da campanha, no menu inicial: arena, taças e o caminho já feito.
+class BotaoCampanha extends Button:
+	var _c: Campanha
+
+	func _init(c: Campanha) -> void:
+		_c = c
+		custom_minimum_size.y = 58
+		accessibility_name = "Campanha, %d taças" % c.tacas
+
+	func _draw() -> void:
+		draw_string(TITULO, Vector2(16, 31), "Campanha", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Desenho.VIDRADO)
+		draw_string(TITULO, Vector2(0, 31), str(_c.tacas), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 27, Desenho.SOL)
+		var larg := TITULO.get_string_size(str(_c.tacas), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
+		Desenho.taca(self, Vector2(size.x - larg - 34, 22), Desenho.SOL, 0.95)
+		var r := Rect2(16, 41, size.x - 32, 8)
+		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.16), 4), r)
+		if _c.tacas > 0:
+			draw_style_box(Desenho.placa(Desenho.SOL, 4), Rect2(r.position, Vector2(maxf(9, r.size.x * _c.tacas / Campanha.META), 8)))
+
+## O caminho das taças: as cartas por cima, no sítio onde se ganham, e as arenas por baixo.
+class Estrada extends Control:
+	const Y := 92.0
+	const MARGEM := 26.0
+	var vistas := 0.0:
+		set(v):
+			vistas = v
+			queue_redraw()
+	var _c: Campanha
+	var _retratos: Dictionary
+
+	func _init(c: Campanha, retratos: Dictionary) -> void:
+		_c = c
+		_retratos = retratos
+		vistas = c.tacas
+		custom_minimum_size.y = 158
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func andar(de: int, ate: int) -> void:
+		vistas = de
+		var tw := create_tween()
+		tw.tween_interval(0.9)
+		tw.tween_property(self, "vistas", float(ate), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	func _x(t: float) -> float:
+		return MARGEM + (size.x - MARGEM * 2) * t / Campanha.META
+
+	func _draw() -> void:
+		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.16), 7), Rect2(_x(0) - 7, Y - 7, _x(Campanha.META) - _x(0) + 14, 14))
+		draw_style_box(Desenho.placa(Desenho.SOL, 7), Rect2(_x(0) - 7, Y - 7, _x(vistas) - _x(0) + 14, 14))
+		var topo := maxf(vistas, _c.recorde if vistas == _c.tacas else 0.0)
+		for t in Campanha.PREMIOS:
+			var id: String = Campanha.PREMIOS[t]
+			var ganha: bool = topo >= t
+			var r := Rect2(_x(t) - 27, 14, 54, 58)
+			var feitico := Cartas.feitico(id)
+			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if feitico else Desenho.placa(Desenho.JANELA, 9), r)
+			CartaMenu.retrato(self, _retratos[id], r.grow(-4))
+			if not ganha:
+				draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.6), 3 if feitico else 9), r)
+			draw_circle(Vector2(_x(t), Y), 5, Desenho.TINTA if ganha else Desenho.VIDRADO, true, -1, true)
+			draw_string(LETRA, Vector2(_x(t) - 30, Y + 27), str(t), HORIZONTAL_ALIGNMENT_CENTER, 60, 17, Desenho.SOL if ganha else Desenho.VIDRADO)
+		var fim := Vector2(_x(Campanha.META), Y)
+		Desenho.taca(self, fim + Vector2(0, -48), Desenho.SOL if topo >= Campanha.META else Color(Desenho.VIDRADO, 0.45), 1.7)
+		draw_string(LETRA, fim + Vector2(-30, 27), str(Campanha.META), HORIZONTAL_ALIGNMENT_CENTER, 60, 17, Desenho.VIDRADO)
+		for i in Campanha.ARENAS.size():
+			var de := _x(Campanha.ARENAS[i])
+			var ate := _x(Campanha.ARENAS[i + 1] if i + 1 < Campanha.ARENAS.size() else Campanha.META)
+			var aqui: bool = topo >= Campanha.ARENAS[i]
+			draw_rect(Rect2(de + 3, Y + 38, ate - de - 6, 2), Color(Desenho.ESPUMA, 0.9 if aqui else 0.3))
+			draw_string(LETRA, Vector2(de, Y + 61), "Arena %d: %s" % [i + 1, Arenas.DADOS[i].nome], HORIZONTAL_ALIGNMENT_CENTER, ate - de, 19, Color(Desenho.VIDRADO, 1.0 if aqui else 0.55))
+		# as taças que se têm agora, na ponta do caminho
+		var s := str(roundi(vistas))
+		var w := TITULO.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 16
+		var b := Rect2(clampf(_x(vistas) - w / 2, 0, size.x - w), Y - 12, w, 24)
+		draw_style_box(Desenho.placa(Desenho.SOL, 12, Desenho.TINTA), b.grow(2))
+		draw_string(TITULO, b.position + Vector2(0, 19), s, HORIZONTAL_ALIGNMENT_CENTER, w, 19, Desenho.TINTA)
 
 class Interruptor extends Button:
 	func _init() -> void:

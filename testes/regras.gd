@@ -170,4 +170,20 @@ func _init() -> void:
 	p.t = 269.99
 	p.passo()
 	_ver(p.vencedor == 1 and p.motivo == "vida", "empatados em torres, perde quem tem a torre com menos vida")
+	# o enchimento das cartas e da energia acompanha cada passo até ao fim, sem parar no último ponto
+	var parte: Callable = load("res://scripts/mao.gd").parte
+	var certo := true
+	for custo in range(1, 11):
+		for k in range(1, custo * 78):  # 78 passos dão um ponto de energia
+			var falta := 1.0 - k / (custo * 78.0)
+			for caso in [[Rect2(300, 570, 108, 138), 14, Vector2(1, falta)], [Rect2(300, 570, 108, 138), 3, Vector2(1, falta)], [Rect2(804, 675, 22.4, 18), 5, Vector2(maxf(falta, 0.01), 1)]]:
+				var pontos: PackedVector2Array = parte.callv(caso)
+				var fim: Vector2 = caso[0].position + caso[0].size * caso[2]
+				var y := 0.0
+				var x := 0.0
+				for q in pontos:
+					x = maxf(x, q.x)
+					y = maxf(y, q.y)
+				certo = certo and (absf(x - fim.x) if caso[1] == 5 else absf(y - fim.y)) < 0.01 and not Geometry2D.triangulate_polygon(pontos).is_empty()
+	_ver(certo, "as cartas enchem sem parar até ficarem disponíveis")
 	quit(1 if falhas else 0)

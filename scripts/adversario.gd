@@ -19,9 +19,9 @@ func _init(partida: Partida, meu_lado: int, qual: String) -> void:
 	nivel = NIVEIS[qual]
 
 ## Baralho ao acaso, mas jogável: tem cerco, defesa contra o ar e tropas de chão.
-static func baralho(rng: RandomNumberGenerator) -> Array:
+static func baralho(rng: RandomNumberGenerator, cartas: Array = Cartas.CARTAS.keys()) -> Array:
 	while true:
-		var b := Cartas.CARTAS.keys()
+		var b := cartas.duplicate()
 		for i in range(b.size() - 1, 0, -1):
 			var j := rng.randi_range(0, i)
 			var x = b[i]

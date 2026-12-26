@@ -24,7 +24,7 @@ func montar(arena: Arena, letra: Font) -> void:
 	add_child(areia)
 	_mare.cobertura = INICIO
 	add_child(_mare)
-	for x in [["Maré\nBrava", preload("res://fontes/titulo.woff2"), 116, 39.0], ["A preparar a arena", letra, 24, 640.0]]:
+	for x in [["Maré\nBrava", preload("res://fontes/titulo.woff2"), 116, 23.0], ["A preparar a arena", letra, 24, 640.0]]:
 		var l := Label.new()
 		l.text = x[0]
 		l.add_theme_font_override("font", x[1])
@@ -42,6 +42,8 @@ func montar(arena: Arena, letra: Font) -> void:
 			_tarefas.append(_figura.bind(tipo, lado))
 		_tarefas.append(func(): _por(Realista.peca("ruina_" + "ab"[lado])))
 	_tarefas.append(_efeitos)
+	for i in Arenas.DADOS.size():
+		_tarefas.append(arena.cenario.construir.bind(i))
 	_total = _tarefas.size()
 	if imediata:
 		ja()
@@ -84,6 +86,8 @@ func _process(_dt: float) -> void:
 	_mare.cobertura = lerpf(INICIO, Mare.CHEIA, feito)
 	if _tarefas.is_empty():
 		_imagens += 1
+		if _imagens <= Arenas.DADOS.size():  # desenha cada arena uma vez, acabando na primeira
+			_arena.cenario.vestir(Arenas.DADOS.size() - _imagens)
 		if _imagens >= 6:
 			_acabar()
 

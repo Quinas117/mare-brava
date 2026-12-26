@@ -5,7 +5,7 @@ extends RefCounted
 const PASTA := "res://realista/"
 const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao"]
 const TORRES := ["guarita", "castelo"]
-const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa"]
+const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa", "chao_douro", "lajes", "terra", "uva", "xisto"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
 const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75}  # raio do anel da equipa
@@ -13,7 +13,7 @@ const JANELAS := ["sebastiao"]
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
 static var _feitos := {}
-static var _arena: Node3D
+static var _arenas := {}   # modelo de cada arena, por número
 static var _livres := {}   # figuras já feitas, à espera de entrar em campo
 static var _ruido: NoiseTexture2D
 
@@ -40,9 +40,9 @@ static func ruido() -> NoiseTexture2D:
 
 ## Solta o que ficou guardado, ao fechar o jogo.
 static func arrumar() -> void:
-	if _arena != null:
-		_arena.free()
-		_arena = null
+	for a in _arenas.values():
+		a.free()
+	_arenas.clear()
 	for lista in _livres.values():
 		for f in lista:
 			f.free()
@@ -80,8 +80,8 @@ static func ambiente() -> Environment:
 static func sol() -> DirectionalLight3D:
 	var s := DirectionalLight3D.new()
 	s.rotation_degrees = Vector3(-46, -40, 0)
-	s.light_color = Color("ffe3bd")
-	s.light_energy = 2.4
+	s.light_color = Arenas.DADOS[0].sol
+	s.light_energy = Arenas.DADOS[0].forca
 	s.shadow_enabled = true
 	s.directional_shadow_max_distance = 90
 	return s
@@ -191,7 +191,20 @@ static func _novo_material(n: String) -> Material:
 			var cor := Color("1c3f94") if n.ends_with("a") else Color("c9881d")
 			return _ao_vento({"cor": cor, "solto": 0.2, "ritmo": 4.5, "costas": cor.darkened(0.3)})
 		"chao": return sombreador("chao.gdshader", {"azul": tex("chao_a.jpg"), "ocre": tex("chao_b.jpg"), "ruido": ruido()})
-		"agua": return sombreador("agua.gdshader", {"obstaculos": PackedVector3Array(Vida.OBSTACULOS), "onda": _nuvem_ruido(0.018, 4, 6.0), "ruido": ruido()})
+		"agua_0", "agua_1":
+			if not _feitos.has("onda"):
+				_feitos.onda = _nuvem_ruido(0.018, 4, 6.0)
+			var v := Arenas.agua(int(n.right(1)))
+			v.merge({"onda": _feitos.onda, "ruido": ruido()})
+			return sombreador("agua.gdshader", v)
+		"chao_douro": return sombreador("chao_douro.gdshader", {"azul": tex("chao_douro_a.jpg"), "ocre": tex("chao_douro_b.jpg"), "relevo": tex("terreiro_nor_gl.jpg"), "ruido": ruido()})
+		"xisto": return _pbr("xisto", 0.5, Color(1.12, 1.06, 1.0), 1.2)
+		"xisto_fino": return _pbr("lisa", 0.4, Color(0.50, 0.42, 0.33))
+		"lajes": return _pbr("lajes", 0.25, Color.WHITE)
+		"granito": return _pbr("lisa", 0.3, Color(1.0, 0.95, 0.86), 0.9)
+		"terra": return _pbr("calcada", 0.35, Color(0.74, 0.57, 0.38), 0.8)
+		"verga": return _por_vertice(0.9, Color(0.52, 0.36, 0.17))
+		"uva": return _por_vertice(0.35, Color(0.13, 0.028, 0.10))
 	if n.begins_with("cupula"):
 		return sombreador("cupula.gdshader", {"ruido": ruido()})
 	var t := _liso(Color.WHITE, 0.18 if n == "telha_a" else 0.75)
@@ -207,11 +220,11 @@ static func _novo_material(n: String) -> Material:
 
 # --- arena -----------------------------------------------------------------
 
-## Uma peça da arena: fixo, guarita_a, castelo_b, bandeira_a, ruina_b, ...
-static func peca(nome: String) -> Node3D:
-	if _arena == null:
-		_arena = load(PASTA + "arena.glb").instantiate()
-	var n: Node3D = _arena.get_node(nome).duplicate()
+## Uma peça da arena: fixo, guarita_a, castelo_b, bandeira_a, ruina_b, ... As torres são as mesmas em todas e estão na primeira.
+static func peca(nome: String, arena := 0) -> Node3D:
+	if not _arenas.has(arena):
+		_arenas[arena] = load(PASTA + Arenas.DADOS[arena].modelo).instantiate()
+	var n: Node3D = _arenas[arena].get_node(nome).duplicate()
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		var mt := String(m.name).get_slice("__", 1)
 		m.material_override = material(mt)

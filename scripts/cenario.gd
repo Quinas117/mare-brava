@@ -5,28 +5,55 @@ extends Node3D
 var camara: Camera3D
 var _agua: MeshInstance3D
 var vida: Vida
+var arena := 0            # qual das Arenas se vê
+var _fixos := {}         # parte parada de cada arena já construída
 var _areia: MeshInstance3D
 var mundo: WorldEnvironment
 var sol: DirectionalLight3D
+var _longe := {}         # o que só se vê nos menus
 var _abalo := 0.0
 var _vista := 1.0
 var _vista_alvo := 1.0
 var _t := 0.0
-const CAMARA_MENU := Vector3(18.4, 7.2, 21.5)
-const OLHAR_MENU := Vector3(18.4, 1.9, 8.0)
 const CAMARA := Vector3(16, 43.1, 29.4)
 const OLHAR := Vector3(16, 0, 8.35)
 
 func _ready() -> void:
 	_luz()
-	add_child(Realista.peca("fixo"))
 	_rio()
 	vida = Vida.new()
 	add_child(vida)
+	vestir(0)
 	_agua.add_child(vida.cardumes())
 
 func _exit_tree() -> void:
 	Realista.arrumar()
+
+## Constrói uma arena sem a mostrar, para mais tarde aparecer de repente.
+func construir(qual: int) -> void:
+	if _fixos.has(qual):
+		return
+	_fixos[qual] = Realista.peca("fixo", qual)
+	_fixos[qual].visible = false
+	add_child(_fixos[qual])
+	if Arenas.DADOS[qual].get("longe", false):
+		_longe[qual] = Realista.peca("longe", qual)
+		_longe[qual].visible = false
+		add_child(_longe[qual])
+	vida.construir(qual)
+
+## Troca a arena que se vê.
+func vestir(qual: int) -> void:
+	construir(qual)
+	arena = qual
+	for i in _fixos:
+		_fixos[i].visible = i == qual
+		if _longe.has(i):
+			_longe[i].visible = i == qual
+	vida.vestir(qual)
+	_agua.material_override = Realista.material("agua_%d" % qual)
+	sol.light_color = Arenas.DADOS[qual].sol
+	sol.light_energy = Arenas.DADOS[qual].forca
 
 ## Aproxima a câmara das figuras no menu e afasta-a para jogar.
 func enquadrar(menu: bool) -> void:
@@ -42,8 +69,10 @@ func avancar(dt: float, nivel: float) -> void:
 	camara.v_offset = sin(_t * 61) * 0.22 * _abalo
 	_vista = move_toward(_vista, _vista_alvo, dt * 1.1)
 	var k := smoothstep(0.0, 1.0, _vista)
-	camara.look_at_from_position(CAMARA.lerp(CAMARA_MENU, k), OLHAR.lerp(OLHAR_MENU, k))
+	camara.look_at_from_position(CAMARA.lerp(Arenas.DADOS[arena].camara, k), OLHAR.lerp(Arenas.DADOS[arena].olhar, k))
 	camara.fov = lerpf(24, 30, k)
+	if _longe.has(arena):
+		_longe[arena].visible = _vista > 0.0
 	_agua.position.y = lerpf(-0.78, -0.38, nivel)
 	_areia.position.y = lerpf(-0.62, -1.35, nivel)
 	vida.avancar(dt, _agua.position.y)
@@ -91,7 +120,6 @@ func _rio() -> void:
 	plano.size = Vector2(260, 200)
 	_agua = MeshInstance3D.new()
 	_agua.mesh = plano
-	_agua.material_override = Realista.material("agua")
 	_agua.position = Vector3(16, -0.4, 7)
 	_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_agua)

@@ -420,7 +420,7 @@ def ocluir():
     for gr,l in grupos.items():
         if gr.startswith('bandeira'):continue
         if gr=='fixo':t=arvore([('fixo',(0,0),1)]+[(p+'_'+c,(x if c=='a' else 32-x,-z),1 if c=='a' else -1) for c in 'ab' for p,x,z in(('guarita',6,2.5),('guarita',6,11.5),('castelo',2.5,7))])
-        elif gr.startswith(('barco','veleiro','voo')):t=arvore([(gr,(0,0),1)])
+        elif gr.startswith(('barco','veleiro','rabelo','voo')):t=arvore([(gr,(0,0),1)])
         else:t=arvore([(gr,(0,0),1)],base)
         alc=2.2 if gr=='fixo' else 1.5
         for m in l:

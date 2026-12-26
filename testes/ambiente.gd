@@ -1,11 +1,12 @@
 extends SceneTree
-## Fotografa só o ambiente, sem partida: godot --path . -s res://testes/ambiente.gd -- pasta [jogo] [menu] [canto] [cais] [canal] [--maximos]
+## Fotografa só o ambiente, sem partida: godot --path . -s res://testes/ambiente.gd -- pasta [jogo] [menu] [canto] [cais] [canal] [margem] [--maximos] [--douro]
 const VISTAS := {
 	"jogo": [Cenario.CAMARA, Cenario.OLHAR, 24.0],
-	"menu": [Cenario.CAMARA_MENU, Cenario.OLHAR_MENU, 30.0],
+	"menu": [Vector3(), Vector3(), 30.0],  # a de cada arena
 	"canto": [Vector3(-3, 11, 13), Vector3(-0.5, 0, 4.0), 40.0],
 	"cais": [Vector3(5, 9, 8), Vector3(4, 0.5, -2.0), 45.0],
 	"canal": [Vector3(16, 9, 22), Vector3(16, 0, 12.5), 45.0],
+	"margem": [Vector3(20, 6, 4), Vector3(14, 1.5, -8), 40.0],
 	"ave": [Vector3(3.0, 5, 20), Vector3(3.0, 0.2, 14.8), 26.0],
 	"cardume": [Vector3(9, 14, 24), Vector3(9, 0, 15.6), 26.0],
 }
@@ -34,6 +35,8 @@ func _initialize() -> void:
 func _process(_dt: float) -> bool:
 	n += 1
 	if n == 1:
+		if OS.get_cmdline_user_args().has("--douro"):
+			cenario.vestir(1)
 		var q := Qualidade.new()
 		root.add_child(q)
 		q.montar(cenario)
@@ -42,6 +45,8 @@ func _process(_dt: float) -> bool:
 		OS.delay_msec(700)
 		return false
 	var v: Array = VISTAS[pedidas[(n - 3) / 2]]
+	if pedidas[(n - 3) / 2] == "menu":
+		v = [Arenas.DADOS[cenario.arena].camara, Arenas.DADOS[cenario.arena].olhar, 30.0]
 	cenario.camara.fov = v[2]
 	cenario.camara.look_at_from_position(v[0], v[1])
 	if n % 2 == 0:
