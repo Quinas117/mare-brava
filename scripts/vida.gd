@@ -4,10 +4,12 @@ extends Node3D
 ## Gaivotas e peixes movem-se nos sombreadores; aqui só se balançam os barcos.
 
 ## centro (x, altura, z), raio, voltas por segundo, abertura e quantas
-const BANDOS := [[Vector3(-1.5, 4.6, 6.0), 4.6, 0.045, 1.5, 3], [Vector3(33.5, 5.0, 8.0), 4.2, -0.05, 1.6, 3], [Vector3(16, 5.4, -5.0), 7.5, 0.035, 0.45, 4], [Vector3(13.0, 7.0, -30.0), 6.0, 0.04, 0.8, 4]]
+## Longe das torres, também vistas da câmara do jogo, e acima dos telhados: testes/gaivotas.gd confirma.
+const BANDOS := [[Vector3(2.0, 3.4, 18.0), 4.0, 0.045, 0.3, 3], [Vector3(29.0, 3.7, 18.0), 4.0, -0.05, 0.32, 3], [Vector3(16, 7.0, -5.0), 7.5, 0.035, 0.45, 4], [Vector3(13.0, 7.0, -30.0), 6.0, 0.04, 0.8, 4]]
 const CARDUMES := [[Vector2(-1.6, 6.4), 0.55, 0.06, 9], [Vector2(33.5, 5.6), 0.6, -0.05, 9], [Vector2(9.0, 16.0), 0.8, 0.05, 12], [Vector2(22.5, 16.1), 0.8, -0.045, 12], [Vector2(16.0, 9.2), 0.30, 0.07, 6], [Vector2(16.0, 4.6), 0.30, -0.07, 6]]
 
 var nuvens: MeshInstance3D
+var _voo: MultiMeshInstance3D
 var _barcos := {}  # por arena
 var _arena := 0
 var _t := 0.0
@@ -27,6 +29,7 @@ func construir(arena: int) -> void:
 
 func vestir(arena: int) -> void:
 	_arena = arena
+	_voo.visible = Arenas.DADOS[arena].gaivotas
 	for i in _barcos:
 		for b in _barcos[i]:
 			b.no.visible = i == arena
@@ -44,13 +47,18 @@ func cardumes() -> MultiMeshInstance3D:
 	n.material_override.render_priority = -20
 	return n
 
-func _gaivotas() -> void:
-	var voo: MeshInstance3D = Realista.peca("voo").get_child(0)
+## Onde voa cada gaivota: centro da volta e os números que o sombreador lê (raio, voltas por segundo, fase e abertura).
+static func aves() -> Array:
 	var lista := []
 	for b in BANDOS:
 		for i in b[4]:
 			lista.append([Transform3D(Basis(), b[0] + Vector3(0, i * 0.55, 0)), Color(b[1] * (0.8 + 0.2 * i), b[2] * (1.0 + 0.12 * (i % 3)), i * 0.37 + b[1], b[3])])
-	add_child(_enxame(voo.mesh, lista, "gaivota", AABB(Vector3(-14, 2, -40), Vector3(60, 10, 64))))
+	return lista
+
+func _gaivotas() -> void:
+	var voo: MeshInstance3D = Realista.peca("voo").get_child(0)
+	_voo = _enxame(voo.mesh, aves(), "gaivota", AABB(Vector3(-14, 2, -40), Vector3(60, 10, 64)))
+	add_child(_voo)
 	voo.get_parent().free()
 
 func _enxame(malha: Mesh, lista: Array, sombreador: String, limites: AABB) -> MultiMeshInstance3D:

@@ -35,6 +35,7 @@ var _musicas := {}
 var _musica: AudioStreamPlayer
 var _qual := ""
 var _espera := 0.0
+var gaivotas := true        # se a arena que se vê as tem
 var _gaivota := 8.0
 
 func _ready() -> void:
@@ -94,7 +95,8 @@ func _process(dt: float) -> void:
 	_gaivota -= dt
 	if _gaivota < 0:
 		_gaivota = randf_range(14, 34)
-		tocar("gaivota", 1.0, randf_range(0, Partida.L))
+		if gaivotas:
+			tocar("gaivota", 1.0, randf_range(0, Partida.L))
 
 func _ler() -> void:
 	var f := ConfigFile.new()

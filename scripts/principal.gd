@@ -78,6 +78,7 @@ func _na_arena(qual: int, menu: Callable) -> void:
 			menus.tapar()
 			await get_tree().create_timer(0.5).timeout
 		arena.cenario.vestir(qual)
+		sons.gaivotas = Arenas.DADOS[qual].gaivotas
 	menu.call()
 
 ## Algumas figuras em pose, ao lado do menu.

@@ -31,6 +31,7 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `ferramentas/figuras/`: funções de base usadas por `ferramentas/gente/` e a arena; `arena_jogo.py` faz a arena do cais e `arena_douro.py` a do Douro, com as mesmas peças; `chao_pintado.py` e `chao_douro.py` pintam o chão de cada uma. Os caminhos no início dos ficheiros são os do computador onde correram.
 - `scripts/qualidade.gd`: três níveis gráficos, contador de imagens por segundo e descida automática quando o computador não acompanha. No fim de cada partida escreve um resumo em `user://desempenho.txt`.
 - `scripts/preparacao.gd`: cortina inicial, onde se constroem as figuras e se desenha uma vez cada material.
+- `testes/gaivotas.gd`: confirma, sem ecrã, que as gaivotas não atravessam torres nem telhados e que só existem nas arenas com `gaivotas` ligado em `scripts/arenas.gd`. Corre-o se mexeres em `Vida.BANDOS`.
 - `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios. Com `-- --douro`, este, o `peso.gd` e o `paragens.gd` usam a segunda arena.
 - `testes/realista.gd`: tira imagens das figuras novas. `testes/peso.gd` mede o peso de uma partida e `testes/qualidade.gd` confirma a descida automática. `testes/paragens.gd` confirma que nada obriga a placa a preparar materiais a meio da partida; corre-o sempre que juntares um material ou um efeito. Com `-- --maximos` usam os gráficos máximos.
 
