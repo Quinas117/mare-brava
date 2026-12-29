@@ -5,6 +5,7 @@ AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
 from so_funcoes import carregar
 JOGO=os.path.join(AQUI,'arena_jogo.py')
 exec(carregar(JOGO,('tau','INTEIRO','CT','CC','UM')))
+exec(carregar(os.path.join(AQUI,'torres_douro.py'),('TINTA','BR','CAL','LADOS')))
 SAIDA=sys.argv[-1] if sys.argv[-1].endswith('.glb') else 'realista/arena_douro.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 R=random.Random(8);ms={};G='fixo';Y=lambda z:-z
@@ -121,8 +122,10 @@ def casa(x,z,h0,w,d,h,cor='cal',portas=1,varanda=False):
     for s in(-1,1):q(cor,[(x+s*w/2,yf,h0+h+.1),(x+s*w/2,yf+d,h0+h+.1),(x+s*w/2,yf+d/2,h0+h+.1+H)][::s])
     caixa('cal',x+w*.28,yf+d*.62,h0+h+.5,.55,.45,1.15);caixa('pedra_lisa',x+w*.28,yf+d*.62,h0+h+1.65,.68,.56,.09)
 
-# torres, só para lhes calcular a sombra no chão; não vão no ficheiro
-for t in'ab':G='guarita_'+t;guarita(t,0,0);G='castelo_'+t;castelo(t,0,0)
+# torres próprias desta arena; a bandeira é a do cais
+for t in'ab':
+    R.seed(5)
+    for nome,faz in(('guarita_',guarita_adega),('castelo_',castelo_adega),('ruina_',ruina_adega)):G=nome+t;faz(t)
 G='fixo';R.seed(8)
 # terreiro: duas placas de lajes com rebordo de granito sobre muro de xisto
 for x0,x1 in((0,15),(17,32)):
@@ -225,5 +228,5 @@ def separar():
         del ms[gr,n]
         if a.f:ms[gr,n]=a
         if b.f:ms['longe',n]=b
-fim=fim.replace("pais={}","separar()\nfor k in [k for k in ms if k[0][:-2] in('guarita','castelo') or k[0].startswith('bandeira')]:del ms[k]\npais={}",1).replace("('barco','veleiro')","('barco','rabelo')")
+fim=fim.replace("pais={}","separar()\npais={}",1).replace("('barco','veleiro')","('barco','rabelo')")
 exec(compile(fim,'fim de arena_jogo.py','exec'))

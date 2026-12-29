@@ -27,7 +27,7 @@ func _initialize() -> void:
 	root.add_child(cenario)
 	for lado in 2:
 		for t in [["guarita", 6.0, 2.5], ["guarita", 6.0, 11.5], ["castelo", 2.5, 7.0]]:
-			var no := Realista.torre(t[0], lado)
+			var no := Realista.torre(t[0], lado, int(OS.get_cmdline_user_args().has("--douro")))
 			no.position = Vector3(t[1] if lado == 0 else 32.0 - t[1], 0, t[2])
 			root.add_child(no)
 	Preparacao.imediata = true

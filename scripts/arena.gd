@@ -224,7 +224,8 @@ func _novo_real(u: Tropa) -> Dictionary:
 	add_child(no)
 	var x := {"no": no, "rumo": 0.0 if u.lado == 0 else PI, "capa": null, "passo": 0.0}
 	if u.torre:
-		x.fig = Realista.torre(u.tipo, u.lado)
+		x.fig = Realista.torre(u.tipo, u.lado, cenario.arena)
+		x.arena = cenario.arena
 		x.bandeira = x.fig.get_node_or_null("Bandeira")
 	else:
 		x.fig = Realista.figura(u.tipo, u.lado, u.pose != INF)  # só as figuras do menu têm pose fixa
@@ -238,6 +239,9 @@ func _novo_real(u: Tropa) -> Dictionary:
 	return x
 
 func _mostrar_real(u: Tropa, dt: float) -> void:
+	if u.torre and _tropas.has(u.id) and _tropas[u.id].arena != cenario.arena:  # mudou-se de arena num menu
+		_arrumar(_tropas[u.id])
+		_tropas.erase(u.id)
 	if not _tropas.has(u.id):
 		_tropas[u.id] = _novo_real(u)
 	var x: Dictionary = _tropas[u.id]
@@ -448,12 +452,12 @@ func acontecer(e: Dictionary) -> void:
 			elif e.quem == "galo":
 				_partir(q + Vector3(0, 1.4, 0), 16, [Color("16181f"), Color("d2352c"), Desenho.OCRE], 0.5, 2.0)
 		"torre":
-			_partir(q + Vector3(0, 1.4, 0), 70, [Color("b9b1a0"), Color("8f8676"), Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 2.0, 5.5)
+			_partir(q + Vector3(0, 1.4, 0), 70, Arenas.DADOS[cenario.arena].cacos + [Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 2.0, 5.5)
 			_abrir_anel(q, 3.5, Desenho.VIDRADO, 0.6)
 			for i in 16:
 				var a := TAU * i / 16
 				_nuvem(q + Vector3(cos(a), randf(), sin(a)) * .6, CINZA if i % 2 else PO, 0.6, Vector3(cos(a), .9, sin(a)) * 2.0, 1.2)
-			var resto := Realista.peca("ruina_" + "ab"[e.lado])
+			var resto := Realista.ruina(e.lado, cenario.arena)
 			resto.position = q
 			resto.scale = Vector3.ONE * (1.35 if e.quem == "castelo" else 1.0)
 			add_child(resto)
