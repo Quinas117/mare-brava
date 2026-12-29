@@ -316,6 +316,9 @@ func _mostrar_tiros() -> void:
 		var de_cima: float = {"craque": 0.3, "guarita": 2.5, "castelo": 4.2}.get(s.de, 1.3)
 		n.mesh = _malha_bola() if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
 		n.material_override = Realista.material("ferro") if s.de in ["guarita", "castelo", "caravela"] else null
+		if bola:  # parte do sítio onde estava, à frente do pé direito
+			var rumo: Vector2 = s.inicio.direction_to(s.alvo.pos)
+			q += (rumo * 1.15 + rumo.orthogonal() * -0.48) * (1.0 - k)
 		n.position = Vector3(q.x, lerpf(de_cima, 2.1 if s.alvo.voa() else 1.0, k) + arco, q.y)
 		n.scale = Vector3.ONE * (2.4 if s.forte else 1.9) if bola else Vector3.ONE * 1.1
 		if bola and _fumo <= 0:
