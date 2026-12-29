@@ -23,7 +23,7 @@ func _process(_d: float) -> bool:
 	if n == 14:
 		j.set_process(false)
 		j._comecar("bravo")
-		j.p = Partida.new(7, [["craque", "padeira", "caretos", "adamastor", "galo", "francesinha", "eletrico", "sebastiao"], ["sardinhas", "mister", "viriato", "sebastiao", "francesinha", "fadista", "caravela", "pastel"]], [2.5, 2.5])
+		j.p = Partida.new(7, [["craque", "zepovinho", "caretos", "adamastor", "galo", "francesinha", "eletrico", "sebastiao"], ["sardinhas", "mister", "viriato", "sebastiao", "francesinha", "fadista", "caravela", "forcados"]], [2.5, 2.5])
 		j.ia = Adversario.new(j.p, 1, "bravo")
 		ia = Adversario.new(j.p, 0, "bravo")
 		j.arena.p = j.p
@@ -39,6 +39,11 @@ func _process(_d: float) -> bool:
 		if not j.p.acabou:
 			ia.passo()
 			j._process(1.0 / 30)
+			for u in j.p.tropas:
+				if u.gesto > 0:
+					vistos["manguito"] = true
+				if u.segura != null:
+					vistos["pega"] = true
 			for c in [["molho", j.arena._pocas], ["nevoeiro", j.arena._nevoas]]:
 				if not c[1].is_empty():
 					vistos[c[0]] = true
@@ -48,5 +53,5 @@ func _process(_d: float) -> bool:
 	por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) - por_tras
 	print("materiais preparados a meio da partida: %d a parar, %d por trás; %d descidas de gráficos em %.0f s de jogo" % [a_parar, por_tras, degraus, j.p.t])
 	print("efeitos desenhados: ", vistos.keys())
-	quit(1 if a_parar > 0 or vistos.size() < 2 else 0)
+	quit(1 if a_parar > 0 or vistos.size() < 4 else 0)
 	return true

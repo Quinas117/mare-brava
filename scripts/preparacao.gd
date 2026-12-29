@@ -11,7 +11,7 @@ var _imagens := 0
 var _tarefas: Array[Callable] = []
 var _total := 1
 var _mare := Mare.new()
-const RESERVA := {"sardinhas": 6, "caretos": 3}  # quantas entram de cada vez
+const RESERVA := {"sardinhas": 6, "caretos": 3, "forcados": 4}  # quantas entram de cada vez
 const INICIO := 0.42  # a água já tapa o sítio do título
 
 func montar(arena: Arena, letra: Font) -> void:

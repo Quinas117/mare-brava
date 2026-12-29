@@ -7,7 +7,8 @@ const PASTA := "res://realista/gente/"
 const EQUIPA := [Color(0.016, 0.062, 0.33), Color(0.62, 0.17, 0.012)]  # em luz linear
 
 const PELES := {"fadista": {"barba_forca": 0.0, "cor_cabelo": Color(0.09, 0.07, 0.06)}, "mister": {"cor_cabelo": Color(0.42, 0.40, 0.39)}, "viriato": {"cor_cabelo": Color(0.20, 0.14, 0.10)}, "padeira": {"barba_forca": 0.0, "cor_cabelo": Color(0.28, 0.19, 0.12)},
-	"sebastiao": {"barba_forca": 0.0, "cor_cabelo": Color(0.42, 0.26, 0.16)}}
+	"sebastiao": {"barba_forca": 0.0, "cor_cabelo": Color(0.42, 0.26, 0.16)},
+	"zepovinho": {"cor_cabelo": Color(0.22, 0.14, 0.09), "barba_forca": 0.35}, "forcados": {"cor_cabelo": Color(0.14, 0.09, 0.06), "barba_forca": 0.15}}
 const OLHOS := {"mister": {"iris_a": Vector3(0.02, 0.035, 0.05), "iris_b": Vector3(0.12, 0.22, 0.32)}, "sebastiao": {"iris_a": Vector3(0.02, 0.035, 0.05), "iris_b": Vector3(0.10, 0.20, 0.30)}}
 
 static var _feitos := {}
@@ -116,6 +117,8 @@ const POSES := {
 	"mister": ["parado", 0.9, 14.0, Vector3(0.2, 1.65, 3.6), Vector3(0.0, 1.22, 0.0), 21.0],
 	"caretos": ["parado", 0.3, -16.0, Vector3(0.2, 1.5, 4.0), Vector3(0.0, 1.06, 0.0), 23.0],
 	"fadista": ["parado", 0.4, 10.0, Vector3(0.2, 1.6, 3.8), Vector3(0.0, 1.14, 0.0), 23.0],
+	"zepovinho": ["manguito", 0.62, 10.0, Vector3(0.2, 1.55, 4.0), Vector3(-0.05, 1.33, 0.0), 19.5],
+	"forcados": ["parado", 0.4, 12.0, Vector3(0.2, 1.6, 3.9), Vector3(0.0, 1.27, 0.0), 20.5],
 	"adamastor": ["parado", 0.6, -14.0, Vector3(0.2, 1.3, 4.4), Vector3(0.0, 1.10, 0.0), 24.0],
 	"galo": ["parado", 0.4, 55.0, Vector3(0.2, 1.0, 4.0), Vector3(0.02, 0.62, 0.0), 21.0],
 	"sardinhas": ["correr", 0.10, 62.0, Vector3(0.1, 0.62, 2.2), Vector3(0.0, 0.27, 0.0), 21.0],

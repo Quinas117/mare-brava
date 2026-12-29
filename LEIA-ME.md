@@ -23,6 +23,8 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `ferramentas/gente/`: um script de Blender por carta. `gente.py` e `movimentos.py` servem as pessoas e o Adamastor; `coisas.py` serve o Galo, as Sardinhas, o Elétrico, a Caravela, o Pastel e a Francesinha. Depois de gerar, copiar o resultado para `realista/gente/`, correr `importar.py` e importar no Godot.
 - `ferramentas/gente/aliviar.gd`: corre sozinho ao importar os modelos das partidas. Faz versões mais simples para ver ao longe, tira pestanas, deixa metade dos fios (mais largos) e junta a malha `sombra`. Se for alterado, apagar esses modelos de `.godot/imported/` e importar outra vez.
 - Nas partidas não usar `pele.gdshader`: um só material com SSS_STRENGTH, mesmo a zero, liga passagens a mais no ecrã inteiro. Usar `pele_leve.gdshader`.
+- `ferramentas/gente/povo.py`: peças do Zé Povinho e dos Forcados (barriga, cinta, colete, chapéu) e `Maos`, que prende as mãos a um sítio do corpo durante uma animação. Estas duas figuras têm uma animação a mais: `manguito` e `pega`.
+- `testes/movimentos.gd`: tira de imagens de uma animação, para rever os movimentos.
 - `testes/estudio.gd`: fotografa uma carta no estúdio; é assim que se fazem as imagens `realista/carta_<carta>.png`.
 - `ferramentas/cartas/`: as cartas de azulejo dos feitiços (`realista/azulejo_<carta>.png`) e a janela com nevoeiro do Dom Sebastião (`realista/janela_sebastiao.png`), cada uma em dois formatos: menus e mão (`_mao`). Refazem-se com `node ferramentas/cartas/gerar.js`, que parte das imagens `realista/carta_<carta>.png`. O nome e o custo são escritos pelo jogo.
 - `realista/poca.gdshader` e `realista/nevoa.gdshader`: o molho da Francesinha no chão, e o nevoeiro e o vapor.
