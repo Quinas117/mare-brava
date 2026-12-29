@@ -3,7 +3,7 @@ Uso: andar.py <carta>, depois de gerar a figura. Troca a animação "correr" de 
 Braços e mãos partem da corrida feita por <carta>.py, por isso não correr duas vezes sobre o mesmo modelo: a corrida de origem fica em ferramentas/gente/dados/corrida_<carta>.glb."""
 import bpy,sys,math,os,json,struct
 from mathutils import Vector,Matrix,Quaternion
-Q=sys.argv[1];AQUI=os.path.dirname(os.path.abspath(__file__));GENTE=AQUI+'/../../realista/gente/';BASE=AQUI+f'/dados/corrida_{Q}.glb';SAI=os.environ.get('MB_TRABALHO','/tmp/')
+Q=sys.argv[1];AQUI=os.path.dirname(os.path.abspath(__file__));GENTE=AQUI+'/../../realista/gente/';BASE=AQUI+('/dados/ossos_adamastor.glb' if Q=='adamastor' else f'/dados/corrida_{Q}.glb');SAI=os.environ.get('MB_TRABALHO','/tmp/')
 VEL=dict(craque=1.25,padeira=1.1,viriato=1.1,mister=1.1,caretos=1.7,fadista=1.05,sebastiao=1.25,adamastor=.75);ESC=dict(adamastor=1.28,caretos=.9)
 # T duração de dois passos, d parte do tempo com o pé no chão, desce bacia (m), bal sobe e desce, lado anca para o lado, roda bacia, incl tronco para a frente, alto pé no ar, br quanto balançam os braços, larg afastamento dos pés
 base=dict(T=.84,d=.60,desce=.022,bal=.018,lado=.022,roda=7,rol=3,incl=3,alto=.10,br=.55,larg=0,joelho=0,cab=0)

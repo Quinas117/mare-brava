@@ -451,7 +451,7 @@ func acontecer(e: Dictionary) -> void:
 				var a := TAU * i / (14.0 if grande else 6.0)
 				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .5, PO, 0.5 if grande else 0.26, Vector3(cos(a), .4, sin(a)) * (2.2 if grande else 1.2), 0.7, 0.45)
 			if grande:
-				_partir(q + Vector3(0, 1.2, 0), 26, [Color("6f7468"), Color("4d5247")] if e.quem == "adamastor" else [Color("6b3f1c"), Color("e8dfc6")], 0.8, 3.4)
+				_partir(q + Vector3(0, 1.2, 0), 26, [Color("4f7f84"), Color("2c4f57")] if e.quem == "adamastor" else [Color("6b3f1c"), Color("e8dfc6")], 0.8, 3.4)
 				cenario.abalar(0.4)
 			elif e.quem == "galo":
 				_partir(q + Vector3(0, 1.4, 0), 16, [Color("16181f"), Color("d2352c"), Desenho.OCRE], 0.5, 2.0)
