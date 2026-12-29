@@ -355,10 +355,7 @@ static var _feitas := {}
 
 func _malha_bola() -> Mesh:
 	if not _feitas.has("bola"):
-		var m: MeshInstance3D = Realista.bola().find_children("*", "MeshInstance3D", true, false)[0]
-		_feitas.bola = m.mesh.duplicate()
-		for i in m.mesh.get_surface_count():
-			_feitas.bola.surface_set_material(i, m.get_surface_override_material(i))
+		_feitas.bola = Gente.bola()
 	return _feitas.bola
 
 func _malha_nota(lado: int) -> Mesh:

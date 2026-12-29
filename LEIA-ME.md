@@ -40,6 +40,8 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 
 O jogo leva os sombreadores já preparados, para o primeiro arranque ser mais rápido. Isso só funciona a exportar com ecrã; num computador sem ele: `xvfb-run -a godot --rendering-method forward_plus --editor --path . --export-release Windows ficheiro.exe`. Com `--headless` o jogo também sai, mas sem eles.
 
+No Windows o jogo desenha com DirectX 12 (`rendering_device/driver.windows` em `project.godot`), porque em Vulkan o controlador da NVIDIA gastava mais 1,2 GB de RAM no mesmo menu. Os sombreadores preparados para DirectX 12 só saem ao exportar num Windows; a partir do Linux o jogo sai sem eles, e o primeiro arranque de cada versão demora mais. Para comparar com Vulkan sem exportar outra vez: `MareBrava.exe --rendering-driver vulkan`.
+
 ## Pôr uma versão nova no PC do Quinas
 
 O jogo está em `Ambiente de Trabalho\Mare Brava\MareBrava.exe`, com o atalho "Maré Brava" ao lado da pasta. O atalho aponta sempre para esse ficheiro, por isso uma versão nova só troca o `.exe`.
