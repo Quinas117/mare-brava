@@ -11,6 +11,7 @@ const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75, "forcados": 0.8}  # raio do anel da equipa
 const JANELAS := ["sebastiao"]
 const CICLOS := ["parado", "correr", "pega"]  # animações que se repetem
+const TOQUE := 0.45        # altura do passo do Craque em que o pé direito toca na bola
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
 static var _feitos := {}
@@ -296,6 +297,7 @@ static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
 	if tipo == "craque":
 		var b := bola()
 		b.name = "Bola"
+		b.position = Vector3(-0.26, 0.115, 0.32)
 		f.add_child(b)
 	return f
 
@@ -349,7 +351,20 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 			ap.seek(fmod(u.id * 0.37, 1.0) * ap.current_animation_length)
 	elif onde >= 0 and absf(ap.current_animation_position - onde) > 0.09:
 		ap.seek(onde)
-	ap.advance(dt)
+	ap.advance(dt * u.passada() if qual == "correr" else dt)  # os pés acompanham o chão
+
+## A bola do Craque: a andar vai sempre à frente do pé direito, que lhe dá um toque em cada passada; parado, espera o remate.
+static func conduzir(f: Node3D, b: Node3D, u: Tropa, dt: float) -> void:
+	var ap: AnimationPlayer = f.get_meta("anim")
+	var onde := Vector3(-0.26, 0.115, 0.62 if u.alvo != null else 0.32)
+	var rola := 0.0
+	if u.anda:
+		var p := fposmod(ap.current_animation_position / ap.current_animation_length - TOQUE, 1.0) if ap.current_animation == "correr" else 0.0
+		onde = Vector3(-0.17, 0.115, 0.50 + 0.44 * p * (1.0 - p))
+		rola = u.d.vel * u.passada() * dt / f.scale.x
+	var antes := b.position.z
+	b.position = b.position.move_toward(onde, dt * 2.5)
+	b.rotation.x += (rola + b.position.z - antes) / 0.112
 
 static func cair(f: Node3D) -> void:
 	var ap: AnimationPlayer = f.get_meta("anim")

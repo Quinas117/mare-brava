@@ -48,5 +48,13 @@ func magoar(quanto: float) -> void:
 	vida -= quanto
 	dor = 0.15
 
+## Quanto mais depressa ou devagar age, com a pressa do Mister ou o canto da Fadista.
+func ritmo() -> float:
+	return (0.6 if lento > 0 else 1.0) * (1.35 if pressa > 0 else 1.0)
+
+## O mesmo para as pernas, que também contam com o balanço do Craque.
+func passada() -> float:
+	return ritmo() * (1.0 + balanco * 1.1)
+
 func voa() -> bool:
 	return _voa

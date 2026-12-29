@@ -292,9 +292,7 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		var tem: bool = u.anda or u.espera < u.d.ritmo * 0.55 or u.alvo == null
 		b.visible = tem
 		b.scale = Vector3.ONE * (move_toward(b.scale.x, 1.0, dt * 6) if tem else 0.05)
-		b.position = Vector3(-0.1, 0.115, 0.6 + (sin(x.passo * PI) * 0.09 if u.anda else 0.0))
-		if u.anda:
-			b.rotation.x += dt * 9
+		Realista.conduzir(x.fig, b, u, dt)
 
 func _mostrar(u: Tropa, dt: float) -> void:
 	_mostrar_real(u, dt)

@@ -236,7 +236,7 @@ func _agir(u: Tropa) -> void:
 	_acalmar(u)
 	if u.d.has("nevoeiro") and u.provocado <= 0 and _no_nevoeiro(u):
 		return
-	var ritmo := (0.6 if u.lento > 0 else 1.0) * (1.35 if u.pressa > 0 else 1.0)
+	var ritmo := u.ritmo()
 	u.espera -= PASSO * ritmo
 	u.procura -= PASSO
 	if u.provocado > 0:
@@ -258,7 +258,7 @@ func _agir(u: Tropa) -> void:
 	var destino := _caminho(u, g)
 	if u.d.get("balanco", false):
 		u.balanco = minf(1.0, u.balanco + PASSO * 0.4)
-	u.pos = u.pos.move_toward(destino, u.d.vel * ritmo * (1.0 + u.balanco * 1.1) * PASSO)
+	u.pos = u.pos.move_toward(destino, u.d.vel * u.passada() * PASSO)
 	u.anda = true
 
 ## Agarrado por um Forcado. Solta-se quando passa o tempo ou quando cai quem o agarra.
