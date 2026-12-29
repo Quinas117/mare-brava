@@ -40,7 +40,7 @@ const CARTAS := {
 	"zepovinho": {"nome": "Zé Povinho", "custo": 4, "quantos": 1, "vida": 1000.0, "dano": 55.0, "ritmo": 1.2, "alcance": 0.6, "vel": 1.1, "raio": 0.5, "alvo": "chao", "manguito": 7.0, "provoca": 4.0,
 		"texto": "Faz um manguito e os inimigos à volta largam tudo para irem atrás dele."},
 	"forcados": {"nome": "Forcados", "custo": 5, "quantos": 4, "vida": 260.0, "dano": 45.0, "ritmo": 1.1, "alcance": 0.45, "vel": 1.35, "raio": 0.36, "alvo": "chao", "agarra": 2.5,
-		"texto": "Quatro homens em fila. O primeiro a chegar agarra o inimigo enquanto os outros lhe batem."},
+		"texto": "Quatro homens. O primeiro a chegar agarra o inimigo e os outros batem-lhe."},
 }
 
 const TORRES := {

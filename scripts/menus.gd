@@ -641,7 +641,7 @@ class Estrada extends Control:
 		for t in Campanha.PREMIOS:
 			var id: String = Campanha.PREMIOS[t]
 			var ganha: bool = topo >= t
-			var r := Rect2(_x(t) - 27, 14, 54, 58)
+			var r := Rect2(_x(t) - 23, 14, 46, 58)
 			var feitico := Cartas.feitico(id)
 			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if feitico else Desenho.placa(Desenho.JANELA, 9), r)
 			CartaMenu.retrato(self, _retratos[id], r.grow(-4))
