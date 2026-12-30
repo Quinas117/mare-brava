@@ -21,10 +21,41 @@ fa=item(b,'male_elegantsuit01',obra('mister_fato',78,0,'linho',22),1,.5);P=ponto
 # rugas nos cotovelos, joelhos e bainhas
 r=ruido_suave(P,30,4);x,y,z=P.T;j=lambda n,l,ra:np.exp(-((P-np.array(b.osso(n+'_'+l).head_local))**2).sum(1)/ra**2);dob=sum(j(n,l,.10) for n in('lowerarm','calf') for l in 'lr')+.8*np.exp(-((z-.10)/.09)**2)+.5*sum(j('upperarm',l,.09) for l in 'lr')
 P=P+N*(.0045*dob*np.sin(z*150+r[:,0]*6+x*40)+.0015*r[:,1]+.002)[:,None];fa.data.vertices.foreach_set('co',P.astype(np.float32).ravel());sa=item(b,'shoes03',obra('mister_sapatos',26),1,.3)
+# ---------------- sobretudo de fazenda cor de camelo, aberto à frente: dá-lhe vulto e lê-se bem de cima
+CAMELO=np.array((.40,.225,.095));zp=b.osso('neck_01').head_local.z;zi=b.osso('spine_01').head_local.z-.03;zj=b.osso('calf_l').head_local.z;tf=arvore(fa)
+def por_fora(P,d,tr,alc=.12):
+    P=np.array(P,float)
+    for i,p in enumerate(P):
+        c,nn,_,_=tr.find_nearest(Vector(p));q=(Vector(p)-c).dot(nn)
+        if q<d and (Vector(p)-c).length<alc:P[i]=p+np.array(nn)*(d-q)
+    return P
+so=copia(b.base,'sobretudo');so.modifiers.clear();W=b.W0;P=pontos(so.data);mao=sum(W[:,b.nomes.index(n)] for n in b.nomes if n.startswith(('hand','thumb','index','middle','ring_','pinky')));ax=np.abs(P[:,0])
+tira_=.052;f=np.maximum(np.maximum(np.where(ax<.17,P[:,2]-(zp+.012),-.05),np.where(ax<.33,zi-P[:,2],-1)),np.maximum((mao-.25)*.1,np.where(P[:,1]<b.osso('spine_03').head_local.y,tira_-ax,-.05)))
+so['x']=0;corta_campo(so,f);solda(so);maior_ilha(so);subdiv(so,1);alisa(so,6);P=por_fora(pontos(so.data)+normais(so.data)*.012,.013,tf);ar_=arestas(so.data);P=por_fora(difunde(P,ar_,4),.011,tf);so.data.vertices.foreach_set('co',P.astype(np.float32).ravel());arruma_normais(so)
+W=difunde(b.pesos_do_corpo(P),ar_,5);tinge(so,CAMELO);uv_caixa(so,1);engrossa(so,.005);W=np.concatenate([W,W]) if len(so.data.vertices)==2*len(W) else b.pesos_do_corpo(pontos(so.data));b.veste(so,W,.45,obra('0',86,0,'linho',14))
+# abas, da cinta ao joelho, com racha atrás
+na,nz=65,20;V=[];F=[];U=[]
+for i in range(nz):
+    t=i/(nz-1);z=zi+.045-t*(zi+.045-zj-.02)
+    for j in range(na):
+        u=j/(na-1)*2-1;a=u*math.radians(158);h=tf.ray_cast(Vector((math.sin(a)*.6,.6*math.cos(a)+.01,max(z,zi-.16))),Vector((-math.sin(a),-math.cos(a),0)));r=.6-h[3] if h[0] is not None else .17
+        r=max(r,.135)+.014+.050*t+.010*t*math.sin(a*7);V.append((math.sin(a)*r,.01+math.cos(a)*r,z))
+for i in range(nz-1):
+    for j in range(na-1):
+        if j==na//2 and i>10:continue
+        k=i*na+j;F.append((k,k+1,k+na+1,k+na))
+ab=objeto('abas',V,F);P=np.array(V);ae=arestas(ab.data);P=por_fora(difunde(P,ae,3),.014,tf);ab.data.vertices.foreach_set('co',P.astype(np.float32).ravel());arruma_normais(ab)
+t=np.clip((zi+.045-P[:,2])/(zi+.045-zj),0,1);W=np.zeros((len(P),len(b.nomes)));lado=np.clip(P[:,0]/.09,-1,1);co_=.85*sm(.05,.7,t);W[:,b.nomes.index('thigh_l')]=co_*(.5+.5*lado);W[:,b.nomes.index('thigh_r')]=co_*(.5-.5*lado);W[:,b.nomes.index('pelvis')]=1-co_
+tinge(ab,CAMELO);uv_caixa(ab,1);b.veste(ab,W,.6,obra('0',86,0,'linho',14));engrossa(ab,.005)
+cs=[]
+for k in range(61):
+    a=math.radians(-158+316*k/60);z=zi+.040;h=tf.ray_cast(Vector((math.sin(a)*.6,.6*math.cos(a)+.01,z)),Vector((-math.sin(a),-math.cos(a),0)));r=max(.6-h[3] if h[0] is not None else .17,.135)+.026;cs.append((math.sin(a)*r,.01+math.cos(a)*r,z))
+for _ in range(3):cs[1:-1]=[tuple((np.array(cs[k-1])+2*np.array(cs[k])+np.array(cs[k+1]))/4) for k in range(1,60)]
+V=[(x,y,z+dz) for dz in(.022,-.022) for x,y,z in cs];cn=objeto('cinto',V,[(k,k+1,k+62,k+61) for k in range(60)]);arruma_normais(cn);tinge(cn,CAMELO*.62);uv_caixa(cn,1);b.veste_osso(cn,'pelvis',1,obra('0',86,0,'linho',14));engrossa(cn,.006);so_t=arvore(so)
 # ---------------- cachecol com franjas, às riscas
 pes=b.osso('neck_01').head_local;tf=arvore(fa);tb=b.t_base;L=[];n=150;t=np.linspace(0,1,n);C=np.zeros((n,3))
 def fora(p,d):
-    for tr in(tf,tb):
+    for tr in(tf,tb,so_t):
         c,nn,_,_=tr.find_nearest(Vector(p));q=(Vector(p)-c).dot(nn)
         if q<d and (Vector(p)-c).length<.10:p=np.array(p)+np.array(nn)*(d-q)
     return np.array(p)
@@ -34,7 +65,7 @@ for i,u in enumerate(t):   # ponta esquerda, volta ao pescoço, ponta direita
     elif u<.68:a=(u-.32)/.36*math.pi;C[i]=(math.cos(a)*.074,-.055+.0+math.sin(a)*.105-.05*(1-math.sin(a)),tz-.01+.045*math.sin(a))
     else:k=(u-.68)/.32;C[i]=(-.062-.010*math.sin(k*3),-.15,tz-.02-.33*k)
 for _ in range(10):
-    C[1:-1]=C[1:-1]*.4+.3*(C[2:]+C[:-2]);C=np.array([fora(p,.016) for p in C])
+    C[1:-1]=C[1:-1]*.4+.3*(C[2:]+C[:-2]);C=np.array([fora(p,.026) for p in C])
 for _ in range(3):C[1:-1]=C[1:-1]*.4+.3*(C[2:]+C[:-2])
 T=norm(np.gradient(C,axis=0));Nf=np.array([np.array(tb.find_nearest(Vector(p))[1]) for p in C]);Nf=difunde(Nf,np.stack([np.arange(n-1),np.arange(1,n)],1),12);Nf=norm(Nf-T*(Nf*T).sum(1,keepdims=True));B_=np.cross(T,Nf);V=[];F=[];m=17;W_=.046
 for i in range(n):
@@ -42,7 +73,7 @@ for i in range(n):
         q=(k/(m-1)*2-1);V.append(C[i]+B_[i]*W_*q*(1+.05*math.sin(i*.5))+Nf[i]*(.006*math.cos(q*7+i*.05)+.002*math.sin(i*.9+q*4)))
 for i in range(n-1):
     for k in range(m-1):a=i*m+k;F.append((a,a+1,a+m+1,a+m))
-ca=objeto('cachecol',V,F);P=pontos(ca.data);P=np.array([fora(p,.006) for p in P]);ca.data.vertices.foreach_set('co',P.astype(np.float32).ravel());lg=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]
+ca=objeto('cachecol',V,F);P=pontos(ca.data);P=np.array([fora(p,.013) for p in P]);ca.data.vertices.foreach_set('co',P.astype(np.float32).ravel());lg=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]
 im=np.zeros((512,512,3));v=np.arange(512)/512;im[:]=(.10,.20,.86);im[(v%.25)<.07]=(.90,.88,.82);im*=(.86+.14*np.sin(np.arange(512)*2*np.pi/8))[None,:,None];textura(Image.fromarray((im*255).clip(0,255).astype(np.uint8)),'mister_cachecol_eq',512,None,.08)
 por_uv(ca,np.stack([np.tile(np.linspace(0,1,m),n),np.repeat(lg*3.2,m)],1));tinge(ca);Wc=difunde(b.pesos_do_corpo(P,[(('head',),'neck_01'),(('upperarm_l','upperarm_r','clavicle_l','clavicle_r'),'spine_03')]),arestas(ca.data),10);b.veste(ca,Wc,.35,obra('mister_cachecol_eq',95,0,'malha',10));engrossa(ca,.007);por=b.le_pesos(ca)
 for i0 in(0,n-1):   # franjas
@@ -59,7 +90,8 @@ for o,m_ in((pr,obra('0',60,0,'madeira',1)),(fo,obra('mister_tatica',70)),(mo,ob
 # ---------------- cabelo grisalho, penteado para trás
 esc=cabelo_zona(b,'short02',1.5);zo=b.osso('eye_l').head_local;P=pontos(b.pele.data);topo_=P[:,2].max();esc=esc*(1-sm(.075,.045,P[:,1]-zo.y)*sm(.062,.050,np.abs(P[:,0]))*sm(.068,.052,P[:,2]-zo.z));pl=Pelo(b,1.45);pe=lambda t,tl:esc[t].mean(1).clip(0,1)**1.5+1e-12;gp,gn=pl.raizes(3000,pe);tp=sm(.2,.7,gn[:,2])[:,None];r=ruido_suave(gp,60,3);r2=ruido_suave(gp,170,5);lado=np.sign(gp[:,:1]+.03)
 c=(.012+.026*tp[:,0])*(.5+.5*pl.valor(esc,gp).clip(0,1));G=pl.cresce(gp,gn,c,norm(gn*(.10+.10*tp)+np.array([0,1.,0])*tp+(1-tp)*np.array([0,.7,-.8])+r*.16),norm(tp*np.array([0,1.,-.30])+(1-tp)*np.array([0,.7,-.9])+r*.3+r2*.15),6,1.6,(.0010,.004))
-cz=lambda q:np.where((rng.random((len(q),1))<(.42+.4*sm(.0,.05,np.abs(q[:,:1,0])-.035))),(.34,.33,.32),(.045,.038,.034))*rng.lognormal(0,.25,(len(q),1))
-S=pl.enche(gp,G,14000,pe);poe_fios(b,S,rng.uniform(.00024,.00038,len(S)),cz(S),so_perto=1);S=pl.enche(gp,G[:,[0,2,5]],1700,pe);poe_fios(b,S,rng.uniform(.0014,.0022,len(S)),cz(S),so_longe=1)
+# prateado nas têmporas e mais escuro no alto, sem saltos de um fio para o outro
+cz=lambda q:(lambda k:np.array((.15,.14,.135))*(1-k)+np.array((.52,.51,.50))*k)((.25+.75*sm(.0,.05,np.abs(q[:,:1,0])-.030)+rng.normal(0,.10,(len(q),1))).clip(0,1))*rng.lognormal(0,.10,(len(q),1))
+S=pl.enche(gp,G,14000,pe);poe_fios(b,S,rng.uniform(.00024,.00038,len(S)),cz(S),so_perto=1);S=pl.enche(gp,G[:,[0,2,5]],2400,pe);poe_fios(b,S,rng.uniform(.0018,.0028,len(S)),cz(S),so_longe=1)
 B,c=sobrancelhas(b,pl,'eyebrow009',(.06,.05,.045),1500,(.003,.006));poe_fios(b,B,rng.uniform(.00012,.00018,len(B)),c,so_perto=1);poe_fios(b,B[::8][:,[0,2,4]],.0008,c[::8],so_longe=1);olhos(b)
 acaba_pele(b,esc,[fa,sa],[fa,ca],tira=lambda P:P[:,2]<.14);acrescenta_ao(ca,b.sombra_propria(ca,[b.pele,ca,fa],raios=12));exporta(b,mov)

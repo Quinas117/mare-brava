@@ -14,6 +14,9 @@ const DE_TERESA := -1      # número de "arena" do modelo que só traz o castelo
 const CICLOS := ["parado", "correr", "pega", "ralhar"]  # animações que se repetem
 const TOQUE := 0.45        # altura do passo do Craque em que o pé direito toca na bola
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
+const CHAO := 0.72         # segundo da animação "aterrar" em que os pés tocam no chão; o mesmo número está em ferramentas/gente/golpes.py
+const ENCOLHE := {"spine_01": 11.0, "spine_03": 14.0, "head": 10.0}  # graus que cada osso cede a uma pancada
+const PANCADA := 0.34      # segundos que dura a reação
 
 static var _feitos := {}
 static var _arenas := {}   # modelo de cada arena, por número
@@ -304,6 +307,8 @@ static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
 			ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	f.set_meta("anim", ap)
 	f.set_meta("malhas", malhas)
+	var ossos := f.find_children("*", "Skeleton3D", true, false)
+	f.set_meta("ossos", ossos[0] if not ossos.is_empty() else null)
 	f.set_meta("chave", _chave(tipo, lado, perto))
 	if tipo == "craque":
 		var b := bola()
@@ -354,6 +359,9 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 		onde = -1.0
 	if u.a_renascer and u.chegada > 0.25:
 		qual = "cair"
+	elif u.chegada > 0 and not u.a_renascer and ap.has_animation("aterrar"):
+		qual = "aterrar"
+		onde = 1.0 - u.chegada
 	if ap.current_animation != qual:
 		ap.play(qual, 0.14)
 		if onde > 0:
@@ -363,6 +371,56 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 	elif onde >= 0 and absf(ap.current_animation_position - onde) > 0.09:
 		ap.seek(onde)
 	ap.advance(dt * u.passada() if qual == "correr" else dt)  # os pés acompanham o chão
+
+## Altura a que vem quem acabou de entrar: cai cada vez mais depressa e toca no chão em CHAO.
+static func altura(chegada: float) -> float:
+	return 3.0 * maxf(0.0, 1.0 - pow((1.0 - clampf(chegada, 0, 1)) / CHAO, 2.0))
+
+## Quem não tem pernas para amortecer (sardinhas, caravela) achata-se um instante ao tocar no chão.
+static func achatar(f: Node3D, tipo: String, chegada: float) -> void:
+	var k := sin(PI * clampf((1.0 - chegada - CHAO) / (1.0 - CHAO), 0, 1))
+	f.scale = Vector3(1.0 + 0.10 * k, 1.0 - 0.20 * k, 1.0 + 0.10 * k) * TAMANHO * ESCALA.get(tipo, 1.0)
+
+## Reação à pancada: o tronco cede para longe de quem bateu e volta ao sítio. É só imagem, não muda as regras.
+## x guarda o estado da figura; rumo é a direção da pancada no chão, usada quando ela começa.
+static func levar(x: Dictionary, forte: float, rumo: Vector2) -> void:
+	if x.get("pancada", 9.0) < 0.2:  # várias pancadas seguidas não o deixam a tremer
+		return
+	x.pancada = 0.0
+	x.forte = forte
+	x.para = rumo
+
+static func sentir(x: Dictionary, dt: float) -> void:
+	if not x.has("pancada") or dt <= 0:
+		return
+	x.pancada += dt
+	var f: Node3D = x.fig
+	var q: float = x.pancada
+	var e: float = x.forte * (q / 0.05 if q < 0.05 else pow(maxf(0, 1.0 - (q - 0.05) / (PANCADA - 0.05)), 2.0))
+	var d: Vector3 = x.no.global_basis.inverse() * Vector3(x.para.x, 0, x.para.y)
+	var sk: Skeleton3D = f.get_meta("ossos")
+	if sk == null or sk.find_bone("spine_01") < 0:  # sem tronco: inclina-se inteiro
+		var tam := f.scale
+		f.basis = Basis(Vector3.UP.cross(d).normalized(), deg_to_rad(12.0) * e) * Basis(Vector3.UP, PI / 2)
+		f.scale = tam
+	elif e > 0:
+		var eixo := (f.basis.orthonormalized().inverse() * Vector3.UP.cross(d)).normalized()
+		x.cedeu = {}
+		for n: String in ENCOLHE:
+			var i := sk.find_bone(n)
+			var pai := sk.get_bone_global_pose(sk.get_bone_parent(i)).basis.get_rotation_quaternion()
+			x.cedeu[i] = sk.get_bone_pose_rotation(i)
+			sk.set_bone_pose_rotation(i, pai.inverse() * Quaternion(eixo, deg_to_rad(ENCOLHE[n]) * e) * pai * x.cedeu[i])
+	if q >= PANCADA:
+		x.erase("pancada")
+
+## Desfaz o que sentir() pôs, antes de a animação avançar: há ossos que algumas animações não mexem.
+static func endireitar(x: Dictionary) -> void:
+	if x.has("cedeu"):
+		var sk: Skeleton3D = x.fig.get_meta("ossos")
+		for i in x.cedeu:
+			sk.set_bone_pose_rotation(i, x.cedeu[i])
+		x.erase("cedeu")
 
 ## A bola do Craque: a andar vai sempre à frente do pé direito, que lhe dá um toque em cada passada; parado, espera o remate.
 static func conduzir(f: Node3D, b: Node3D, u: Tropa, dt: float) -> void:
