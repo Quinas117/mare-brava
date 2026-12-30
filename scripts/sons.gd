@@ -39,6 +39,7 @@ var _qual := ""
 var _espera := 0.0
 var gaivotas := true        # se a arena que se vê as tem
 var _gaivota := 8.0
+var _ar: AudioStreamPlayer   # mar, vento ou lava, conforme a arena
 
 func _ready() -> void:
 	for canal in volume:
@@ -76,13 +77,31 @@ func _ready() -> void:
 	_musica = AudioStreamPlayer.new()
 	_musica.bus = "Musica"
 	add_child(_musica)
-	var mar := AudioStreamPlayer.new()
-	mar.stream = _ciclo("ambiente")
-	mar.bus = "Efeitos"
-	mar.volume_db = -9.0
-	add_child(mar)
 	_ler()
-	mar.play()
+	_soprar("ambiente", 0.0)
+
+## O que se ouve à volta de uma arena. Muda enquanto a maré tapa o ecrã.
+func ambiente(arena: int) -> void:
+	gaivotas = Arenas.DADOS[arena].gaivotas
+	var nome: String = Arenas.DADOS[arena].get("som", "ambiente")
+	if _ar.get_meta("nome") == nome:
+		return
+	var antigo := _ar
+	var sai := antigo.create_tween()
+	sai.tween_property(antigo, "volume_db", -50.0, 0.8)
+	sai.tween_callback(antigo.queue_free)
+	_soprar(nome, 0.8)
+
+func _soprar(nome: String, tempo: float) -> void:
+	_ar = AudioStreamPlayer.new()
+	_ar.stream = _ciclo(nome)
+	_ar.bus = "Efeitos"
+	_ar.set_meta("nome", nome)
+	_ar.volume_db = -9.0 if tempo == 0.0 else -40.0
+	add_child(_ar)
+	_ar.play()
+	if tempo > 0:
+		_ar.create_tween().tween_property(_ar, "volume_db", -9.0, tempo)
 
 func _canal(nome: String, saida: String) -> void:
 	AudioServer.add_bus()

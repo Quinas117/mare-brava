@@ -4,7 +4,7 @@ As gravações usadas foram postas pelos autores em domínio público (CC0 1.0):
 
 - Guitarra (cordas de aço) e viola (nylon): Meta Open Sound, CC0, github.com/facebookincubator/Meta-open-sound (a35af6c). São os ficheiros `aco_*` e `nylon_*`.
 - A música (melodia e acompanhamento) foi escrita de raiz para este jogo.
-- O apito do Mister é o único som feito por síntese.
+- O apito do Mister, o vento da Serra (`ambiente_serra`) e a lava do Vulcão (`ambiente_vulcao`) são feitos por síntese. Os chocalhos do rebanho e o ronco da lava usam as gravações `chocalho1`, `chocalho2` e `derrocada`, já na lista.
 
 ## Falas das cartas (pasta `falas/`)
 

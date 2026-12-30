@@ -7,7 +7,7 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `scripts/bonecos.gd`: formas simples para as balas e as notas de música. `cenario.gd` e `azulejos.gd`: arena, rio e casario. `arena.gd`: animações e efeitos (`enxame.gd` desenha de uma vez os cacos, o pó e o fumo). `barras.gd` e `mao.gd`: vida, cartas e energia (`folha.gd` é uma parte do ecrã que só se redesenha quando muda). `desenho.gd`: cores.
 - `scripts/menus.gd`: todos os menus, o tema dos botões e a dificuldade guardada. `mare.gd` e `realista/mare.gdshader`: a água que lhes serve de fundo, mais agitada quanto mais difícil a partida.
 - `scripts/campanha.gd`: modo campanha. As taças por vitória, a que altura muda o bot, onde se ganha cada carta e onde se sobe de arena estão nas constantes do início. `testes/campanha.gd` confirma as contas, sem ecrã. O progresso guarda-se em `user://campanha.cfg`.
-- `scripts/arenas.gd`: o que distingue cada arena (modelo, torres, luz, água, barcos e câmara dos menus). As regras são iguais em todas.
+- `scripts/arenas.gd`: o que distingue cada arena (modelo, torres, luz, água, barcos, neve, fumo, som e câmara dos menus). As regras são iguais em todas.
 - `scripts/escolha_baralho.gd`, `carta_menu.gd` e `baralhos.gd`: ver, trocar e guardar as cartas do baralho.
 - `scripts/guiao.gd`: o que D. Afonso Henriques e D. Teresa dizem, e as cenas da apresentação e do fim da lição (câmara, figuras e falas). `filme.gd` mostra essas cenas.
 - `scripts/licao.gd`: a lição a jogar. Decide que carta é a vez, quando o campo espera e a força das torres de D. Teresa; `balao.gd` desenha a fala em cima. `testes/licao.gd` joga-a inteira, sem ecrã, e `testes/filme.gd` fotografa tudo.
@@ -38,12 +38,12 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `realista/poca.gdshader` e `realista/nevoa.gdshader`: o molho da Francesinha no chão, e o nevoeiro e o vapor.
 - `scripts/vida.gd`: o que mexe à volta da arena (barcos, gaivotas, peixes e sombras de nuvens). O mar está em `realista/agua.gdshader` e o vento em `realista/vento.gdshader`.
 - `realista/`: modelos, texturas, sombreadores e imagens das cartas. As licenças estão em `realista/LICENCAS.md`.
-- `ferramentas/figuras/`: funções de base usadas por `ferramentas/gente/` e a arena; `arena_jogo.py` faz a arena do cais e `arena_douro.py` a do Douro, com as mesmas peças e as torres de `torres_douro.py`; `chao_pintado.py` e `chao_douro.py` pintam o chão de cada uma. Os caminhos no início dos ficheiros são os do computador onde correram.
+- `ferramentas/figuras/`: funções de base usadas por `ferramentas/gente/` e a arena; `arena_jogo.py` faz a arena do cais e `arena_douro.py` a do Douro, com as mesmas peças e as torres de `torres_douro.py`; `chao_pintado.py` e `chao_douro.py` pintam o chão de cada uma. `arenas_3_4.py` faz a Serra e o Vulcão, com as torres e o cenário de `cena_serra.py` e `cena_vulcao.py`, e `chao_3_4.py` pinta os dois chãos. Os caminhos no início dos ficheiros são os do computador onde correram.
 - `scripts/qualidade.gd`: três níveis gráficos, contador de imagens por segundo e descida automática quando o computador não acompanha. No fim de cada partida escreve um resumo em `user://desempenho.txt`.
 - `scripts/preparacao.gd`: cortina inicial, onde se constroem as figuras e se desenha uma vez cada material.
 - `testes/gaivotas.gd`: confirma, sem ecrã, que as gaivotas não atravessam torres nem telhados e que só existem nas arenas com `gaivotas` ligado em `scripts/arenas.gd`. Corre-o se mexeres em `Vida.BANDOS`.
 - `testes/torres.gd`: confirma, sem ecrã, que cada arena mostra as suas torres e ruínas.
-- `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios. Com `-- --douro`, este, o `peso.gd` e o `paragens.gd` usam a segunda arena.
+- `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios. Com `-- --arena=1`, `2` ou `3`, este, o `peso.gd` e o `paragens.gd` usam o Douro, a Serra ou o Vulcão.
 - `testes/realista.gd`: tira imagens das figuras novas. `testes/peso.gd` mede o peso de uma partida e `testes/qualidade.gd` confirma a descida automática. `testes/paragens.gd` confirma que nada obriga a placa a preparar materiais a meio da partida; corre-o sempre que juntares um material ou um efeito. Com `-- --maximos` usam os gráficos máximos.
 
 ## Fazer o ficheiro para Windows

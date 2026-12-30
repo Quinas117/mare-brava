@@ -42,11 +42,27 @@ func _init() -> void:
 	c = _com(255)
 	r = c.acabar(1)
 	_ver(r.depois == 250 and c.arena() == 1 and r.arena == -1, "da Arena 2 já não se desce")
-	c = _com(480)
+	c = _com(740)
 	r = c.acabar(0)
-	_ver(r.depois == 500 and r.meta and c.completa() and c.trancadas().is_empty(), "às 500 chega à meta, com as 16 cartas")
+	_ver(r.depois == 770 and r.arena == 2 and not r.meta and c.trancadas().is_empty(), "às 750 sobe à Arena 3, já com as 16 cartas")
 	r = c.acabar(1)
-	_ver(r.depois == 500 and not r.meta, "depois das 500 as taças param, e o aviso só aparece uma vez")
+	r = c.acabar(1)
+	_ver(r.depois == 750 and c.arena() == 2, "da Arena 3 já não se desce")
+	c = _com(990)
+	r = c.acabar(0)
+	_ver(r.depois == 1020 and r.arena == 3 and c.arena() == 3 and not r.meta, "às 1000 sobe à Arena 4")
+	_ver(_com(0).proximo() == 60 and _com(420).proximo() == 750 and _com(750).proximo() == 1000 and _com(1000).proximo() == 1250 and _com(1250).proximo() == 0, "o próximo marco é a carta, a arena ou a meta")
+	c = _com(1230)
+	r = c.acabar(0)
+	_ver(r.depois == 1250 and r.meta and c.completa(), "às 1250 chega à meta")
+	r = c.acabar(1)
+	_ver(r.depois == 1250 and not r.meta, "depois da meta as taças param, e o aviso só aparece uma vez")
+	c = _com(500)
+	c.guardar()
+	d = Campanha.new(ONDE)
+	r = d.acabar(0)
+	_ver(d.arena() == 1 and r.antes == 500 and r.depois == 530 and not d.completa(), "quem já tinha as 500 da versão anterior continua a partir daí")
+	_ver(Campanha.ARENAS.size() == Arenas.DADOS.size(), "cada arena tem as suas taças")
 	c = _com(0)
 	var vitorias := 0
 	while c.arena() == 0:
@@ -56,10 +72,10 @@ func _init() -> void:
 	while not c.completa():
 		c.acabar(0)
 		vitorias += 1
-	_ver(ate_arena == 9 and vitorias == 17, "9 vitórias até à Arena 2 e 17 até às 500")
+	_ver(ate_arena == 9 and vitorias == 42, "9 vitórias até à Arena 2 e 42 até à meta")
 	var sorte := RandomNumberGenerator.new()
 	var bons := true
-	for t in [0, 60, 120, 180, 250, 300, 340, 380, 420, 500]:
+	for t in [0, 60, 120, 180, 250, 300, 340, 380, 420, 500, 750, 1000]:
 		c = _com(t)
 		for i in 40:
 			var b := Adversario.baralho(sorte, c.cartas_do_bot())

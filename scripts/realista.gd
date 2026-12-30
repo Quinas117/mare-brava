@@ -5,7 +5,7 @@ extends RefCounted
 const PASTA := "res://realista/"
 const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao", "zepovinho", "forcados"]
 const TORRES := ["guarita", "castelo"]
-const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa", "chao_douro", "lajes", "terra", "uva", "xisto", "vinho"]
+const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa", "chao_douro", "lajes", "terra", "uva", "xisto", "vinho", "chao_serra", "chao_vulcao", "brasa", "lava_rio"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
 const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45, "forcados": 0.95}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75, "forcados": 0.8}  # raio do anel da equipa
@@ -116,6 +116,13 @@ static func _liso(cor: Color, rug: float, metal := 0.0) -> StandardMaterial3D:
 	m.metallic = metal
 	return m
 
+static func _aceso(cor: Color, forca: float) -> StandardMaterial3D:
+	var m := _liso(cor, 0.4)
+	m.emission_enabled = true
+	m.emission = cor
+	m.emission_energy_multiplier = forca
+	return m
+
 static func _por_vertice(rug: float, tinta: Color, relevo := "", escala := 1.0) -> StandardMaterial3D:
 	var m := _liso(tinta, rug)
 	m.vertex_color_use_as_albedo = true
@@ -197,7 +204,10 @@ static func _novo_material(n: String) -> Material:
 			var cor := Color("1c3f94") if n.ends_with("a") else Color("c9881d")
 			return _ao_vento({"cor": cor, "solto": 0.2, "ritmo": 4.5, "costas": cor.darkened(0.3)})
 		"chao": return sombreador("chao.gdshader", {"azul": tex("chao_a.jpg"), "ocre": tex("chao_b.jpg"), "ruido": ruido()})
-		"agua_0", "agua_1":
+		"agua_0", "agua_1", "agua_2", "agua_3":
+			var de: String = Arenas.DADOS[int(n.right(1))].get("agua_de", "")
+			if de:
+				return sombreador(de, {"ruido": ruido()})
 			if not _feitos.has("onda"):
 				_feitos.onda = _nuvem_ruido(0.018, 4, 6.0)
 			var v := Arenas.agua(int(n.right(1)))
@@ -213,6 +223,26 @@ static func _novo_material(n: String) -> Material:
 		"terra": return _pbr("calcada", 0.35, Color(0.74, 0.57, 0.38), 0.8)
 		"verga": return _por_vertice(0.9, Color(0.52, 0.36, 0.17))
 		"uva": return _por_vertice(0.35, Color(0.13, 0.028, 0.10))
+		"chao_serra", "chao_vulcao": return sombreador("chao_arena.gdshader", {"azul": tex(n + "_a.jpg"), "ocre": tex(n + "_b.jpg"), "relevo": tex(n + "_nor.jpg"), "ruido": ruido(), "rug": 0.72 if n == "chao_serra" else 0.6})
+		"neve", "neve_chao":
+			var nv := _por_vertice(0.75, Color(0.90, 0.94, 1.0), "calcada", 0.5)
+			nv.normal_scale = 0.35
+			return nv
+		"gelo_claro": return _liso(Color(0.62, 0.80, 0.90), 0.12)
+		"pedra_fria": return _pbr("pedra", 0.5, Color(0.80, 0.93, 1.12))
+		"granito_f": return _pbr("lisa", 0.3, Color(0.82, 0.88, 0.96), 0.9)
+		"penedo": return sombreador("penedo.gdshader", {"ruido": ruido(), "pedra": Vector3(0.17, 0.18, 0.20), "veio": Vector3(0.28, 0.275, 0.265), "topo": Vector3(0.80, 0.86, 0.94), "corte": 0.36})
+		"penedo_b": return sombreador("penedo.gdshader", {"ruido": ruido(), "pedra": Vector3(0.045, 0.045, 0.05), "veio": Vector3(0.10, 0.09, 0.09), "topo": Vector3(0.10, 0.17, 0.04), "quanto": 0.5})
+		"basalto": return _pbr("pedra", 0.6, Color(0.24, 0.24, 0.26), 1.2)
+		"basalto_l": return _pbr("lisa", 0.3, Color(0.23, 0.23, 0.25), 0.9)
+		"areia_p": return _pbr("calcada", 0.35, Color(0.24, 0.23, 0.24), 0.8)
+		"caia": return _parede(Color(0.86, 0.85, 0.82))
+		"monte": return sombreador("monte.gdshader", {"ruido": ruido()})
+		"lava_rio": return sombreador("lava_rio.gdshader", {"ruido": ruido()})
+		"luzquente": return _aceso(Color(1.0, 0.62, 0.25), 1.4)
+		"brasa": return _aceso(Color(0.85, 0.035, 0.0), 1.0)
+		"flocos": return sombreador("neve.gdshader", {})
+		"fumo": return sombreador("fumo.gdshader", {"ruido": ruido()})
 	if n.begins_with("cupula"):
 		return sombreador("cupula.gdshader", {"ruido": ruido()})
 	var t := _liso(Color.WHITE, 0.18 if n == "telha_a" else 0.75)

@@ -15,6 +15,7 @@ var a_medir := false      # só durante a partida
 var mostrar := true
 var testar := false
 var rotulo := Label.new()
+var _cenario: Cenario
 var _mundo: Environment
 var _sol: DirectionalLight3D
 var _nuvens: MeshInstance3D
@@ -25,6 +26,7 @@ var _filtro := -1  # filtro das sombras em uso; -1 = ainda por escolher
 var _todas := {"tempo": 0.0, "imagens": 0, "pior": 0.0, "paragens": 0}
 
 func montar(cenario: Cenario) -> void:
+	_cenario = cenario
 	_mundo = cenario.mundo.environment
 	_sol = cenario.sol
 	_nuvens = cenario.vida.nuvens
@@ -82,7 +84,7 @@ func aplicar() -> void:
 	# o ricochete tapa parte do céu; sem ele, a luz do céu tem de ser mais fraca para as sombras se verem
 	_mundo.ambient_light_sky_contribution = 1.0 if alto else 0.15
 	_mundo.ambient_light_color = Color("8fa6c8")
-	_mundo.ambient_light_energy = 0.7 if alto else 0.38
+	_cenario.luz_do_ceu = 0.7 if alto else 0.38
 	_sol.light_angular_distance = 0.6 if alto else 0.0
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if alto else DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sombras()

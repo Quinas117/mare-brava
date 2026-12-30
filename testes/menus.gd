@@ -92,15 +92,30 @@ func _campanha(m: Menus) -> void:
 	j.p.vencedor = 0
 	j._final()
 	_ver(c.tacas == 260 and not j.em_campanha, "a partida normal não mexe nas taças")
-	c.tacas = 490
-	c.recorde = 490
+	for subida in [[740, 2], [990, 3]]:
+		c.tacas = subida[0]
+		c.recorde = subida[0]
+		j._campanha()
+		j._comecar_campanha()
+		j.p.vencedor = 0
+		j._final()
+		await _setas("fim às %d" % c.tacas)
+		m._primeiro.pressed.emit()
+		await _setas("subida à arena %d" % (subida[1] + 1))
+		var letras: Array = m.painel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		_ver(letras.has("Arena %d" % (subida[1] + 1)) and letras.has(Arenas.DADOS[subida[1]].nome) and j.arena.cenario.arena == subida[1], "às %d mostra %s" % [Campanha.ARENAS[subida[1]], Arenas.DADOS[subida[1]].nome])
+		_ver(j.sons._ar.get_meta("nome") == Arenas.DADOS[subida[1]].som, "e ouve-se o ambiente dela")
+		m._primeiro.pressed.emit()
+		await _setas("campanha na arena %d" % (subida[1] + 1))
+	c.tacas = 1240
+	c.recorde = 1240
 	j._campanha()
 	j._comecar_campanha()
 	j.p.vencedor = 0
 	j._final()
 	m._primeiro.pressed.emit()
 	await _setas("meta")
-	_ver(_titulo() == "500 taças!" and c.completa(), "às 500 aparece o aviso da arena que aí vem")
+	_ver(_titulo() == "1250 taças!" and c.completa(), "às 1250 aparece o aviso da arena que aí vem")
 	m._primeiro.pressed.emit()
 	await _setas("campanha completa")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(onde))

@@ -8,6 +8,7 @@ var vida: Vida
 var arena := 0            # qual das Arenas se vê
 var _fixos := {}         # parte parada de cada arena já construída
 var _areia: MeshInstance3D
+var _peixes: MultiMeshInstance3D
 var mundo: WorldEnvironment
 var sol: DirectionalLight3D
 var _longe := {}         # o que só se vê nos menus
@@ -16,6 +17,12 @@ var _vista := 1.0
 var _vista_alvo := 1.0
 var _t := 0.0
 var plano := []        # onde está a câmara, para onde olha e a abertura, enquanto um filme a comanda
+var luz_do_ceu := 0.7:   # vem dos níveis gráficos; cada arena multiplica-a pela sua claridade
+	set(v):
+		luz_do_ceu = v
+		mundo.environment.ambient_light_energy = v * Arenas.DADOS[arena].get("claridade", 1.0)
+## O ar de origem. Cada arena muda o que quiser em "ar".
+const AR := {"tonemap_exposure": 0.95, "background_energy_multiplier": 1.0, "glow_intensity": 0.35, "sdfgi_energy": 1.0, "fog_enabled": false, "fog_light_color": Color("cfdceb"), "fog_density": 0.0012, "fog_sky_affect": 0.5}
 const CAMARA := Vector3(16, 43.1, 29.4)
 const OLHAR := Vector3(16, 0, 8.35)
 
@@ -24,8 +31,9 @@ func _ready() -> void:
 	_rio()
 	vida = Vida.new()
 	add_child(vida)
+	_peixes = vida.cardumes()
+	_agua.add_child(_peixes)
 	vestir(0)
-	_agua.add_child(vida.cardumes())
 
 func _exit_tree() -> void:
 	Realista.arrumar()
@@ -53,8 +61,14 @@ func vestir(qual: int) -> void:
 			_longe[i].visible = i == qual
 	vida.vestir(qual)
 	_agua.material_override = Realista.material("agua_%d" % qual)
-	sol.light_color = Arenas.DADOS[qual].sol
-	sol.light_energy = Arenas.DADOS[qual].forca
+	var d: Dictionary = Arenas.DADOS[qual]
+	_areia.material_override = Realista.material(d.get("banco", "areia"))
+	_peixes.visible = d.get("peixes", true)
+	sol.light_color = d.sol
+	sol.light_energy = d.forca
+	for k in AR:
+		mundo.environment.set(k, d.get("ar", {}).get(k, AR[k]))
+	luz_do_ceu = luz_do_ceu
 
 ## Aproxima a câmara das figuras no menu e afasta-a para jogar.
 func enquadrar(menu: bool) -> void:
@@ -71,7 +85,7 @@ func avancar(dt: float, nivel: float) -> void:
 	_vista = move_toward(_vista, _vista_alvo, dt * 1.1)
 	var k := smoothstep(0.0, 1.0, _vista)
 	camara.look_at_from_position(CAMARA.lerp(Arenas.DADOS[arena].camara, k), OLHAR.lerp(Arenas.DADOS[arena].olhar, k))
-	camara.fov = lerpf(24, 30, k)
+	camara.fov = lerpf(24, Arenas.DADOS[arena].get("abertura", 30.0), k)
 	if not plano.is_empty():
 		camara.look_at_from_position(plano[0], plano[1])
 		camara.fov = plano[2]

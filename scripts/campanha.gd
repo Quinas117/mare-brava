@@ -6,8 +6,8 @@ extends RefCounted
 const FICHEIRO := "user://campanha.cfg"
 const VITORIA := 30
 const DERROTA := 15
-const ARENAS := [0, 250]     # taças a que se chega a cada arena
-const META := 500            # até aqui, por agora: a arena seguinte ainda não existe
+const ARENAS := [0, 250, 750, 1000]  # taças a que se chega a cada arena
+const META := 1250           # até aqui, por agora: a arena seguinte ainda não existe
 const MARES := {"calmo": 0, "vivo": 125, "bravo": 375}  # taças a partir das quais o bot joga assim
 const PREMIOS := {60: "sardinhas", 120: "mister", 180: "viriato", 250: "francesinha", 300: "zepovinho", 340: "pastel", 380: "forcados", 420: "sebastiao"}
 
@@ -46,6 +46,10 @@ func arena() -> int:
 			a = i
 	return a
 
+## As taças em que acaba uma arena: onde começa a seguinte, ou a meta.
+static func fim_da_arena(qual: int) -> int:
+	return ARENAS[qual + 1] if qual + 1 < ARENAS.size() else META
+
 func completa() -> bool:
 	return recorde >= META
 
@@ -83,7 +87,7 @@ func proximo() -> int:
 	for t in PREMIOS:
 		if recorde < t:
 			return t
-	return META if recorde < META else 0
+	return fim_da_arena(arena()) if recorde < META else 0
 
 ## Acerta as contas no fim de uma partida (0 ganhaste, 1 perdeste, -1 empate), guarda, e diz o que mudou.
 func acabar(vencedor: int) -> Dictionary:
