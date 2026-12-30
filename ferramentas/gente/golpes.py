@@ -151,6 +151,9 @@ def golpe(t):
         for n in DEDOS:pb[n].matrix_basis=par[n]
         C.view_layer.update()
         if 'ali' in d:pulso(d.get('rol',0),d['ali'])
+        if Q=='mister':   # a mão da prancheta não larga o que tem
+            for n in('upperarm_l','lowerarm_l','hand_l'):pb[n].matrix_basis=par[n]
+            C.view_layer.update()
     else:
         x=max(0,min(60,TEMPO(t)*60));i=min(59,int(x));k=x-i;poe({n:orig[i][n].lerp(orig[i+1][n],k) for n in par})
 feitas=[('atacar',grava('atacar_n',golpe,G)),('aterrar',grava('aterrar_n',lambda t:poe(par),H))]

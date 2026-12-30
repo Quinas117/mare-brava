@@ -39,6 +39,7 @@ func _initialize() -> void:
 		cam.look_at_from_position(r[0], r[1])
 		root.transparent_bg = true
 		e.background_mode = Environment.BG_CLEAR_COLOR
+		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY  # sem isto, com o fundo transparente, o metal fica preto
 		var luz := OmniLight3D.new()  # contraluz, para a figura se separar do fundo
 		luz.position = Vector3(-1.8, 2.6, -1.6)
 		luz.light_energy = 2.5

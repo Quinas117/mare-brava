@@ -271,6 +271,20 @@ static func peca(nome: String, arena := 0) -> Node3D:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
+## Começa a ler o modelo de uma arena em segundo plano, para o jogo não parar quando ela aparecer.
+static func pedir(arena: int) -> void:
+	if not _arenas.has(arena):
+		ResourceLoader.load_threaded_request(PASTA + Arenas.DADOS[arena].modelo)
+
+static func a_ler(arena: int) -> bool:
+	return not _arenas.has(arena) and ResourceLoader.load_threaded_get_status(PASTA + Arenas.DADOS[arena].modelo) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+## Deita fora o modelo de uma arena. Os materiais ficam guardados.
+static func largar(arena: int) -> void:
+	if _arenas.has(arena):
+		_arenas[arena].free()
+		_arenas.erase(arena)
+
 static func ruina(lado: int, arena: int) -> Node3D:
 	return peca("ruina_" + "ab"[lado], Arenas.DADOS[arena].torres)
 

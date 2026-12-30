@@ -2,6 +2,7 @@
 import sys,os;AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
 exec(open(AQUI+'/gente.py').read())
 from movimentos import *
+import maos
 b=Boneco('padeira',dict(gender=0,age=.62,muscle=.8,weight=.68,race=dict(african=.04,asian=0,caucasian=.96)),dict(noseWidth=.2,noseHump=.25,chinWidth=.4,chinProminent=.2,headWidth=.2,cheekbones=.3,lips=.1,noseSize=.1),['eyebrow006','short02','toigo_basic_tucked_t-shirt','toigo_long_full_skirt','toigo_ankle_boots_male'],.12)
 pele_tex('padeira',.10,'middleage','female',tinta=(1.02,.93,.89))
 PAR=dict(tl=-8,cl=12,tr=8,cr=8,pz=-10,sz=-8,hz=11,s1=5,az=100,elv=44,cx=-7,cy=36,cz=112,tyl=4,tyr=4)
@@ -20,18 +21,17 @@ def segura(g):
     pb=arm.pose.bones;k=g('solta',0)
     if k<.5:
         tau=math.radians(g('pz',0)+2*g('sz',0));T=Matrix.Rotation(tau,3,'Z');a,e=math.radians(g('az',100)),math.radians(g('elv',42));h=pb['spine_02'].head;h0=arm.data.bones['spine_02'].head_local
-        ex=T@Vector((-math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e)));C=Vector((h.x,h.y,0))+T@Vector((g('cx',-7)/100,-g('cy',37)/100,0))+Vector((0,0,g('cz',112)/100+h.z-h0.z));G1,G2=C-ex*.17,C+ex*.17;ob=set(bpy.data.objects)
+        ex=T@Vector((-math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e)));C=Vector((h.x,h.y,0))+T@Vector((g('cx',-7)/100,-g('cy',37)/100,0))+Vector((0,0,g('cz',112)/100+h.z-h0.z));G1,G2=C-ex*.17,C+ex*.17;
         for l in 'lr':   # os braços partem do repouso
             for n in('upperarm','lowerarm','hand'):pb[n+'_'+l].matrix_basis=Matrix()
             for q in pb:
                 if q.name.endswith('_'+l) and any(x in q.name for x in('index','middle','ring_','pinky','thumb')):q.matrix_basis=Matrix()
-        bpy.context.view_layer.update();agarra(b.p,'l',G1,ex,tuple(h+T@Vector((.8,.25,-.35))));agarra(b.p,'r',G2,ex,tuple(h+T@Vector((-.8,.35,-.25))))
-        for o in set(bpy.data.objects)-ob:bpy.data.objects.remove(o)
+        bpy.context.view_layer.update();maos.agarra_em(b.p,'l',G1,ex,.0165,h+T@Vector((.8,.25,-.35)));maos.agarra_em(b.p,'r',G2,ex,.0165,h+T@Vector((-.8,.35,-.25)))
         M=Matrix.Translation(G1)@ex.to_track_quat('Z','Y').to_matrix().to_4x4();MEM['larga']=M
     else:
         u=(k-.5)*2;t1,q1,_=MEM['larga'].decompose();q2=Vector((-.95,-.3,0)).to_track_quat('Z','Y')@Quaternion((0,0,1),math.radians(25));w=u*u;M=Matrix.LocRotScale(t1.lerp(Vector((.25,-.55,.03)),w),q1.slerp(q2,min(1,u*1.2)),None)
     pb['pa'].matrix=M@arm.data.bones['pa'].matrix_local;bpy.context.view_layer.update()
-mov=Movimentos(b,fecha,dict(parado=(parado,2.0),correr=(correr,.72),atacar=(atacar,1.0),cair=(cair,1.1)),segura)
+mov=Movimentos(b,maos.fecho(),dict(parado=(parado,2.0),correr=(correr,.72),atacar=(atacar,1.0),cair=(cair,1.1)),segura)
 zc=b.osso('head').head_local.z;zo=b.osso('eye_l').head_local;zs=b.osso('spine_03').head_local.z;zb=zs+.115
 # ---------------- blusa de linho com colete de couro atacado à frente
 bl_=item(b,'toigo_basic_tucked_t-shirt',obra('padeira_linho',90,0,'linho',9),1,.3);textura('toigo_basic_tucked_t-shirt.jpg','padeira_linho',1024,lambda x:.86+(x-np.median(x))*1.6)
@@ -81,9 +81,9 @@ for k in range(3):
 S=np.concatenate(FS);Wt=np.zeros((len(S),len(b.nomes)),np.float32);poe_fios(b,S,rng.uniform(.0005,.0007,len(S)),tons(len(S),base),'neck_01',so_perto=1);poe_fios(b,S[::12][:,::2],.0036,tons(len(S[::12]),base),'neck_01',so_longe=1)
 B,c=sobrancelhas(b,pl,'eyebrow006',base*.6,1500);poe_fios(b,B,rng.uniform(.0001,.00014,len(B)),c,so_perto=1);poe_fios(b,B[::8][:,[0,2,4]],.0007,c[::8],so_longe=1);olhos(b)
 # ---------------- pá de forno
-L=1.72;ca=tubo('cabo',[(.0,.0012*math.sin(i*1.7),-.34+L*i/29) for i in range(30)],[.0165+.0008*math.sin(i*2.1) for i in range(30)],14,cima=(1,0,0));z0=L-.36;con=[]
-for k in range(40):a=2*math.pi*k/40;x=.17*math.copysign(abs(math.cos(a))**.7,math.cos(a));zz=.24*math.copysign(abs(math.sin(a))**.8,math.sin(a));con.append((x*(1-.25*max(0,-zz/.24)),zz+z0+.22))
+L=1.30;ca=tubo('cabo',[(.0,.0012*math.sin(i*1.7),-.28+L*i/29) for i in range(30)],[.0165+.0008*math.sin(i*2.1) for i in range(30)],14,cima=(1,0,0));z0=L-.28-.02;con=[]
+for k in range(40):a=2*math.pi*k/40;x=.125*math.copysign(abs(math.cos(a))**.7,math.cos(a));zz=.18*math.copysign(abs(math.sin(a))**.8,math.sin(a));con.append((x*(1-.25*max(0,-zz/.18)),zz+z0+.165))
 bm=bmesh.new();f=bm.faces.new([bm.verts.new((x,-.009,zz)) for x,zz in con]);r=bmesh.ops.extrude_face_region(bm,geom=[f]);[setattr(v,'co',v.co+Vector((0,.018,0))) for v in r['geom'] if isinstance(v,bmesh.types.BMVert)];me=bpy.data.meshes.new('lamina');bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(me);bm.free();lm=bpy.data.objects.new('lamina',me);bpy.context.collection.objects.link(lm);bisela(lm,.005,3)
-pa=junta_pecas('pa',[ca,lm]);P=pontos(pa.data);por_uv(pa,np.stack([P[:,0]*2.2+P[:,1],P[:,2]*.9],1));v=1+.35*ruido_suave(P*[1,1,.15],60,3)[:,0];far=sm(z0+.30,z0+.46,P[:,2]);tinge(pa,(np.array((.50,.29,.13))*v[:,None])*(1-.55*far[:,None]));move(pa,Matrix.Rotation(math.radians(65),4,'Z'));b.veste_osso(pa,'pa',.6,obra('0',62,0,'madeira',1))
+pa=junta_pecas('pa',[ca,lm]);P=pontos(pa.data);por_uv(pa,np.stack([P[:,0]*2.2+P[:,1],P[:,2]*.9],1));v=1+.35*ruido_suave(P*[1,1,.15],60,3)[:,0];far=sm(z0+.22,z0+.34,P[:,2]);tinge(pa,(np.array((.50,.29,.13))*v[:,None])*(1-.55*far[:,None]));move(pa,Matrix.Rotation(math.radians(65),4,'Z'));b.veste_osso(pa,'pa',.6,obra('0',62,0,'madeira',1))
 acaba_pele(b,esc*.8,[bl_,sa,bo],[bl_,co,sa,le]);[acrescenta_ao(o,b.sombra_propria(o,[b.pele,co,sa,av],raios=10)) for o in(co,av,ci,le)]
 _g=mov.grava;mov.grava=lambda:_g(('pa',));exporta(b,mov)

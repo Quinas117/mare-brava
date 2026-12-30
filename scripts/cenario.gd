@@ -51,6 +51,19 @@ func construir(qual: int) -> void:
 		add_child(_longe[qual])
 	vida.construir(qual)
 
+## Deita fora as arenas que não estão a uso. O cais fica sempre: é o do menu, e dele vêm as bandeiras e as gaivotas.
+func largar_outras() -> void:
+	for i in _fixos.keys():
+		if i in [0, arena]:
+			continue
+		_fixos[i].queue_free()
+		_fixos.erase(i)
+		if _longe.has(i):
+			_longe[i].queue_free()
+			_longe.erase(i)
+		vida.largar(i)
+		Realista.largar(i)
+
 ## Troca a arena que se vê.
 func vestir(qual: int) -> void:
 	construir(qual)

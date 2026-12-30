@@ -12,6 +12,7 @@ var balao := preload("res://scripts/balao.gd").new()
 var sair_licao: Saltar
 var progresso := Campanha.new()
 var resto := 0.0
+var _pedido := 0      # a última troca de arena pedida
 var premida := Vector2.ZERO
 var arrasta := false
 var preparacao := Preparacao.new()
@@ -89,11 +90,24 @@ func _parar() -> void:
 
 ## Mostra um menu por cima de uma arena. Se for preciso trocá-la, a maré tapa o ecrã enquanto muda.
 func _na_arena(qual: int, menu: Callable) -> void:
+	_pedido += 1
+	var pedido := _pedido
 	if arena.cenario.arena != qual:
-		if not Preparacao.imediata:
+		if Preparacao.imediata:
+			arena.cenario.vestir(qual)
+		else:
+			Realista.pedir(qual)
 			menus.tapar()
 			await get_tree().create_timer(0.5).timeout
-		arena.cenario.vestir(qual)
+			while Realista.a_ler(qual):
+				await get_tree().process_frame
+			if pedido != _pedido:  # entretanto pediu-se outra
+				return
+			arena.cenario.vestir(qual)
+			await Preparacao.mostrar(arena, qual)
+			if pedido != _pedido:
+				return
+		arena.cenario.largar_outras()
 		sons.ambiente(qual)
 	menu.call()
 

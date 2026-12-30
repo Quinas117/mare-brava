@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://du7chxjht0k0c"
-path.s3tc="res://.godot/imported/mister_cachecol_eq_n.jpg-e19a60c99519024f04b15934c9ff4186.s3tc.ctex"
+uid="uid://bdshj6dcdd6dk"
+path.s3tc="res://.godot/imported/mister_cachecol_n.jpg-a1090f8042b031b491d352c801f4c325.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://realista/gente/mister_cachecol_eq_n.jpg"
-dest_files=["res://.godot/imported/mister_cachecol_eq_n.jpg-e19a60c99519024f04b15934c9ff4186.s3tc.ctex"]
+source_file="res://realista/gente/mister_cachecol_n.jpg"
+dest_files=["res://.godot/imported/mister_cachecol_n.jpg-a1090f8042b031b491d352c801f4c325.s3tc.ctex"]
 
 [params]
 

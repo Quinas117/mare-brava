@@ -1,6 +1,6 @@
 """Andar com os pés presos ao chão, à velocidade a que cada carta anda no jogo (VEL tem de ser igual a scripts/cartas.gd).
 Uso: andar.py <carta>, depois de gerar a figura. Troca a animação "correr" de realista/gente/<carta>.glb e <carta>_perto.glb, sem tocar no resto do ficheiro.
-Braços e mãos partem da corrida feita por <carta>.py, por isso não correr duas vezes sobre o mesmo modelo: a corrida de origem fica em ferramentas/gente/dados/corrida_<carta>.glb."""
+Braços e mãos partem da corrida feita por <carta>.py, por isso não correr duas vezes sobre o mesmo modelo: a corrida de origem fica em ferramentas/gente/dados/corrida_<carta>.glb. Depois de refazer uma figura, apagar daí corrida_ e golpe_ dela, para se fazerem de novo."""
 import bpy,sys,math,os,json,struct
 from mathutils import Vector,Matrix,Quaternion
 Q=sys.argv[1];AQUI=os.path.dirname(os.path.abspath(__file__));GENTE=AQUI+'/../../realista/gente/';BASE=AQUI+('/dados/ossos_adamastor.glb' if Q=='adamastor' else f'/dados/corrida_{Q}.glb');SAI=os.environ.get('MB_TRABALHO','/tmp/')
@@ -19,6 +19,15 @@ P={**base,**dict(
  baleeiro=dict(T=.90,desce=.028,bal=.020,lado=.030,roda=9,rol=4,incl=5,alto=.12,larg=.02,br=.7),
  adamastor=dict(T=1.70,d=.66,desce=.045,bal=.030,lado=.075,roda=13,rol=7,incl=6,alto=.13,larg=.055,br=.7))[Q]}
 bpy.ops.wm.read_factory_settings(use_empty=True);C=bpy.context;C.scene.render.fps=30
+if not os.path.exists(BASE):   # primeira vez depois de refazer a figura: guarda a corrida e a pose de origem, sem as malhas
+    bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.scene.render.fps=30;bpy.ops.import_scene.gltf(filepath=GENTE+Q+'.glb',bone_heuristic='BLENDER');bpy.context.scene.render.fps=30
+    for o in [o for o in bpy.data.objects if o.type=='MESH']:bpy.data.objects.remove(o)
+    o=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]
+    for t in list(o.animation_data.nla_tracks):o.animation_data.nla_tracks.remove(t)
+    for a in list(bpy.data.actions):
+        if a.name.split('_')[0] not in('correr','parado'):bpy.data.actions.remove(a)
+    bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
+    bpy.ops.export_scene.gltf(filepath=BASE,use_selection=True,export_yup=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_rest_position_armature=True);bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=BASE,bone_heuristic='BLENDER');C.scene.render.fps=30
 arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]
 for o in [o for o in bpy.data.objects if o.type=='MESH']:bpy.data.objects.remove(o)

@@ -26,7 +26,8 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `scripts/gente.gd`: materiais de cada figura e a pose de cada imagem de carta. Os modelos estão em `realista/gente/`: `<carta>.glb` para as partidas e `<carta>_perto.glb`, muito mais detalhado, para o menu e as imagens.
 - `ferramentas/gente/`: um script de Blender por carta. `gente.py` e `movimentos.py` servem as pessoas; o Adamastor é feito de blocos de rocha em `adamastor.py`; `coisas.py` serve o Galo, as Sardinhas, o Elétrico, a Caravela, o Pastel e a Francesinha. Depois de gerar, copiar o resultado para `realista/gente/`, correr `importar.py` e importar no Godot.
 - `ferramentas/gente/andar.py <carta>`: refaz a animação `correr` com os pés presos ao chão, à velocidade da carta em `scripts/cartas.gd`, e troca-a dentro dos dois modelos. Correr outra vez se a velocidade mudar ou se a figura for gerada de novo. No jogo, `Tropa.passada()` acelera ou abranda as pernas.
-- `ferramentas/gente/golpes.py <carta>`: refaz `atacar` com o peso do corpo e junta `aterrar`, nos dois modelos. Ao refazer uma figura, corre primeiro o script dela, depois `andar.py` e por fim este; se o golpe de origem mudar, apaga antes `dados/golpe_<carta>.glb`.
+- `ferramentas/gente/golpes.py <carta>`: refaz `atacar` com o peso do corpo e junta `aterrar`, nos dois modelos. Ao refazer uma figura, corre primeiro o script dela, depois `andar.py` e por fim este; antes destes dois, apaga `dados/corrida_<carta>.glb` e `dados/golpe_<carta>.glb`, para partirem da figura nova.
+- `ferramentas/gente/maos.py`: mãos que agarram. Os dedos fecham até tocarem no cabo, seguram uma placa pela beira ou ficam descontraídos; `fecho()` entra no lugar de `fecha` em `Movimentos`.
 - `ferramentas/gente/aliviar.gd`: corre sozinho ao importar os modelos das partidas. Faz versões mais simples para ver ao longe, tira pestanas, deixa metade dos fios (mais largos) e junta a malha `sombra`. Se for alterado, apagar esses modelos de `.godot/imported/` e importar outra vez.
 - Nas partidas não usar `pele.gdshader`: um só material com SSS_STRENGTH, mesmo a zero, liga passagens a mais no ecrã inteiro. Usar `pele_leve.gdshader`.
 - `ferramentas/gente/povo.py`: peças do Zé Povinho e dos Forcados (barriga, cinta, colete, chapéu) e `Maos`, que prende as mãos a um sítio do corpo durante uma animação. Estas duas figuras têm uma animação a mais: `manguito` e `pega`. A Varina e o Baleeiro usam as mesmas peças.
@@ -43,10 +44,15 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `ferramentas/figuras/`: funções de base usadas por `ferramentas/gente/` e a arena; `arena_jogo.py` faz a arena do cais e `arena_douro.py` a do Douro, com as mesmas peças e as torres de `torres_douro.py`; `chao_pintado.py` e `chao_douro.py` pintam o chão de cada uma. `arenas_3_4.py` faz a Serra e o Vulcão, com as torres e o cenário de `cena_serra.py` e `cena_vulcao.py`, e `chao_3_4.py` pinta os dois chãos. Os caminhos no início dos ficheiros são os do computador onde correram.
 - `scripts/qualidade.gd`: três níveis gráficos, contador de imagens por segundo e descida automática quando o computador não acompanha. No fim de cada partida escreve um resumo em `user://desempenho.txt`.
 - `scripts/preparacao.gd`: cortina inicial, onde se constroem as figuras e se desenha uma vez cada material.
+- `testes/arenas.gd`: confirma, sem ecrã, que só ficam em memória o cais e a arena que se está a ver. As outras leem-se quando fazem falta, com o ecrã tapado pela maré (`_na_arena()` em `scripts/principal.gd`).
 - `testes/gaivotas.gd`: confirma, sem ecrã, que as gaivotas não atravessam torres nem telhados e que só existem nas arenas com `gaivotas` ligado em `scripts/arenas.gd`. Corre-o se mexeres em `Vida.BANDOS`.
 - `testes/torres.gd`: confirma, sem ecrã, que cada arena mostra as suas torres e ruínas.
 - `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios. Com `-- --arena=1`, `2` ou `3`, este, o `peso.gd` e o `paragens.gd` usam o Douro, a Serra ou o Vulcão.
 - `testes/realista.gd`: tira imagens das figuras novas. `testes/peso.gd` mede o peso de uma partida e `testes/qualidade.gd` confirma a descida automática. `testes/paragens.gd` confirma que nada obriga a placa a preparar materiais a meio da partida; corre-o sempre que juntares um material ou um efeito. Com `-- --maximos` usam os gráficos máximos.
+
+## Primeira abertura de uma versão
+
+Da primeira vez que uma versão corre num computador, a placa prepara os efeitos todos e o jogo fica com uns 400 a 600 MB de RAM a mais até fechar. Por isso `scripts/preparacao.gd` desenha tudo, guarda `preparado` em `user://opcoes.cfg` e reinicia o jogo uma vez. Só acontece no jogo exportado. Para o repetir, muda-se a versão ou apaga-se essa linha.
 
 ## Fazer o ficheiro para Windows
 

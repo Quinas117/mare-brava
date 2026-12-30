@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cav5q8s8cmryf"
-path.s3tc="res://.godot/imported/caravela_pedra.jpg-880050b8f93979a06d1dd67b47e1a1f9.s3tc.ctex"
+uid="uid://dhbbt8t001s3n"
+path.s3tc="res://.godot/imported/caravela_latina.jpg-7ce36f1473f1a2f5e7a8b51fa45750c3.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://realista/gente/caravela_pedra.jpg"
-dest_files=["res://.godot/imported/caravela_pedra.jpg-880050b8f93979a06d1dd67b47e1a1f9.s3tc.ctex"]
+source_file="res://realista/gente/caravela_latina.jpg"
+dest_files=["res://.godot/imported/caravela_latina.jpg-7ce36f1473f1a2f5e7a8b51fa45750c3.s3tc.ctex"]
 
 [params]
 

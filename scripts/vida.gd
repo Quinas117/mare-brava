@@ -45,6 +45,13 @@ func construir(arena: int) -> void:
 		luz.omni_attenuation = 1.2
 		ar.add_child(luz)
 
+func largar(arena: int) -> void:
+	for b in _barcos[arena]:
+		b.no.queue_free()
+	_barcos.erase(arena)
+	_ares[arena].queue_free()
+	_ares.erase(arena)
+
 func vestir(arena: int) -> void:
 	_arena = arena
 	_voo.visible = Arenas.DADOS[arena].gaivotas

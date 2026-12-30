@@ -1,4 +1,4 @@
-"""Galo de Barcelos com penas a sério: plumagem preta com brilho, corações e pintas, crista vermelha e cauda às cores."""
+"""Galo de Barcelos com penas a sério: plumagem preta com brilho, corações e pintas, crista vermelha e cauda preta com foices vermelhas. A cor da equipa fica só numa faixa das asas."""
 import sys,os;AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
 exec(open(AQUI+'/gente.py').read());exec(open(AQUI+'/coisas.py').read())
 from movimentos import sen,cos_,chaves
@@ -35,13 +35,13 @@ def cobre(n,so,f,K):
     d=np.array([0,1.,-.42])[None]*(1-pesc-cox).clip(0)[:,None]+pesc[:,None]*np.array([0,.42,-1.])+cox[:,None]*np.array([0,.18,-1.])+np.stack([np.sign(p[:,0])*.35*pesc,0*pesc,0*pesc],1);d=d-nn*(d*nn).sum(1,keepdims=True)*.97+r*.12;alto=sm(1.04,.92,p[:,2])
     L=(.062+.030*sela+pesc*(.030+.050*alto))*(1-.25*cox)*rng.uniform(.8,1.2,n)*f;L=np.where(p[:,2]>1.05,L*.35,L);wd=(.030*(1-pesc)+.013*pesc)*rng.uniform(.85,1.15,n)*f**1.3;wd=np.where(p[:,2]>1.05,wd*.7,wd)
     c=preto+(verde-preto)*rng.random((n,1))*.8+(azulado-preto)*sm(-.2,.6,r[:,:1]);c2=c*2.0;q=pesc>.5;c=np.where(q[:,None],verm*.55*rng.uniform(.6,1.1,(n,1)),c);c2=np.where(q[:,None],ouro*rng.uniform(.7,1.25,(n,1)),c2)
-    lado=np.abs(p[:,0])>.05;hh=coracao((p[:,1]+.115)/.062,(p[:,2]-.63)/.062);cc=(hh<0)&(~q)&(p[:,1]<-.0)&lado;c=np.where(cc[:,None],verm,c);c2=np.where(cc[:,None],verm*1.35,c2);pin=(~q)&(~cc)&(rng.random(n)<.085);c2=np.where(pin[:,None],np.where(rng.random((n,1))<.5,branco,ouro*1.2),c2)
-    o,cv=penas('penas',p-nn*.004,d+nn*.10,nn,L,wd,c,K,.10,.16,1.1,.4,c2,.72);eq=np.repeat((sela>.55)&(p[:,1]>.10),K*3)*1.;cv=np.where(eq[:,None]>0,.9,cv);tinge(o,cv,eq,.0);b.veste(o,np.repeat(np.array([W[sp.kd.find(Vector(q_))[1]] for q_ in p]),K*3,0),1,PN);o[so]=1
+    lado=np.abs(p[:,0])>.05;hh=coracao((p[:,1]+.115)/.062,(p[:,2]-.63)/.062);cc=(hh<0)&(~q)&(p[:,1]<-.0)&lado;c=np.where(cc[:,None],verm,c);c2=np.where(cc[:,None],verm*1.35,c2);pin=(~q)&(~cc)&(sela<.3)&(rng.random(n)<.05);c2=np.where(pin[:,None],branco,c2)
+    o,cv=penas('penas',p-nn*.004,d+nn*.10,nn,L,wd,c,K,.10,.16,1.1,.4,c2,.72);tinge(o,cv,0,.0);b.veste(o,np.repeat(np.array([W[sp.kd.find(Vector(q_))[1]] for q_ in p]),K*3,0),1,PN);o[so]=1
 cobre(7600,'so_perto',1.0,6);cobre(620,'so_longe',2.0,3)
-# ---------------- cauda: foices compridas às cores
+# ---------------- cauda: foices compridas, pretas com brilho verde e algumas vermelhas
 def cauda(n,so,K):
     k=np.arange(n);u=(k+.5)/n;cam=k%3;ang=np.radians(18+96*u+cam*3);ab=np.where(k%2,1,-1)*(.10+.20*rng.random(n))*(1-.6*u);p=np.stack([ab*.10,.245+.01*cam,.715+.03*np.sin(ang)],1).astype(float);d=np.stack([ab,np.cos(ang),np.sin(ang)],1);nn=np.stack([ab*.4,-np.sin(ang),np.cos(ang)],1);L=(.36+.30*np.sin(np.pi*np.clip(u*1.05,0,1))**.8)*rng.uniform(.9,1.08,n)
-    pal=[None,verm*1.1,ouro,np.array((.02,.20,.07)),None,preto*1.5,branco];c=np.array([pal[i%7] if pal[i%7] is not None else (.9,.9,.9) for i in k]);eq=np.array([pal[i%7] is None for i in k])*1.
+    pal=[preto*1.5,verde*1.7,verm*.9,preto*1.5,verde*1.4,azulado*.9];c=np.array([pal[i%6] for i in k]);eq=k*0.
     o,cv=penas('cauda',p,d,-nn*0+nn,L,.062*rng.uniform(.85,1.1,n)*(1.5 if K<7 else 1),c*.55,K,.55,.14,.8,.35,c,.25);tinge(o,cv,np.repeat(eq,K*3),0);w=np.zeros((len(cv),len(b.nomes)),np.float32);w[:,b.nomes.index('cauda')]=1;b.veste(o,w,1,PN);o[so]=1
 cauda(46,'so_perto',14);cauda(21,'so_longe',5)
 # ---------------- asas
@@ -51,8 +51,8 @@ def asa_aberta(k,l,so,K,den,f):
         s=np.linspace(q0,q1,n);i=np.minimum(s.astype(int),2);p=np.array([B[a]+(B[a+1]-B[a])*(v-a) for a,v in zip(i,s)])+pd*sobe;a=np.interp(s,(0,1,2,3),dirs);d=np.stack([k*np.sin(np.radians(a)),np.cos(np.radians(a)),0*a-.02],1);o,cv=penas(nome,p-d*.02,d,np.repeat(pd[None],n,0),np.interp(s,(0,1,2,3),L)*rng.uniform(.96,1.04,n),wd*f,np.broadcast_to(c,(n,3)),K,.10,.10,.9,.45,np.broadcast_to(c2,(n,3)),m);tinge(o,cv,eq,0);w=np.zeros((len(cv),len(b.nomes)),np.float32);w[np.arange(len(cv)),np.repeat([osso(f'asa{a+1}_{l}') for a in i],K*3)]=1;b.veste(o,w,1,PN);o[so]=1
     fila('remiges',.3,3,int(24*den),(2,2,14,72),(.24,.30,.36,.42),.056,preto*1.3,azulado*1.8,0,0)
     fila('cob1',.15,2.9,int(26*den),(2,2,12,66),(.17,.20,.22,.22),.050,(.9,.9,.9),(.9,.9,.9),1,.008)
-    fila('cob2',.1,2.8,int(28*den),(2,2,10,60),(.115,.13,.14,.13),.040,verm*.8,verm*1.2,0,.016);fila('cob3',.05,2.7,int(30*den),(4,4,8,50),(.075,.08,.085,.08),.032,ouro*.7,ouro*1.2,0,.022);fila('cob4',.05,2.7,int(32*den),(4,4,8,40),(.045,.05,.05,.05),.030,preto*1.4,verde*1.5,0,.028)
-    if so=='so_perto':fila('bordo',.0,2.8,46,(-2,0,4,30),(.035,.035,.035,.035),.026,preto,branco,0,.026)
+    fila('cob2',.1,2.8,int(28*den),(2,2,10,60),(.115,.13,.14,.13),.040,preto*1.3,verde*1.3,0,.016);fila('cob3',.05,2.7,int(30*den),(4,4,8,50),(.075,.08,.085,.08),.032,verm*.55,verm*.95,0,.022);fila('cob4',.05,2.7,int(32*den),(4,4,8,40),(.045,.05,.05,.05),.030,preto*1.4,verde*1.5,0,.028)
+    if so=='so_perto':fila('bordo',.0,2.8,46,(-2,0,4,30),(.035,.035,.035,.035),.026,preto,preto*1.5,0,.026)
     br=tubo('osso_asa',[*(B[0]*(1-t)+B[1]*t for t in(0,.5)),*(B[1]*(1-t)+B[2]*t for t in(0,.5)),*(B[2]*(1-t)+B[3]*t for t in(0,.5,.9))],[.030,.028,.024,.020,.017,.012,.006],10);tinge(br,preto);uv_caixa(br,4);b.veste(br,b.pesos_ossos(pontos(br.data),[f'asa{i}_{l}' for i in(1,2,3)],6),.3 if so=='so_perto' else 1,PN);br[so]=1
 def asa_fechada(k,l,so,K,den,f):
     tc=sp.bv
@@ -61,7 +61,7 @@ def asa_fechada(k,l,so,K,den,f):
         for q in P0:h=tc.ray_cast(Vector(q),Vector((-k,0,0)));h=h if h[0] is not None else tc.find_nearest(Vector(q));p.append(h[0]);nn.append(h[1])
         p=np.array(p);nn=norm(np.array(nn)*.5+[k,0,.1]);a=np.radians(ang[0]+(ang[1]-ang[0])*s);d=np.stack([0*s,np.cos(a),np.sin(a)],1);o,cv=penas(nome,p+nn*sobe,d,nn,(L[0]+(L[1]-L[0])*s),wd*f,np.broadcast_to(c,(n,3)),K,.16,.16,.9,.5,np.broadcast_to(c2,(n,3)),m);tinge(o,cv,eq,0);w=np.zeros((len(cv),len(b.nomes)),np.float32);w[:,b.nomes.index('fecha_'+l)]=1;b.veste(o,w,1,PN);o[so]=1
     N_=lambda q:max(3,int(q*den))
-    fila('f1',.02,.10,.55,.66,N_(9),(-22,-8),(.24,.22),.048,preto*1.3,azulado*1.8,0,.010);fila('f2',-.04,.10,.56,.72,N_(13),(-26,-14),(.20,.17),.046,(.9,.9,.9),(.9,.9,.9),1,.020);fila('f3',-.08,.06,.575,.735,N_(12),(-28,-16),(.12,.10),.040,verm*.8,verm*1.2,0,.030);fila('f4',-.11,.03,.585,.74,N_(12),(-28,-18),(.085,.075),.034,ouro*.7,ouro*1.2,0,.036);fila('f5',-.135,.00,.60,.745,N_(13),(-30,-20),(.06,.055),.032,preto*1.4,verde*1.5,0,.040);fila('f6',-.15,-.03,.62,.745,N_(12),(-30,-20),(.045,.04),.030,preto,branco,0,.040)
+    fila('f1',.02,.10,.55,.66,N_(9),(-22,-8),(.24,.22),.048,preto*1.3,azulado*1.8,0,.010);fila('f2',-.04,.10,.56,.72,N_(13),(-26,-14),(.20,.17),.046,(.9,.9,.9),(.9,.9,.9),1,.020);fila('f3',-.08,.06,.575,.735,N_(12),(-28,-16),(.12,.10),.040,preto*1.3,verde*1.3,0,.030);fila('f4',-.11,.03,.585,.74,N_(12),(-28,-18),(.085,.075),.034,verm*.55,verm*.95,0,.036);fila('f5',-.135,.00,.60,.745,N_(13),(-30,-20),(.06,.055),.032,preto*1.4,verde*1.5,0,.040);fila('f6',-.15,-.03,.62,.745,N_(12),(-30,-20),(.045,.04),.030,preto,preto*1.5,0,.040)
 for k,l in((1,'l'),(-1,'r')):
     for q in(asa_aberta,asa_fechada):q(k,l,'so_perto',9,1.0,1.0);q(k,l,'so_longe',4,.5,1.8)
 # ---------------- cabeça: crista, barbelas, bico e olhos

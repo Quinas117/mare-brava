@@ -6,7 +6,7 @@ extends RefCounted
 const PASTA := "res://realista/gente/"
 const EQUIPA := [Color(0.016, 0.062, 0.33), Color(0.62, 0.17, 0.012)]  # em luz linear
 
-const PELES := {"fadista": {"barba_forca": 0.0, "cor_cabelo": Color(0.09, 0.07, 0.06)}, "mister": {"cor_cabelo": Color(0.42, 0.40, 0.39)}, "viriato": {"cor_cabelo": Color(0.20, 0.14, 0.10)}, "padeira": {"barba_forca": 0.0, "cor_cabelo": Color(0.28, 0.19, 0.12)},
+const PELES := {"fadista": {"barba_forca": 0.0, "cor_cabelo": Color(0.09, 0.07, 0.06)}, "mister": {"cor_cabelo": Color(0.66, 0.61, 0.54)}, "viriato": {"cor_cabelo": Color(0.20, 0.14, 0.10)}, "padeira": {"barba_forca": 0.0, "cor_cabelo": Color(0.28, 0.19, 0.12)},
 	"afonso": {"cor_cabelo": Color(0.20, 0.13, 0.08), "barba_forca": 0.3}, "teresa": {"cor_cabelo": Color(0.16, 0.10, 0.07), "barba_forca": 0.0},
 	"sebastiao": {"barba_forca": 0.0, "cor_cabelo": Color(0.42, 0.26, 0.16)},
 	"zepovinho": {"cor_cabelo": Color(0.22, 0.14, 0.09), "barba_forca": 0.35}, "forcados": {"cor_cabelo": Color(0.14, 0.09, 0.06), "barba_forca": 0.15},
@@ -114,11 +114,12 @@ static func _centros() -> PackedVector3Array:
 ## Como cada figura posa para a imagem da carta: animação, segundo, rotação, câmara (de, para, abertura).
 const POSES := {
 	"craque": ["atacar", 0.27, -28.0, Vector3(0.4, 1.35, 4.6), Vector3(0.0, 0.86, 0.0), 26.0],
-	"padeira": ["parado", 0.0, 14.0, Vector3(0.2, 1.7, 4.0), Vector3(0.0, 1.20, 0.0), 21.0],
+	"padeira": ["parado", 0.0, 14.0, Vector3(0.1, 1.7, 4.4), Vector3(-0.12, 1.24, 0.0), 23.5],
 	"viriato": ["parado", 0.3, 8.0, Vector3(0.2, 1.6, 4.0), Vector3(0.0, 1.17, 0.0), 23.0],
-	"mister": ["parado", 0.9, 14.0, Vector3(0.2, 1.65, 3.6), Vector3(0.0, 1.22, 0.0), 21.0],
+	"mister": ["parado", 0.9, 14.0, Vector3(0.25, 1.65, 3.6), Vector3(0.05, 1.22, 0.0), 21.5],
 	"caretos": ["parado", 0.3, -16.0, Vector3(0.2, 1.5, 4.0), Vector3(0.0, 1.06, 0.0), 23.0],
 	"fadista": ["parado", 0.4, 10.0, Vector3(0.2, 1.6, 3.8), Vector3(0.0, 1.14, 0.0), 23.0],
+	"sebastiao": ["parado", 0.3, 6.0, Vector3(0.1, 1.7, 3.9), Vector3(-0.06, 1.36, 0.0), 21.0],
 	"zepovinho": ["manguito", 0.62, 10.0, Vector3(0.2, 1.55, 4.0), Vector3(-0.05, 1.33, 0.0), 19.5],
 	"forcados": ["parado", 0.4, 12.0, Vector3(0.2, 1.6, 3.9), Vector3(0.0, 1.27, 0.0), 20.5],
 	"varina": ["parado", 0.5, 16.0, Vector3(0.2, 1.75, 4.6), Vector3(0.03, 1.52, 0.0), 19.5],
@@ -128,7 +129,7 @@ const POSES := {
 	"galo": ["parado", 0.4, 55.0, Vector3(0.2, 1.0, 4.0), Vector3(0.02, 0.62, 0.0), 21.0],
 	"sardinhas": ["correr", 0.10, 62.0, Vector3(0.1, 0.62, 2.2), Vector3(0.0, 0.27, 0.0), 21.0],
 	"eletrico": ["parado", 0.0, 38.0, Vector3(0.3, 1.5, 6.4), Vector3(0.0, 0.88, 0.0), 23.0],
-	"caravela": ["parado", 0.6, 58.0, Vector3(0.3, 1.5, 5.6), Vector3(0.0, 0.92, 0.0), 22.0],
+	"caravela": ["parado", 0.6, 36.0, Vector3(0.3, 2.0, 5.6), Vector3(0.0, 0.86, 0.0), 24.0],
 	"pastel": ["parado", 0.0, 0.0, Vector3(0.1, 1.9, 2.4), Vector3(0.0, 0.10, 0.0), 21.0],
 }
 
