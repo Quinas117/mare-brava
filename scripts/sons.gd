@@ -21,6 +21,7 @@ const FALA_ABAFADA := -9.0  # uma fala minha enquanto outra carta fala por cima
 const FALA_INIMIGA_ABAFADA := -10.0
 const BOCAS := 8  # quatro cartas de cada lado: a energia não chega para mais dentro do tempo de uma fala
 const FINAIS := {"vitoria": 4.2, "derrota": 3.2}  # segundos que a música espera depois destes sons
+const DITO := -8.0  # quanto baixa a música enquanto alguém fala na apresentação ou na lição
 const LADOS := {"Esquerda": -0.55, "Meio": 0.0, "Direita": 0.55}
 
 var volume := {"Musica": 0.6, "Efeitos": 0.8, "Vozes": 0.9}
@@ -29,6 +30,7 @@ var _efeitos := {}
 var _vozes: Array[AudioStreamPlayer] = []
 var _falas := {}
 var _bocas: Array[AudioStreamPlayer] = []  # quem diz as falas, da mais recente para a mais antiga
+var _dita := AudioStreamPlayer.new()  # falas da apresentação e da lição
 var _ultima := {}
 var _versao := {}
 var _musicas := {}
@@ -63,6 +65,8 @@ func _ready() -> void:
 		b.bus = "Vozes"
 		add_child(b)
 		_bocas.append(b)
+	_dita.bus = "Vozes"
+	add_child(_dita)
 	for nome in ["menu", "partida", "final"]:
 		_musicas[nome] = _ciclo("musica_" + nome)
 	for i in VOZES:
@@ -92,6 +96,7 @@ func _ciclo(nome: String) -> AudioStreamOggVorbis:
 
 func _process(dt: float) -> void:
 	_afinar_falas(dt)
+	_abafar_musica(dt)
 	_gaivota -= dt
 	if _gaivota < 0:
 		_gaivota = randf_range(14, 34)
@@ -180,6 +185,32 @@ func falar(quem: String, inimiga := false) -> void:
 	boca.set_meta("inimiga", inimiga)
 	boca.volume_db = FALA_INIMIGA if inimiga else 0.0
 	boca.play()
+
+## Fala de guiao.gd. Só se ouve uma de cada vez.
+func dizer(nome: String) -> void:
+	_dita.stream = _dito(nome)
+	_dita.play()
+
+func calar_dizer() -> void:
+	_dita.stop()
+	_dita.stream_paused = false
+
+## Pára e retoma a fala, com a pausa.
+func suspender(sim: bool) -> void:
+	_dita.stream_paused = sim
+
+func duracao(nome: String) -> float:
+	return _dito(nome).get_length()
+
+func _dito(nome: String) -> AudioStream:
+	return load("res://sons/falas/%s.ogg" % nome)
+
+## Baixa a música enquanto alguém fala.
+func _abafar_musica(dt: float) -> void:
+	var i := AudioServer.get_bus_index("Musica")
+	var cheio := linear_to_db(maxf(0.01, volume.Musica))
+	var certo := cheio + (DITO if _dita.playing and not _dita.stream_paused else 0.0)
+	AudioServer.set_bus_volume_db(i, clampf(move_toward(AudioServer.get_bus_volume_db(i), certo, dt * 20.0), cheio + DITO, cheio))
 
 func a_falar() -> bool:
 	return _bocas.any(func(b: AudioStreamPlayer) -> bool: return b.playing)

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Confirma que a placa não tem de preparar materiais a meio de uma partida, que é o que faz o jogo parar.
 ## Precisa de ecrã: godot --resolution 320x180 --path . -s res://testes/paragens.gd [-- --douro]
+## Com -- --licao mede antes a apresentação, a lição e o fim, seguidos.
 ## "a parar" tem de dar 0. Se subir, falta desenhar o material novo em preparacao.gd ou guardá-lo em vez de o apagar.
 var n := 0
 var j: Node
@@ -20,6 +21,8 @@ func _process(_d: float) -> bool:
 	n += 1
 	if n < 14:
 		return false
+	if OS.get_cmdline_user_args().has("--licao"):
+		return _licao()
 	if n == 14:
 		j.set_process(false)
 		j._comecar("bravo")
@@ -54,4 +57,36 @@ func _process(_d: float) -> bool:
 	print("materiais preparados a meio da partida: %d a parar, %d por trás; %d descidas de gráficos em %.0f s de jogo" % [a_parar, por_tras, degraus, j.p.t])
 	print("efeitos desenhados: ", vistos.keys())
 	quit(1 if a_parar > 0 or vistos.size() < 4 else 0)
+	return true
+
+func _licao() -> bool:
+	var agora := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+	if n == 14:
+		j.set_process(false)
+	if n == 17:
+		a_parar = agora
+		j._apresentar()
+	if n < 18:
+		return false
+	for i in 4:
+		j._process(0.1)
+	if j.licao != null and j.filme == null and not vistos.has("licao"):
+		vistos["licao"] = n
+		j.p.energia[0] = 10.0
+	if vistos.has("licao") and j.licao != null and j.filme == null:
+		var de: int = n - vistos["licao"]
+		if de == 6:
+			for k in 4:  # uma de cada, as da mão da lição, e os Caretos dela
+				j.p.energia[0] = 10.0
+				j.p.jogar(0, 0, Vector2(9, 5) if k % 2 == 0 else Vector2(9, 13))
+		if de == 60:
+			j.p.torres(1)[2].vida = 0.0
+			j.licao.parada = false
+			j.licao._ir("cerco", 5)
+	if j.filme != null:
+		vistos["filme"] = true
+	if n < 600 and not (vistos.has("licao") and j.menus.aberto()):
+		return false
+	print("apresentação, lição e fim: %d a parar em %d imagens; vistos %s, menu aberto %s" % [agora - a_parar, n, vistos.keys(), j.menus.aberto()])
+	quit(1 if agora - a_parar > 0 or not j.menus.aberto() else 0)
 	return true

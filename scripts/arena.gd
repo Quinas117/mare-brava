@@ -24,6 +24,7 @@ class Caco:
 var p: Partida
 var t := 0.0
 var fracao := 0.0
+var parada := false  # o campo espera pelo jogador: as tropas ficam quietas, o mar não
 var carta := ""
 var rato := Vector2.ZERO
 var _tropas := {}   # id da tropa -> nó e rumo
@@ -167,6 +168,16 @@ func limpar() -> void:
 		e.comecar()
 		e.acabar()
 
+## Tira as tropas de campo sem mexer nas torres nem nas ruínas.
+func recolher_tropas() -> void:
+	for id in _tropas.keys():
+		if _tropas[id].has("anim"):
+			_arrumar(_tropas[id])
+			_tropas.erase(id)
+	for c in _caidos:
+		_arrumar(c)
+	_caidos.clear()
+
 func avancar(dt: float) -> void:
 	t += dt
 	if p == null:
@@ -175,7 +186,7 @@ func avancar(dt: float) -> void:
 	var vivas := {}
 	for u in p.tropas:
 		vivas[u.id] = true
-		_mostrar(u, dt)
+		_mostrar(u, 0.0 if parada else dt)
 	for id in _tropas.keys():
 		if not vivas.has(id):
 			if _tropas[id].has("anim"):
@@ -224,7 +235,9 @@ func _novo_real(u: Tropa) -> Dictionary:
 	add_child(no)
 	var x := {"no": no, "rumo": 0.0 if u.lado == 0 else PI, "capa": null, "passo": 0.0}
 	if u.torre:
-		x.fig = Realista.torre(u.tipo, u.lado, cenario.arena)
+		var dela := p.licao and u.tipo == "castelo" and u.lado == 1
+		x.fig = Realista.castelo_de_teresa() if dela else Realista.torre(u.tipo, u.lado, cenario.arena)
+		x.dama = x.fig.get_node_or_null("Teresa")
 		x.arena = cenario.arena
 		x.bandeira = x.fig.get_node_or_null("Bandeira")
 	else:
@@ -253,6 +266,12 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 			m.material_overlay = capa
 	x.no.position = Vector3(q.x, 0, q.y)
 	if u.torre:
+		if x.dama != null:  # ralha enquanto lhe batem no castelo
+			x.dama.visible = cenario.plano.is_empty()  # nos filmes entra a versão detalhada
+			var ap: AnimationPlayer = x.dama.get_meta("anim")
+			if u.dor > 0.05 and ap.current_animation != "ralhar":
+				ap.play("ralhar", 0.2)
+			ap.advance(dt)
 		if x.bandeira != null:  # arriada enquanto o castelo não entra na defesa
 			x.bandeira.position.y = move_toward(x.bandeira.position.y, 5.1 if p.castelo_acordado[u.lado] else 4.3, dt)
 		if u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:

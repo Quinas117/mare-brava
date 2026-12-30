@@ -15,6 +15,7 @@ var _abalo := 0.0
 var _vista := 1.0
 var _vista_alvo := 1.0
 var _t := 0.0
+var plano := []        # onde está a câmara, para onde olha e a abertura, enquanto um filme a comanda
 const CAMARA := Vector3(16, 43.1, 29.4)
 const OLHAR := Vector3(16, 0, 8.35)
 
@@ -71,8 +72,11 @@ func avancar(dt: float, nivel: float) -> void:
 	var k := smoothstep(0.0, 1.0, _vista)
 	camara.look_at_from_position(CAMARA.lerp(Arenas.DADOS[arena].camara, k), OLHAR.lerp(Arenas.DADOS[arena].olhar, k))
 	camara.fov = lerpf(24, 30, k)
+	if not plano.is_empty():
+		camara.look_at_from_position(plano[0], plano[1])
+		camara.fov = plano[2]
 	if _longe.has(arena):
-		_longe[arena].visible = _vista > 0.0
+		_longe[arena].visible = _vista > 0.0 or not plano.is_empty()
 	_agua.position.y = lerpf(-0.78, -0.38, nivel)
 	_areia.position.y = lerpf(-0.62, -1.35, nivel)
 	vida.avancar(dt, _agua.position.y)

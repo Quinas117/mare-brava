@@ -9,6 +9,8 @@ signal inicio
 signal abrir_campanha
 signal jogar_campanha
 signal desistir
+signal ver_licao
+signal ver_apresentacao
 signal subir(menu: Callable)  # passar à arena nova e só depois abrir este menu
 
 const X := 64.0
@@ -71,7 +73,7 @@ func inicial() -> void:
 	_som(c)
 	c.pressed.connect(func(): abrir_campanha.emit())
 	coluna.add_child(c)
-	_fila([["Como se joga", ajuda], ["Opções", opcoes.bind(inicial)], ["Sair", get_tree().quit]])
+	_fila([["Aprender", aprender], ["Opções", opcoes.bind(inicial)], ["Sair", get_tree().quit]])
 	var v := _texto("Versão " + str(ProjectSettings.get_setting("application/config/version")), 16)
 	v.modulate.a = 0.65
 	_mostrar()
@@ -106,10 +108,14 @@ func _baralho(atual: Array, trancadas: Dictionary, voltar: Callable, mudar: Call
 	_mostrar()
 	e.focar()
 
-func ajuda() -> void:
+func aprender() -> void:
 	_abrir(0.62, inicial)
 	coluna.size.x = 640
-	_titulo("Como se joga", 52)
+	coluna.add_theme_constant_override("separation", 12)
+	_titulo("Aprender", 52)
+	_primeiro = _botao("Jogar a lição", func(): ver_licao.emit(), "Principal")
+	_fila([["As cartas", cartas], ["Ver a apresentação", func(): ver_apresentacao.emit()]])
+	_espaco(2)
 	for x in [
 		["Ganhar", "Derruba o castelo do bot, ou acaba com mais torres derrubadas. Em caso de empate, perde quem tiver a torre mais fraca."],
 		["Jogar cartas", "Arrasta uma carta para o teu lado do campo. As tropas andam e atacam sozinhas."],
@@ -144,9 +150,45 @@ func ajuda() -> void:
 		teclas.add_child(faz)
 	coluna.add_child(teclas)
 	_espaco(4)
-	_primeiro = _botao("Voltar", inicial)
-	_primeiro.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_primeiro.custom_minimum_size.x = 180
+	var b := _botao("Voltar", inicial)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size.x = 180
+	_mostrar()
+
+## O que cada carta faz.
+func cartas() -> void:
+	_abrir(Mare.CHEIA, aprender)
+	var v := VerCartas.new()
+	v.montar(retratos, sons)
+	painel.add_child(v)
+	var b := _botao("Voltar", aprender)
+	b.reparent(painel)
+	b.position = Vector2(X, 636)
+	b.size = Vector2(180, 52)
+	_mostrar()
+	v.focar()
+
+func pausa_licao() -> void:
+	var seguir := func(): continuar.emit()
+	_abrir(0.445, seguir)
+	_titulo("Pausa", 84)
+	_espaco(6)
+	_primeiro = _botao("Continuar", seguir, "Principal")
+	_botao("Recomeçar a lição", func(): ver_licao.emit())
+	_botao("Opções", opcoes.bind(pausa_licao))
+	_botao("Sair da lição", func(): inicio.emit())
+	_mostrar()
+
+func fim_licao() -> void:
+	_abrir(0.55, func(): inicio.emit())
+	coluna.size.x = 560
+	_titulo("Já sabes jogar", 64)
+	_espaco(2)
+	_texto("O que é verdade", 27).add_theme_color_override("font_color", Desenho.SOL)
+	_texto(Guiao.VERDADE, 23)
+	_espaco(6)
+	_primeiro = _botao("Jogar", func(): jogar.emit(nivel), "Principal")
+	_botao("Menu inicial", func(): inicio.emit())
 	_mostrar()
 
 func opcoes(voltar: Callable) -> void:
@@ -341,7 +383,7 @@ func tapar() -> void:
 ## Continua a onda do ecrã de espera, que acabou com a água a tapar tudo.
 func descobrir() -> void:
 	mare.cobertura = Mare.CHEIA
-	mare.correr(0.445, 1.1)
+	mare.correr(0.445 if aberto() else Mare.FORA, 1.1)
 
 func fechar() -> void:
 	_largar_painel()
@@ -359,9 +401,9 @@ func ecra_inteiro() -> bool:
 
 func por_ecra_inteiro(sim: bool) -> void:
 	get_window().mode = Window.MODE_FULLSCREEN if sim else Window.MODE_WINDOWED
-	_guardar("ecra", "inteiro", sim)
+	guardar("ecra", "inteiro", sim)
 
-func _guardar(parte: String, nome: String, valor: Variant) -> void:
+func guardar(parte: String, nome: String, valor: Variant) -> void:
 	var f := ConfigFile.new()
 	f.load(Sons.FICHEIRO)  # se ainda não existir, começa vazio
 	f.set_value(parte, nome, valor)
@@ -370,7 +412,7 @@ func _guardar(parte: String, nome: String, valor: Variant) -> void:
 func _escolher_mar(qual: String) -> void:
 	nivel = qual
 	mare.agitar(MARES[qual][2])
-	_guardar("jogo", "mar", qual)
+	guardar("jogo", "mar", qual)
 
 # --- peças -----------------------------------------------------------------
 

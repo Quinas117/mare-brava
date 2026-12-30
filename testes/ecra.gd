@@ -19,9 +19,9 @@ func _process(_d: float) -> bool:
 	n += 1
 	if n == 9:
 		_foto("menu0")
-		j.menus.ajuda()
+		j.menus.aprender()
 	if n == 11:
-		_foto("ajuda")
+		_foto("aprender")
 		j._menu_inicial()
 	if n == 14:
 		_foto("menu")

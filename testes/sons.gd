@@ -38,6 +38,7 @@ func _correr() -> void:
 	root.add_child(s)
 	await process_frame
 	_ver(s._efeitos.values().all(func(x: AudioStream) -> bool: return x != null), "os %d ficheiros de efeitos abrem" % s._efeitos.size())
+	_ver(Guiao.FALAS.keys().all(func(x: String) -> bool: return s.duracao(x) > 0.4), "as %d falas da apresentação e da lição abrem" % Guiao.FALAS.size())
 	_ver(s._musicas.values().all(func(x: AudioStreamOggVorbis) -> bool: return x != null and x.loop), "as músicas abrem e repetem")
 	for quem in Cartas.CARTAS.keys() + Cartas.TORRES.keys():
 		if not Sons.VERSOES.has(Sons.GOLPES.get(quem, "toque")):

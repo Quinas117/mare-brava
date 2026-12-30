@@ -6,6 +6,10 @@ var ia: Adversario
 var nivel := "calmo"
 var a_jogar := false
 var em_campanha := false
+var licao: Licao      # só durante a lição
+var filme: Filme      # só durante a apresentação ou o fim da lição
+var balao := preload("res://scripts/balao.gd").new()
+var sair_licao: Saltar
 var progresso := Campanha.new()
 var resto := 0.0
 var premida := Vector2.ZERO
@@ -42,10 +46,21 @@ func _ready() -> void:
 	menus.jogar_campanha.connect(_comecar_campanha)
 	menus.desistir.connect(_desistir)
 	menus.subir.connect(func(menu: Callable): _na_arena(progresso.arena(), menu))
-	_menu_inicial()
-	if DisplayServer.get_name() != "headless":
+	menus.ver_licao.connect(_licao)
+	menus.ver_apresentacao.connect(_apresentacao)
+	$Interface.add_child(balao)
+	sair_licao = Saltar.new("Sair da lição", _menu_inicial)
+	$Interface.add_child(sair_licao)
+	sair_licao.hide()
+	var ecra := DisplayServer.get_name() != "headless"
+	var estreia: bool = ecra and not Preparacao.imediata and not bool(opcoes.get_value("jogo", "apresentado", false))
+	if estreia:
+		_parar()
+	else:
+		_menu_inicial()
+	if ecra:
 		add_child(preparacao)
-		preparacao.pronta.connect(menus.descobrir)
+		preparacao.pronta.connect(_apresentar if estreia else menus.descobrir)
 		preparacao.montar(arena, letra)
 
 func _menu_inicial() -> void:
@@ -60,6 +75,7 @@ func _campanha() -> void:
 func _parar() -> void:
 	a_jogar = false
 	qualidade.relatar()
+	_largar_licao()
 	mao.p = null
 	sons.musica("menu")
 	p = Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO])
@@ -87,6 +103,94 @@ func _montra() -> void:
 		var u := p._nova(x[0], Cartas.CARTAS[x[0]], x[1], Vector2(x[2], x[3]))
 		u.pose = deg_to_rad(x[4])
 
+# --- apresentação e lição --------------------------------------------------
+
+## A apresentação e, a seguir, a lição. Vê-se sozinha da primeira vez que se abre o jogo.
+func _apresentar() -> void:
+	_palco(Partida.new(1, [Cartas.BARALHO, Cartas.BARALHO]))
+	p.licao = true
+	menus.descobrir()
+	_filmar(Guiao.ABERTURA, func():
+		menus.guardar("jogo", "apresentado", true)
+		_licao())
+
+func _apresentacao() -> void:
+	menus.tapar()
+	await get_tree().create_timer(0.5).timeout
+	_apresentar()
+
+## Deixa só a arena à vista, com as torres da partida nova.
+func _palco(nova: Partida) -> void:
+	a_jogar = false
+	_largar_licao()
+	mao.p = null
+	arena.carta = ""
+	arena.limpar()
+	arena.cenario.vestir(0)
+	sons.gaivotas = true
+	p = nova
+	arena.p = p
+	$Interface.visible = false
+	$Interface/Barras.visiveis = false
+
+func _filmar(planos: Array, depois: Callable) -> void:
+	filme = Filme.new(arena, sons, planos)
+	add_child(filme)
+	filme.acabou.connect(func():
+		filme = null
+		arena.cenario.plano = []
+		depois.call())
+
+func _licao() -> void:
+	em_campanha = false
+	var nova := Licao.new()
+	_palco(nova.p)
+	menus.fechar()
+	licao = nova
+	mao.p = p
+	mao.escolhida = -1
+	sair_licao.show()
+	$Interface.visible = true
+	$Interface/Barras.visiveis = true
+	arena.cenario.enquadrar(false)
+	resto = 0.0
+	sons.musica("partida")
+	licao.disse.connect(func(nome: String):
+		sons.dizer(nome)
+		balao.saltar())
+	licao.apontou.connect(func(onde: Vector2, raio: float): arena._abrir_anel(Vector3(onde.x, 0, onde.y), raio, Desenho.SOL, 1.0))
+	licao.comecar()
+	a_jogar = true
+
+func _largar_licao() -> void:
+	licao = null
+	arena.parada = false
+	mao.brilha = ""
+	balao.hide()
+	sair_licao.hide()
+	sons.calar_dizer()
+
+## O castelo cai, D. Teresa rende-se e fica o cartão com o que é verdade.
+func _fim_licao() -> void:
+	a_jogar = false
+	_largar_licao()
+	sons.tocar("vitoria")
+	sons.musica("menu")
+	$Interface.visible = false
+	var desta := p
+	await get_tree().create_timer(1.8).timeout
+	menus.tapar()
+	await get_tree().create_timer(0.5).timeout
+	if p != desta:  # entretanto começou outra coisa
+		return
+	p.tropas = p.torres(0) + p.torres(1)
+	arena.recolher_tropas()
+	mao.p = null
+	menus.descobrir()
+	_filmar(Guiao.FECHO, func():
+		_parar()
+		menus.fim_licao())
+
 func _comecar(qual: String) -> void:
 	em_campanha = false
 	_iniciar(qual, menus.baralho, Cartas.CARTAS.keys())
@@ -96,6 +200,7 @@ func _comecar_campanha() -> void:
 	_iniciar(progresso.nivel(), progresso.baralho, progresso.cartas_do_bot())
 
 func _iniciar(qual: String, baralho: Array, do_bot: Array) -> void:
+	_largar_licao()
 	menus.fechar()
 	$Interface.visible = true
 	nivel = qual
@@ -116,7 +221,11 @@ func _iniciar(qual: String, baralho: Array, do_bot: Array) -> void:
 func _pausa() -> void:
 	a_jogar = false
 	$Interface.visible = false
-	menus.pausa(p, em_campanha)
+	sons.suspender(true)
+	if licao != null:
+		menus.pausa_licao()
+	else:
+		menus.pausa(p, em_campanha)
 
 ## Faz pausa se o jogador mudar para outra janela.
 func _notification(que: int) -> void:
@@ -126,6 +235,7 @@ func _notification(que: int) -> void:
 func _continuar() -> void:
 	menus.fechar()
 	$Interface.visible = true
+	sons.suspender(false)
 	a_jogar = true
 
 func _final() -> void:
@@ -147,20 +257,33 @@ func _desistir() -> void:
 func _process(dt: float) -> void:
 	qualidade.a_medir = a_jogar
 	if a_jogar:
-		resto += minf(dt, 0.1)
+		if licao != null:
+			_seguir_licao(dt)
+		if licao == null or not licao.parada:
+			resto += minf(dt, 0.1)
 		while resto >= Partida.PASSO and not p.acabou:
 			resto -= Partida.PASSO
-			ia.passo()
+			if licao == null:
+				ia.passo()
 			p.passo()
 			_ouvir()
 		arena.fracao = clampf(resto / Partida.PASSO, 0, 1)
 		if p.acabou:
 			_escolher(-1)
-			_final()
+			if licao != null:
+				_fim_licao()
+			else:
+				_final()
 	arena.rato = get_viewport().get_mouse_position()
 	if a_jogar or p.acabou or mao.p == null:
 		arena.avancar(dt)
 	mao.avancar(dt)
+
+func _seguir_licao(dt: float) -> void:
+	licao.avancar(dt)
+	arena.parada = licao.parada
+	mao.brilha = licao.brilha
+	balao.mostrar(licao.fala, licao.numero)
 
 func _ouvir() -> void:
 	for e in p.eventos:
@@ -171,7 +294,9 @@ func _ouvir() -> void:
 			"prolongamento":
 				mao.avisar("Minuto e meio final: energia a dobrar")
 				sons.musica("final")
-			"acordar": mao.avisar("O teu castelo entrou na defesa" if e.lado == 0 else "O castelo inimigo entrou na defesa")
+			"acordar":
+				if licao == null:  # na lição di-lo D. Afonso Henriques
+					mao.avisar("O teu castelo entrou na defesa" if e.lado == 0 else "O castelo inimigo entrou na defesa")
 	p.eventos.clear()
 
 func _escolher(i: int) -> void:
@@ -186,13 +311,27 @@ func _largar(q: Vector2) -> void:
 	if p.energia[0] < Cartas.CARTAS[p.mao[0][i]].custo:
 		sons.tocar("erro")
 		mao.avisar("Ainda não tens energia que chegue")
-	elif p.jogar(0, i, onde):
+	elif licao != null and licao.recusa(p.mao[0][i], onde) != "":
+		sons.tocar("erro")
+		mao.avisar(licao.recusa(p.mao[0][i], onde))
+	elif _jogar(i, onde):
 		_escolher(-1)
 	else:
 		sons.tocar("erro")
 		mao.avisar("Aí não podes pôr essa carta")
 
+func _jogar(i: int, onde: Vector2) -> bool:
+	var qual: String = p.mao[0][i]
+	if not p.jogar(0, i, onde):
+		return false
+	if licao != null:
+		licao.jogou(qual, onde)
+	return true
+
 func _unhandled_input(e: InputEvent) -> void:
+	if filme != null and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		filme.acabar()
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_F11:
 			menus.por_ecra_inteiro(not menus.ecra_inteiro())

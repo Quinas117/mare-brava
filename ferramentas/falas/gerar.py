@@ -22,9 +22,10 @@ AQUI = Path(__file__).parent
 MODELOS = Path(os.environ.get("MB_MODELOS", "modelos"))
 TRABALHO = Path(os.environ.get("MB_TRABALHO", "trabalho"))
 TENTATIVAS = 2
+LOTE = 2  # frases de cada vez: com mais, 15 GB de memória não chegam
 LEITURA = "Bom dia. Hoje vamos ao jardim ver as roseiras e podar as macieiras, antes que chegue o Inverno."
 SOTAQUE = "Native European Portuguese speaker from Lisbon, Portugal, with closed reduced vowels. Not Brazilian. "
-FEMININAS = ("padeira", "fadista", "sardinhas")
+FEMININAS = ("padeira", "fadista", "sardinhas", "teresa")
 
 # carta: (frase de ensaio, descrição da voz)
 VOZES = {
@@ -44,6 +45,8 @@ VOZES = {
     "francesinha": ("Sai uma francesinha! Cuidado, que o molho queima!", "A quick busy young waiter in a noisy tavern, bright energetic male voice, shouting orders."),
     "zepovinho": ("Queres fiado? Toma! Eu pago, mas não me calo!", "A stout cheeky peasant man in his fifties, rough warm rustic voice, mocking, laughing, defiant, very expressive."),
     "forcados": ("Eh, toiro! Anda cá! Esta é de caras, rapazes!", "A brave proud young man in his twenties, strong ringing chest voice, shouting a challenge across an arena."),
+    "afonso": ("Isto ainda não é um reino, mas há de ser. Anda, eu ensino-te.", "A young medieval prince, about twenty, warm bright confident male voice, friendly and witty, storyteller, clear diction, lively."),
+    "teresa": ("Afonso! Já para casa! Quem manda aqui sou eu!", "A proud medieval queen in her forties, offended mother, strong theatrical commanding female voice, scolding loudly."),
 }
 
 # Algumas palavras vão escritas como se dizem, para a voz as ler bem ("môlho", "nêvoeiro"). No jogo não aparecem escritas.
@@ -65,6 +68,21 @@ FALAS = {
     "francesinha": ["Sai uma francesinha!", "Cuidado, que o moulho queima!"],
     "zepovinho": ["Queres fiado? Toma!", "Quem paga sou sempre eu!"],
     "forcados": ["Eh, toiro! Anda cá!", "Esta é de caras, rapazes!"],
+    # apresentação e lição: o texto que se lê no ecrã está em scripts/guiao.gd, pela mesma ordem
+    "afonso": ["Mil cento e vinte e oito. Isto ainda não é um reino. É um condado, e quem manda é a minha mãe.",
+               "Ela tem um castelo. Eu tenho amigos, e vieram de todos os séculos.",
+               "Só me falta quem os comande. Tu serves. Anda, eu ensino-te.",
+               "Escolhe o Craque cá em baixo e larga-o do nosso lado. Para lá do rio manda a minha mãe.",
+               "Cada carta gasta energia, o número está no canto. Ela volta sozinha. Espera um bocadinho.",
+               "Vêm aí três Caretos! Larga a Padeira em cima deles.",
+               "Vês? A pá da Padeira acerta em todos à volta. Contra um grupo, não há melhor.",
+               "A Padeira ficou ferida. Dá-lhe um Pastel de nata. Os feitiços largam-se em qualquer lado.",
+               "Agora nós. O Adamastor à frente, que aguenta, e o Craque atrás, que remata de longe.",
+               "Uma já está! Cuidado: agora o castelo da minha mãe também dispara.",
+               "Falta o castelo. Quem o deitar abaixo ganha logo.",
+               "Acontece. Outra vez.",
+               "E foi mesmo. Obrigado. Agora já sabes: o cais é teu."],
+    "teresa": ["Afonso! Já para casa!", "Fica lá com o condado! Eu vou para a Galiza."],
 }
 
 
@@ -96,11 +114,14 @@ def falar(cartas):
     for c in cartas:
         voz = m.create_voice_clone_prompt(ref_audio=str(AQUI / "referencias" / f"{c}.flac"), ref_text=LEITURA, x_vector_only_mode=False)[0]
         for t in range(1, TENTATIVAS + 1):
-            torch.manual_seed(t)
-            n = len(FALAS[c])
-            w, r = m.generate_voice_clone(text=FALAS[c], language=["Portuguese"] * n, voice_clone_prompt=[voz] * n, max_new_tokens=60)
-            for i, x in enumerate(w, 1):
-                sf.write(TRABALHO / f"{c}{i}_{t}.wav", x, r)
+            for de in range(0, len(FALAS[c]), LOTE):
+                frases = FALAS[c][de:de + LOTE]
+                if all((TRABALHO / f"{c}{de + i}_{t}.wav").exists() for i in range(1, len(frases) + 1)):
+                    continue  # já feitas, se tiver parado a meio
+                torch.manual_seed(t)
+                w, r = m.generate_voice_clone(text=frases, language=["Portuguese"] * len(frases), voice_clone_prompt=[voz] * len(frases), max_new_tokens=130)
+                for i, x in enumerate(w, 1):
+                    sf.write(TRABALHO / f"{c}{de + i}_{t}.wav", x, r)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ var escolhida := -1
 var aviso := ""
 var aviso_t := 0.0
 var retratos := {}
+var brilha := ""     # carta que a lição quer que se jogue
+var _brilho := 0.0
 var _em: Folha  # onde se está a desenhar
 var _folhas := {}
 var titulo: Font = preload("res://fontes/titulo.woff2")
@@ -54,10 +56,11 @@ func avancar(dt: float) -> void:
 		for f: Folha in _folhas.values():
 			f.hide()
 		return
+	_brilho = fmod(_brilho + dt * 4.0, TAU)
 	var m := p.mare()
 	var tem: float = p.energia[0]
 	_folhas.fundo.mostrar([])
-	_folhas.topo.mostrar([ceili(p.tempo_restante()), p.prolongamento, m.baixa, ceili(m.falta), p.pontos(0), p.pontos(1)])
+	_folhas.topo.mostrar([p.licao, ceili(p.tempo_restante()), p.prolongamento, m.baixa, ceili(m.falta), p.pontos(0), p.pontos(1)])
 	_folhas.seguinte.mostrar([retratos[p.fila[0][0]]])
 	for i in 4:
 		if i >= p.mao[0].size():
@@ -65,12 +68,16 @@ func avancar(dt: float) -> void:
 			continue
 		var id: String = p.mao[0][i]
 		# o véu desce de meio em meio píxel
-		_folhas[i].mostrar([id, retratos[id], i == escolhida, ceili(retangulo(i).size.y * 2 * _falta(id))])
+		_folhas[i].mostrar([id, retratos[id], i == escolhida, ceili(retangulo(i).size.y * 2 * _falta(id)), _pulo(i)])
 	_folhas.energia.mostrar([floori(tem), floori(tem * 50), p.energia_dupla()])
 	if aviso_t > 0:
 		_folhas.aviso.mostrar([aviso, _forca_aviso()])
 	else:
 		_folhas.aviso.hide()
+
+## Quanto a carta está levantada, em píxeis, quando a lição a chama.
+func _pulo(i: int) -> int:
+	return roundi(6.0 - 6.0 * cos(_brilho)) if p.mao[0][i] == brilha and i != escolhida else 0
 
 ## Parte da energia que ainda falta para jogar a carta.
 func _falta(id: String) -> float:
@@ -112,6 +119,18 @@ func _placa(r: Rect2, raio := 16) -> void:
 	_em.draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.78), raio, Color.TRANSPARENT, 8), r)
 
 func _topo() -> void:
+	if not p.licao:  # na lição está lá o balão
+		_relogio()
+	for lado in 2:
+		var r := Rect2(16, 10, 184, 44) if lado == 0 else Rect2(1080, 10, 184, 44)
+		_placa(r, 22)
+		_em.draw_circle(Vector2(r.position.x + 24 if lado == 0 else r.end.x - 24, 32), 9, Desenho.EQUIPA[lado], true, -1, true)
+		_texto(letra, Vector2(r.position.x + 42, 41), ["Tu", "Mãe" if p.licao else "Bot"][lado], 21 if p.licao and lado == 1 else 25, Desenho.VIDRADO, 92, HORIZONTAL_ALIGNMENT_LEFT if lado == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+		for i in 3:  # uma coroa por torre derrubada
+			var x := r.position.x + 88 + i * 30 if lado == 0 else r.end.x - 102 - i * 30
+			Desenho.coroa(_em, Vector2(x, 32), Color("f7c04a") if i < p.pontos(lado) else Color(Desenho.VIDRADO, 0.22))
+
+func _relogio() -> void:
 	var s := ceili(p.tempo_restante())
 	var urgente := s <= 10 or p.prolongamento
 	var m := p.mare()
@@ -120,14 +139,6 @@ func _topo() -> void:
 	var cor: Color = Desenho.AREIA if m.baixa else Desenho.ESPUMA
 	var txt: String = ("Maré sobe em %d s" if m.baixa else "Maré desce em %d s") % ceili(m.falta)
 	_texto(letra, Vector2(546, 72), txt, 18, cor, 188, HORIZONTAL_ALIGNMENT_CENTER)
-	for lado in 2:
-		var r := Rect2(16, 10, 184, 44) if lado == 0 else Rect2(1080, 10, 184, 44)
-		_placa(r, 22)
-		_em.draw_circle(Vector2(r.position.x + 24 if lado == 0 else r.end.x - 24, 32), 9, Desenho.EQUIPA[lado], true, -1, true)
-		_texto(letra, Vector2(r.position.x + 42, 41), ["Tu", "Bot"][lado], 25, Desenho.VIDRADO, 92, HORIZONTAL_ALIGNMENT_LEFT if lado == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
-		for i in 3:  # uma coroa por torre derrubada
-			var x := r.position.x + 88 + i * 30 if lado == 0 else r.end.x - 102 - i * 30
-			Desenho.coroa(_em, Vector2(x, 32), Color("f7c04a") if i < p.pontos(lado) else Color(Desenho.VIDRADO, 0.22))
 
 func _seguinte(r: Rect2) -> void:
 	_texto(letra, r.position - Vector2(0, 9), "A seguir", 17, Desenho.VIDRADO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -140,17 +151,17 @@ func _seguinte(r: Rect2) -> void:
 
 func _carta(i: int) -> void:
 	var r := retangulo(i)
-	if i == escolhida:
-		r.position.y -= 14
+	var acesa := i == escolhida or _pulo(i) > 0
+	r.position.y -= 14 if i == escolhida else _pulo(i)
 	var id: String = p.mao[0][i]
 	var d: Dictionary = Cartas.CARTAS[id]
 	var feitico := Cartas.feitico(id)
 	if feitico:
-		if i == escolhida:
+		if acesa:
 			_em.draw_style_box(Desenho.placa(Color("ffc857"), 6, Color.TRANSPARENT, 8), r.grow(3))
 		CartaMenu.azulejo(_em, Realista.azulejo(id, true), r, d.nome, 10, 15)
 	else:
-		_moldura(id, d.nome, r, i == escolhida)
+		_moldura(id, d.nome, r, acesa)
 	var falta := _falta(id)
 	if falta > 0:
 		_em.draw_colored_polygon(parte(r, 3 if feitico else 14, Vector2(1, falta)), Color(Desenho.TINTA, 0.5))

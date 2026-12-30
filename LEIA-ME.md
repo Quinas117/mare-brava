@@ -9,6 +9,10 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `scripts/campanha.gd`: modo campanha. As taças por vitória, a que altura muda o bot, onde se ganha cada carta e onde se sobe de arena estão nas constantes do início. `testes/campanha.gd` confirma as contas, sem ecrã. O progresso guarda-se em `user://campanha.cfg`.
 - `scripts/arenas.gd`: o que distingue cada arena (modelo, torres, luz, água, barcos e câmara dos menus). As regras são iguais em todas.
 - `scripts/escolha_baralho.gd`, `carta_menu.gd` e `baralhos.gd`: ver, trocar e guardar as cartas do baralho.
+- `scripts/guiao.gd`: o que D. Afonso Henriques e D. Teresa dizem, e as cenas da apresentação e do fim da lição (câmara, figuras e falas). `filme.gd` mostra essas cenas.
+- `scripts/licao.gd`: a lição a jogar. Decide que carta é a vez, quando o campo espera e a força das torres de D. Teresa; `balao.gd` desenha a fala em cima. `testes/licao.gd` joga-a inteira, sem ecrã, e `testes/filme.gd` fotografa tudo.
+- A apresentação e a lição aparecem sozinhas uma vez. Para as ver como da primeira vez, apagar `apresentado` de `user://opcoes.cfg`.
+- `scripts/ver_cartas.gd`: a página com o que cada carta faz.
 - `testes/menus.gd`: confirma, sem ecrã, que os menus se percorrem com as setas e que o Esc volta atrás.
 - `testes/regras.gd` e `testes/equilibrio.gd`: correm sem ecrã, com `godot --headless --path . -s res://testes/regras.gd`.
 - `scripts/sons.gd`: música, mar e efeitos. Os ficheiros de `sons/` são feitos por `ferramentas/sons.py` a partir das gravações CC0 de `ferramentas/sons_fontes/`; as origens estão em `sons/LICENCAS.md`. `testes/sons.gd` confirma que existem todos e que tocam.
@@ -25,6 +29,7 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `ferramentas/gente/aliviar.gd`: corre sozinho ao importar os modelos das partidas. Faz versões mais simples para ver ao longe, tira pestanas, deixa metade dos fios (mais largos) e junta a malha `sombra`. Se for alterado, apagar esses modelos de `.godot/imported/` e importar outra vez.
 - Nas partidas não usar `pele.gdshader`: um só material com SSS_STRENGTH, mesmo a zero, liga passagens a mais no ecrã inteiro. Usar `pele_leve.gdshader`.
 - `ferramentas/gente/povo.py`: peças do Zé Povinho e dos Forcados (barriga, cinta, colete, chapéu) e `Maos`, que prende as mãos a um sítio do corpo durante uma animação. Estas duas figuras têm uma animação a mais: `manguito` e `pega`.
+- `ferramentas/gente/afonso.py` e `teresa.py`: as duas figuras da lição. O castelo dela é `realista/castelo_teresa.glb`, feito por `ferramentas/figuras/castelo_teresa.py`.
 - `testes/movimentos.gd`: tira de imagens de uma animação, para rever os movimentos.
 - `testes/estudio.gd`: fotografa uma carta no estúdio; é assim que se fazem as imagens `realista/carta_<carta>.png`.
 - `ferramentas/cartas/`: as cartas de azulejo dos feitiços (`realista/azulejo_<carta>.png`) e a janela com nevoeiro do Dom Sebastião (`realista/janela_sebastiao.png`), cada uma em dois formatos: menus e mão (`_mao`). Refazem-se com `node ferramentas/cartas/gerar.js`, que parte das imagens `realista/carta_<carta>.png`. O nome e o custo são escritos pelo jogo.
