@@ -2,21 +2,26 @@ class_name Adversario
 extends RefCounted
 ## Joga pelas mesmas regras que tu: vê a própria mão e só usa Partida.jogar().
 
+const CARA := 5  # a partir deste custo é preciso guardar energia de propósito, senão a carta nunca sai da mão
+
+## poupa: probabilidade de guardar a energia para uma carta cara, sorteada depois de cada ataque.
 const NIVEIS := {
-	"calmo": {"nome": "Mar calmo", "reacao": 2.4, "ganho": 0.75, "ataque": 9.5, "juizo": 0.35},
-	"vivo": {"nome": "Mar vivo", "reacao": 1.2, "ganho": 1.0, "ataque": 7.5, "juizo": 0.75},
-	"bravo": {"nome": "Mar bravo", "reacao": 0.5, "ganho": 1.12, "ataque": 6.5, "juizo": 1.0},
+	"calmo": {"nome": "Mar calmo", "reacao": 2.0, "ganho": 0.85, "ataque": 8.5, "juizo": 0.5, "poupa": 0.5},
+	"vivo": {"nome": "Mar vivo", "reacao": 1.2, "ganho": 1.0, "ataque": 7.5, "juizo": 0.75, "poupa": 0.5},
+	"bravo": {"nome": "Mar bravo", "reacao": 0.5, "ganho": 1.12, "ataque": 6.5, "juizo": 1.0, "poupa": 0.5},
 }
 
 var p: Partida
 var lado := 1
 var nivel: Dictionary
 var espera := 2.0
+var a_poupar := false
 
 func _init(partida: Partida, meu_lado: int, qual: String) -> void:
 	p = partida
 	lado = meu_lado
 	nivel = NIVEIS[qual]
+	a_poupar = p.rng.randf() < nivel.poupa
 
 ## Baralho ao acaso, mas jogável: tem cerco, defesa contra o ar e tropas de chão.
 static func baralho(rng: RandomNumberGenerator, cartas: Array = Cartas.CARTAS.keys()) -> Array:
@@ -152,7 +157,12 @@ func _defender(opcoes: Array, atento: bool) -> bool:
 	return _por(melhor.casa, clampf(_x(frente) - (4.0 if melhor.d.alcance > 2 else 1.5), 2.5, 14.0), y)
 
 func _atacar(opcoes: Array, atento: bool) -> void:
+	if p.energia[lado] >= 9.5 and not p.mao[lado].any(func(c): return Cartas.CARTAS[c].get("tipo", "tropa") == "tropa"):
+		_desencravar(opcoes)
+		return
 	var tropas := opcoes.filter(func(o): return o.d.get("tipo", "tropa") == "tropa")
+	if a_poupar and p.mao[lado].any(func(c): return _cara(Cartas.CARTAS[c])):
+		tropas = tropas.filter(func(o): return _cara(o.d))  # se ainda não chega para nenhuma, espera
 	if tropas.is_empty():
 		return
 	var frente: Tropa = null
@@ -164,23 +174,48 @@ func _atacar(opcoes: Array, atento: bool) -> void:
 		apoio.sort_custom(func(a, b): return a.d.custo > b.d.custo)
 		for o in apoio:
 			if _por(o.casa, minf(14.0, _x(frente) - 2.0), frente.pos.y):
+				_atacou()
 				return
 	if p.energia[lado] < nivel.ataque:
 		return
 	var cerco := tropas.filter(func(o): return o.d.get("cerco", false))
-	if cerco.is_empty() and atento and p.energia[lado] < 9.5:
+	if cerco.is_empty() and not a_poupar and atento and p.energia[lado] < 9.5:
 		return  # poupa para uma carta de cerco
 	var lista := cerco if not cerco.is_empty() and p.rng.randf() < 0.8 else tropas
 	var o: Dictionary = lista[p.rng.randi_range(0, lista.size() - 1)]
 	var y := 2.5 if p.rng.randf() < 0.5 else 11.5
 	if atento:
-		var fraca: Tropa = null
-		for u in p.torres(1 - lado):
-			if u.tipo == "guarita" and (fraca == null or u.vida < fraca.vida):
-				fraca = u
-		if fraca != null and fraca.vida < fraca.d.vida:
+		var fraca := _torre_fraca()
+		if fraca.tipo == "guarita" and fraca.vida < fraca.d.vida:
 			y = fraca.pos.y
 		var m := p.mare()
 		if m.baixa and m.falta > 9 and o.d.vel > 1 and p.rng.randf() < 0.4:
 			y = 7.0
-	_por(o.casa, 9.0 if o.d.vel < 1 else 13.5, y)
+	if _por(o.casa, 9.0 if o.d.vel < 1 else 13.5, y):
+		_atacou()
+
+## Sem nenhuma tropa na mão ficava parado até ser atacado: gasta uma das outras cartas para vir uma nova.
+func _desencravar(opcoes: Array) -> void:
+	var uteis := opcoes.filter(func(o): return o.d.get("tipo", "tropa") != "cura")  # só há uma carta de cura
+	if uteis.is_empty():
+		return
+	var o: Dictionary = uteis[p.rng.randi_range(0, uteis.size() - 1)]
+	if o.d.tipo == "edificio":
+		_por(o.casa, 10.0, Partida.A / 2)
+		return
+	var fraca := _torre_fraca()
+	_por(o.casa, _x(fraca) - (o.d.comprimento * 0.7 if o.d.tipo == "linha" else 0.0), fraca.pos.y)
+
+## A guarita inimiga com menos vida ou, se já não houver nenhuma, o castelo.
+func _torre_fraca() -> Tropa:
+	var fraca: Tropa = null
+	for u in p.torres(1 - lado):
+		if fraca == null or (u.tipo == "guarita" and (fraca.tipo != "guarita" or u.vida < fraca.vida)):
+			fraca = u
+	return fraca
+
+func _cara(d: Dictionary) -> bool:
+	return d.custo >= CARA and d.get("tipo", "tropa") == "tropa"
+
+func _atacou() -> void:
+	a_poupar = p.rng.randf() < nivel.poupa
