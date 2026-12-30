@@ -282,6 +282,57 @@ func _init() -> void:
 	p.t = 269.99
 	p.passo()
 	_ver(p.vencedor == 1 and p.motivo == "vida", "empatados em torres, perde quem tem a torre com menos vida")
+	p = _nova()
+	gigante = p._nova("adamastor", Cartas.CARTAS.adamastor, 0, Vector2(13, 2.5))
+	var outro := p._nova("adamastor", Cartas.CARTAS.adamastor, 1, Vector2(19, 2.5))
+	for i in 12 * 30:
+		p.passo()
+	_ver(gigante.pos.x > 18 and outro.pos.x < 14, "dois Adamastores de frente numa ponte passam um pelo outro")
+	p = _nova()
+	gigante = p._nova("adamastor", Cartas.CARTAS.adamastor, 0, Vector2(9, 2.5))
+	m = p._nova("mister", Cartas.CARTAS.mister, 1, Vector2(12, 2.5))
+	for i in 9 * 30:
+		m.vida = 380.0
+		p.passo()
+	_ver(gigante.pos.x > 13.5, "o Adamastor afasta para o lado quem está à frente")
+	for x in [15.7, 16.3]:
+		p = _nova()
+		p.t = 31.9  # a maré sobe aos 32 s
+		v = p._nova("viriato", Cartas.CARTAS.viriato, 0, Vector2(x, 7))
+		var salto_maior := 0.0
+		for i in 30:
+			p.passo()
+			salto_maior = maxf(salto_maior, v.pos.distance_to(v.antes))
+		_ver(not p.mare_baixa() and (v.pos.x <= Partida.MARGEM_E if x < 16 else v.pos.x >= Partida.MARGEM_D) and salto_maior < 0.13, "a maré a subir leva quem está no meio para a margem mais próxima (%.1f)" % x)
+	p = _nova()
+	arpoador = p._nova("baleeiro", Cartas.CARTAS.baleeiro, 0, Vector2(13.8, 5))
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(18, 5))
+	while not v.puxado and p.t < 3:
+		p.passo()
+	for i in 30:
+		p.passo()
+	_ver(not v.puxado and v.pos.x <= Partida.MARGEM_E + 0.1, "a corda do Baleeiro atravessa o rio mesmo longe das pontes")
+	p = _nova()  # o alvo está parado numa ponte e a tropa do outro lado do campo
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(16, 2.5))
+	v.chegada = 99.0
+	var corredor := p._nova("caretos", Cartas.CARTAS.caretos, 0, Vector2(14.5, 6))
+	corredor.alvo = v
+	var voltas := 0
+	var sentido := 0.0
+	for i in 5 * 30:
+		p.passo()
+		var dx := corredor.pos.x - corredor.antes.x
+		if corredor.anda and absf(dx) > 0.01:
+			voltas += int(sentido * dx < 0)
+			sentido = signf(dx)
+	_ver(voltas < 3 and v.vida < v.d.vida, "quem persegue um inimigo numa ponte vai direito a essa ponte")
+	p = _nova()  # caso visto a jogar: o Craque entre o castelo e uma Caravela encostada
+	c = p._nova("craque", Cartas.CARTAS.craque, 1, Vector2(30.813, 5.888))
+	var barco := p._nova("caravela", Cartas.CARTAS.caravela, 1, Vector2(30.03, 4.99))
+	barco.edificio = true
+	for i in 8 * 30:
+		p.passo()
+	_ver(c.pos.x < 28, "ninguém fica entalado entre dois edifícios")
 	# o enchimento das cartas e da energia acompanha cada passo até ao fim, sem parar no último ponto
 	var parte: Callable = load("res://scripts/mao.gd").parte
 	var certo := true
