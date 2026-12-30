@@ -4,7 +4,7 @@ Braços e mãos partem da corrida feita por <carta>.py, por isso não correr dua
 import bpy,sys,math,os,json,struct
 from mathutils import Vector,Matrix,Quaternion
 Q=sys.argv[1];AQUI=os.path.dirname(os.path.abspath(__file__));GENTE=AQUI+'/../../realista/gente/';BASE=AQUI+('/dados/ossos_adamastor.glb' if Q=='adamastor' else f'/dados/corrida_{Q}.glb');SAI=os.environ.get('MB_TRABALHO','/tmp/')
-VEL=dict(craque=1.25,padeira=1.1,viriato=1.1,mister=1.1,caretos=1.7,fadista=1.05,sebastiao=1.25,adamastor=.75);ESC=dict(adamastor=1.28,caretos=.9)
+VEL=dict(craque=1.25,padeira=1.1,viriato=1.1,mister=1.1,caretos=1.7,fadista=1.05,sebastiao=1.25,adamastor=.75,varina=1.05,baleeiro=1.1);ESC=dict(adamastor=1.28,caretos=.9)
 # T duração de dois passos, d parte do tempo com o pé no chão, desce bacia (m), bal sobe e desce, lado anca para o lado, roda bacia, incl tronco para a frente, alto pé no ar, br quanto balançam os braços, larg afastamento dos pés
 base=dict(T=.84,d=.60,desce=.022,bal=.018,lado=.022,roda=7,rol=3,incl=3,alto=.10,br=.55,larg=0,joelho=0,cab=0)
 P={**base,**dict(
@@ -15,6 +15,8 @@ P={**base,**dict(
  fadista=dict(T=.94,d=.64,bal=.008,lado=.026,roda=6,incl=0,alto=.06,br=.4),
  sebastiao=dict(T=.90,desce=.018,bal=.012,lado=.018,roda=8,incl=-2,alto=.13,br=.5),
  caretos=dict(T=.58,d=.46,desce=.075,bal=.050,lado=.03,roda=14,rol=6,incl=14,alto=.20,larg=.04,br=.9),
+ varina=dict(T=.84,desce=.020,bal=.012,lado=.036,roda=11,rol=6,incl=1,alto=.08,br=.6),
+ baleeiro=dict(T=.90,desce=.028,bal=.020,lado=.030,roda=9,rol=4,incl=5,alto=.12,larg=.02,br=.7),
  adamastor=dict(T=1.70,d=.66,desce=.045,bal=.030,lado=.075,roda=13,rol=7,incl=6,alto=.13,larg=.055,br=.7))[Q]}
 bpy.ops.wm.read_factory_settings(use_empty=True);C=bpy.context;C.scene.render.fps=30
 bpy.ops.import_scene.gltf(filepath=BASE,bone_heuristic='BLENDER');C.scene.render.fps=30

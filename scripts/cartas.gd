@@ -7,6 +7,8 @@ class_name Cartas
 ## tipo: "tropa" (se faltar), "edificio", "linha" (atropela em frente) ou, nos feitiços, "cura" e "molho".
 ## nevoeiro: segundos entre dois sumiços; some e reaparece atrás de um inimigo.
 ## manguito: segundos entre dois manguitos; provoca: até onde se veem. agarra: segundos que dura a pega, uma por grupo.
+## canastra: segundos entre duas sardinhas que saltam da canastra. arpao: até onde o lança; corda: segundos entre dois lançamentos.
+## comprimento: casas que anda quem vai em frente, à velocidade rapidez; empurra: se leva os inimigos à frente; rasto: segundos que o queijo fica no chão.
 
 const CARTAS := {
 	"craque": {"nome": "O Craque", "custo": 4, "quantos": 1, "vida": 480.0, "dano": 78.0, "ritmo": 1.4, "alcance": 4.5, "vel": 1.25, "raio": 0.42, "alvo": "chao", "balanco": true, "tiro": true, "ar": true, "cerco": true,
@@ -27,7 +29,7 @@ const CARTAS := {
 		"texto": "O canto acerta em grupo, no chão e no ar, e deixa os inimigos lentos."},
 	"sardinhas": {"nome": "Sardinhas", "custo": 3, "quantos": 6, "vida": 72.0, "dano": 40.0, "ritmo": 1.0, "alcance": 0.3, "vel": 1.9, "raio": 0.25, "alvo": "chao",
 		"texto": "Cardume de seis. Cercam um alvo sozinho, mas caem com ataques em área."},
-	"eletrico": {"nome": "Elétrico", "custo": 4, "tipo": "linha", "quantos": 1, "dano": 230.0, "raio": 1.1, "comprimento": 10.0, "alvo": "chao",
+	"eletrico": {"nome": "Elétrico", "custo": 4, "tipo": "linha", "quantos": 1, "dano": 230.0, "raio": 1.1, "comprimento": 10.0, "rapidez": 7.0, "empurra": true, "alvo": "chao",
 		"texto": "Arranca do sítio que escolheres, atropela dez casas em frente e empurra quem anda no chão."},
 	"caravela": {"nome": "Caravela", "custo": 4, "tipo": "edificio", "quantos": 1, "vida": 820.0, "dano": 74.0, "ritmo": 0.9, "alcance": 5.3, "vel": 0.0, "raio": 0.75, "alvo": "chao", "tiro": true, "ar": true, "dura": 30.0,
 		"texto": "Defende o teu lado durante 30 segundos, contra terra e ar."},
@@ -41,6 +43,12 @@ const CARTAS := {
 		"texto": "Faz um manguito e os inimigos à volta largam tudo para irem atrás dele."},
 	"forcados": {"nome": "Forcados", "custo": 5, "quantos": 4, "vida": 260.0, "dano": 45.0, "ritmo": 1.1, "alcance": 0.45, "vel": 1.35, "raio": 0.36, "alvo": "chao", "agarra": 2.5,
 		"texto": "Quatro homens. O primeiro a chegar agarra o inimigo e os outros batem-lhe."},
+	"varina": {"nome": "Varina", "custo": 5, "quantos": 1, "vida": 700.0, "dano": 60.0, "ritmo": 1.2, "alcance": 0.7, "vel": 1.05, "raio": 0.46, "alvo": "chao", "canastra": 6.0,
+		"texto": "De 6 em 6 segundos salta-lhe da canastra uma sardinha, que ataca ao lado dela."},
+	"queijo": {"nome": "Queijo da Serra", "custo": 3, "tipo": "linha", "quantos": 1, "dano": 150.0, "raio": 0.8, "comprimento": 8.0, "rapidez": 6.0, "rasto": 3.0, "alvo": "chao",
+		"texto": "Rola oito casas em frente e bate em quem apanha. O queijo derretido que deixa abranda os inimigos."},
+	"baleeiro": {"nome": "Baleeiro", "custo": 4, "quantos": 1, "vida": 640.0, "dano": 90.0, "ritmo": 1.3, "alcance": 0.8, "vel": 1.1, "raio": 0.48, "alvo": "chao", "ar": true, "arpao": 5.5, "corda": 9.0,
+		"texto": "Lança o arpão ao inimigo mais afastado que vir e puxa-o até ele. Não puxa torres."},
 }
 
 const TORRES := {

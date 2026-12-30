@@ -184,6 +184,63 @@ func _init() -> void:
 		p.passo()
 	_ver(v.preso <= 0 and v.vida > 0, "cada grupo só faz uma pega")
 	p = _nova()
+	var peixeira := p._nova("varina", Cartas.CARTAS.varina, 0, Vector2(9, 7))
+	for i in 178:
+		p.passo()
+	_ver(not p.tropas.any(func(u): return u.tipo == "sardinhas"), "a Varina leva seis segundos a soltar a primeira sardinha")
+	for i in 6:
+		p.passo()
+	var peixes := p.tropas.filter(func(u): return u.tipo == "sardinhas")
+	_ver(peixes.size() == 1 and peixes[0].lado == 0 and peixes[0].pos.distance_to(peixeira.pos) < 1.5, "a sardinha salta para o lado dela")
+	peixeira.vida = 0
+	for i in 200:
+		p.passo()
+	_ver(p.tropas.filter(func(u): return u.tipo == "sardinhas").size() <= 1, "sem Varina não há mais sardinhas")
+	p = _nova()
+	p.mao[0][0] = "queijo"
+	p.energia[0] = 10.0
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(12, 7))
+	galo = p._nova("galo", Cartas.CARTAS.galo, 1, Vector2(12, 7.2))
+	meu = p._nova("viriato", Cartas.CARTAS.viriato, 0, Vector2(11, 7.3))
+	for u in p.tropas:  # nem as torres se metem
+		u.chegada = 99.0
+	_ver(p.jogar(0, 0, Vector2(8, 7)) and p.carris.size() == 1, "o Queijo da Serra joga-se em qualquer lado")
+	for i in 50:
+		p.passo()
+	_ver(p.carris.is_empty() and v.vida == v.d.vida - 150 and absf(v.pos.x - 12) < 0.5 and galo.vida == galo.d.vida and meu.vida == meu.d.vida, "o Queijo bate uma vez em quem anda no chão, sem o levar à frente, e poupa os meus")
+	_ver(v.lento > 0 and meu.lento <= 0 and galo.lento <= 0, "o rasto abranda só os inimigos no chão")
+	for i in 110:
+		p.passo()
+	_ver(p.rastos.is_empty(), "o rasto desaparece")
+	p = _nova()
+	var arpoador := p._nova("baleeiro", Cartas.CARTAS.baleeiro, 0, Vector2(13.8, 7))
+	var perto_dele := p._nova("caretos", Cartas.CARTAS.caretos, 1, Vector2(16.0, 6))
+	gigante = p._nova("adamastor", Cartas.CARTAS.adamastor, 1, Vector2(18.5, 7.4))
+	for i in 11:
+		p.passo()
+	_ver(arpoador.fisga == gigante and not gigante.puxado and not arpoador.anda, "o Baleeiro pára, arma o braço e escolhe o inimigo mais afastado")
+	for i in 4:
+		p.passo()
+	_ver(gigante.puxado and gigante.vida == gigante.d.vida - 90, "o arpão acerta e magoa")
+	for i in 20:
+		p.passo()
+	_ver(not gigante.puxado and gigante.pos.distance_to(arpoador.pos) < 2.2 and gigante.pos.x <= Partida.MARGEM_E + 0.1 and perto_dele.vida <= perto_dele.d.vida, "puxa-o por cima do rio até ao pé dele, em chão firme")
+	_ver(arpoador.salto > 7 and arpoador.fisga == null, "espera antes de lançar outra vez")
+	p = _nova()
+	arpoador = p._nova("baleeiro", Cartas.CARTAS.baleeiro, 0, Vector2(13.8, 7))
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(18.5, 7))
+	while not v.puxado and p.t < 3:
+		p.passo()
+	arpoador.vida = 0
+	for i in 25:
+		p.passo()
+	_ver(not v.puxado and Partida._margem(v.pos.x) != 0 and v.vida > 0, "se o Baleeiro cair a meio, o inimigo não fica na água")
+	p = _nova()
+	arpoador = p._nova("baleeiro", Cartas.CARTAS.baleeiro, 0, Vector2(20.5, 2.5))
+	for i in 60:
+		p.passo()
+	_ver(arpoador.fisga == null and p.torres(1).all(func(u): return u.pos.x > 24), "não puxa torres")
+	p = _nova()
 	var alvo_fixo := p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(5.5, 7))
 	alvo_fixo.chegada = 99.0
 	for u in p.tropas:

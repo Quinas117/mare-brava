@@ -46,10 +46,11 @@ var _nevoas_livres: Array[MeshInstance3D] = []
 var _ruinas: Array[Node3D] = []
 var _caidos: Array[Dictionary] = []  # figuras realistas a cair
 var _sombras := {}                    # figura transparente da carta escolhida
+var _cordas := {}                     # arpões do Baleeiro no ar, por número da tropa
 var _fumo := 0.0
 var _zonas: Array[MeshInstance3D] = []
 var _mira: MeshInstance3D
-var _faixa: MeshInstance3D  # percurso do elétrico
+var _faixa: MeshInstance3D  # percurso do elétrico ou do queijo
 var _clarao_leve: StandardMaterial3D
 var _frio: StandardMaterial3D  # abrandada
 var _quente: StandardMaterial3D  # a queimar no molho
@@ -144,6 +145,9 @@ func limpar() -> void:
 	for x in _linhas:
 		_arrumar(x)
 	_linhas.clear()
+	for x in _cordas.values():
+		x.no.queue_free()
+	_cordas.clear()
 	for n in _ruinas:
 		n.queue_free()
 	_ruinas.clear()
@@ -201,6 +205,7 @@ func avancar(dt: float) -> void:
 	_mostrar_tiros()
 	_fumo = 0.03 if _fumo <= 0 else _fumo - dt
 	_mostrar_carris()
+	_mostrar_cordas()
 	_mover_efeitos(dt)
 	_mostrar_escolha()
 
@@ -302,6 +307,12 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 	if u.chegada > 0 and not u.a_renascer:  # cai do alto, bate no chão e amortece
 		x.no.position.y += Realista.altura(u.chegada)
 		x.no_ar = u.chegada > 1.0 - Realista.CHAO
+		if u.salta_de != Vector2.INF:  # em arco, da canastra para o chão
+			var k := clampf((0.7 - u.chegada) / (Realista.CHAO - 0.3), 0, 1)
+			var r := u.salta_de.lerp(u.pos, k)
+			x.no.position = Vector3(r.x, 3.5 * (1.0 - k * k) + 0.9 * sin(k * PI), r.y)
+	x.puxado = move_toward(x.get("puxado", 0.0), minf(0.7, u.pos.distance_to(u.cais) * 0.5) if u.puxado else 0.0, dt * 5.0)
+	x.no.position.y += x.puxado  # vem pela corda sem tocar no chão
 	if not u.voa() and not x.fig.get_meta("anim").has_animation("aterrar") and (u.chegada > 0 or x.get("achatado", false)) and u.pose == INF:
 		Realista.achatar(x.fig, u.tipo, u.chegada)
 		x.achatado = u.chegada > 0
@@ -386,11 +397,11 @@ func _mostrar_tiros() -> void:
 func _mostrar_carris() -> void:
 	var usados := {}
 	for c in p.carris:
-		if not c.has("vista"):  # cada elétrico leva a sua figura enquanto anda
+		if not c.has("vista"):  # cada elétrico ou queijo leva a sua figura enquanto anda
 			var no := Node3D.new()
-			var f := Realista.figura("eletrico", c.lado)
+			var f := Realista.figura(c.quem, c.lado)
 			f.rotation.y = PI / 2
-			f.get_meta("anim").play("correr", -1, 1.8)
+			f.get_meta("anim").play("correr", -1, 1.8 if c.quem == "eletrico" else 1.0)
 			no.add_child(f)
 			add_child(no)
 			c.vista = {"no": no, "fig": f, "anim": true}
@@ -403,12 +414,63 @@ func _mostrar_carris() -> void:
 		no.scale = Vector3.ONE * clampf(minf(c.falta * 1.5, (c.d.comprimento - c.falta) * 1.2 + 0.4), 0.05, 1)
 		c.vista.fig.get_meta("anim").advance(get_process_delta_time())
 		if _fumo <= 0:
-			_nuvem(no.position + Vector3(-c.rumo * 2.0, .2, randf_range(-.7, .7)), PO, 0.3, Vector3(0, .6, 0), 0.5)
-			_nuvem(no.position + Vector3(-c.rumo * 1.85, 3.65, 0), FOGO, 0.1, Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)), 0.25)
+			_nuvem(no.position + Vector3(-c.rumo * (2.0 if c.quem == "eletrico" else 0.8), .2, randf_range(-.7, .7) * c.d.raio), PO, 0.3 * c.d.raio, Vector3(0, .6, 0), 0.5)
+			if c.quem == "eletrico":
+				_nuvem(no.position + Vector3(-c.rumo * 1.85, 3.65, 0), FOGO, 0.1, Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)), 0.25)
 	for x in _linhas:
 		if not usados.has(x.no):
 			_arrumar(x)
 	_linhas = _linhas.filter(func(x): return usados.has(x.no))
+
+## O arpão do Baleeiro: voa até ao inimigo, com a corda atrás, e volta com ele.
+func _mostrar_cordas() -> void:
+	var usadas := {}
+	for u in p.tropas:
+		if u.fisga == null or u.arpoa <= Realista.LARGA or not _tropas.has(u.id) or not _tropas.has(u.fisga.id):
+			continue
+		usadas[u.id] = true
+		if not _cordas.has(u.id):
+			var no := Node3D.new()
+			var a := MeshInstance3D.new()
+			a.mesh = _malha_arpao()
+			var c := MeshInstance3D.new()
+			c.mesh = CylinderMesh.new()
+			c.mesh.top_radius = 0.045
+			c.mesh.bottom_radius = 0.045
+			c.mesh.height = 1.0
+			c.mesh.radial_segments = 6
+			c.mesh.rings = 0
+			c.mesh.material = Realista.material("corda")
+			no.add_child(a)
+			no.add_child(c)
+			add_child(no)
+			_cordas[u.id] = {"no": no, "arpao": a, "corda": c, "de": _na_mao(_tropas[u.id])}
+		var x: Dictionary = _cordas[u.id]
+		var mao := _na_mao(_tropas[u.id])
+		var peito: Vector3 = _tropas[u.fisga.id].no.position + Vector3(0, 0.6 if u.fisga.voa() else 1.6, 0)
+		var k := clampf((u.arpoa + fracao * Partida.PASSO - Realista.LARGA) / (Partida.LANCO - Realista.LARGA), 0, 1)
+		var ponta: Vector3 = x.de.lerp(peito, k) + Vector3(0, sin(k * PI) * 0.5, 0)
+		var rumo: Vector3 = (peito - x.de if k < 1.0 else peito - mao).normalized()
+		if rumo.length() < 0.5 or absf(rumo.y) > 0.99:
+			rumo = Vector3.RIGHT
+		x.arpao.transform = Transform3D(Basis.looking_at(rumo), ponta - rumo * 0.35)
+		var cabo := ponta - rumo * 1.6
+		if (cabo - mao).dot(rumo) < 0:  # já vem tão perto que a corda some-se na mão
+			cabo = mao
+		var fio := cabo - mao
+		x.corda.visible = fio.length() > 0.05
+		if x.corda.visible:
+			var lado := fio.cross(Vector3.UP).normalized()
+			x.corda.transform = Transform3D(Basis(lado, fio, lado.cross(fio.normalized())), mao + fio / 2)
+	for id in _cordas.keys():
+		if not usadas.has(id):
+			_cordas[id].no.queue_free()
+			_cordas.erase(id)
+
+## Onde está a mão direita de uma figura.
+func _na_mao(x: Dictionary) -> Vector3:
+	var sk: Skeleton3D = x.fig.get_meta("ossos")
+	return to_local((sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand_r"))).origin)
 
 static var _feitas := {}
 
@@ -427,6 +489,16 @@ func _malha_nota(lado: int) -> Mesh:
 		Bonecos.por(g, Bonecos.caixa(Vector3(0.24, 0.1, 0.06)), cor, Vector3(0.14, 0.55, 0), Vector3(0, 0, -25))
 		_feitas[k] = Bonecos.juntar(g)
 	return _feitas[k]
+
+func _malha_arpao() -> Mesh:  # a ponta está na origem e olha para -z
+	if not _feitas.has("arpao"):
+		var g := Node3D.new()
+		var ferro := Color(0.42, 0.42, 0.44)
+		Bonecos.por(g, Bonecos.cone(0.04, 0.04, 1.6), Color(0.42, 0.25, 0.12), Vector3(0, 0, 1.6), Vector3(90, 0, 0), Vector3.ONE, 0.7)
+		Bonecos.por(g, Bonecos.cone(0.022, 0.022, 0.75), ferro, Vector3(0, 0, 0.5), Vector3(90, 0, 0), Vector3.ONE, 0.35)
+		Bonecos.por(g, Bonecos.cone(0.15, 0.0, 0.36, 4), ferro, Vector3(0, 0, 0.05), Vector3(-90, 0, 0), Vector3(1, 1, 0.3), 0.35)
+		_feitas.arpao = Bonecos.juntar(g)
+	return _feitas.arpao
 
 func _malha_tiro(lado: int) -> Mesh:
 	if not _feitas.has(lado):
@@ -496,6 +568,18 @@ func acontecer(e: Dictionary) -> void:
 			cenario.abalar(0.2)
 		"eletrico":
 			_abrir_anel(q, 1.8, Desenho.EQUIPA[e.lado], 0.5)
+		"queijo":
+			_abrir_anel(q, 1.3, Desenho.EQUIPA[e.lado], 0.5)
+		"rasto":
+			_por_poca(q, e.raio * randf_range(0.75, 0.95), e.dura, true)
+			_partir(q + Vector3(0, 0.3, 0), 2, [QUEIJO, Color("f2d58a")], 0.16, 1.6)
+		"sardinha":
+			for i in 8:
+				var a := TAU * i / 8
+				_nuvem(q + Vector3(cos(a) * 0.3, 3.4, sin(a) * 0.3), ESPUMA, 0.12, Vector3(cos(a), 1.4, sin(a)) * 1.3, 0.4)
+		"arpao":
+			_estrela(q + Vector3(0, 1.6, 0), 0.6, Color("fff0b0"))
+			_partir(q + Vector3(0, 1.4, 0), 5, [Color("b9b1a0"), Color("8f8676")], 0.3, 2.4)
 		"renascer":
 			_partir(q + Vector3(0, 0.8, 0), 14, [Color("d2352c"), Desenho.OCRE, Desenho.VERDE], 0.7, 2.6)
 			_abrir_anel(q, 1.6, Desenho.OCRE, 1.1)
@@ -543,6 +627,7 @@ const PO := Color("d8cdb8")
 const CINZA := Color("7d8590")
 const ESPUMA := Color("ffffff")
 const MOLHO := Color("e2560f")
+const QUEIJO := Color("e9b04a")
 const FOGO := Color("ffc23a")
 
 func _baco(cor: Color) -> StandardMaterial3D:
@@ -604,7 +689,7 @@ func _abrir_anel(q: Vector3, raio: float, cor: Color, dura: float) -> void:
 	n.show()
 	_aneis.append({"no": n, "raio": raio, "t": 0.0, "dura": dura})
 
-func _por_poca(q: Vector3, raio: float, dura: float) -> void:
+func _por_poca(q: Vector3, raio: float, dura: float, queijo := false) -> void:
 	var n: MeshInstance3D = _pocas_livres.pop_back()
 	if n == null:
 		n = MeshInstance3D.new()
@@ -614,10 +699,11 @@ func _por_poca(q: Vector3, raio: float, dura: float) -> void:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.material_override = Realista.sombreador("poca.gdshader", {"ruido": Realista.ruido()})
 		add_child(n)
+	n.material_override.set_shader_parameter("queijo", 1.0 if queijo else 0.0)
 	n.material_override.set_shader_parameter("semente", randf() * 9.0)
 	n.material_override.set_shader_parameter("cheia", 0.2)
 	n.material_override.set_shader_parameter("forca", 1.0)
-	n.position = q + Vector3(0, 0.06, 0)
+	n.position = q + Vector3(0, randf_range(0.05, 0.07), 0)  # duas poças sobrepostas não tremem
 	n.scale = Vector3(raio * 1.12, 1, raio * 1.12)
 	n.show()
 	_pocas.append({"no": n, "t": 0.0, "dura": dura})
@@ -756,11 +842,11 @@ func _mostrar_escolha() -> void:
 	_mira.position = Vector3(q.x, 0.1, q.y)
 	_mira.material_override = _verde if pode else _vermelho
 	_mira.scale = Vector3.ONE * (Cartas.CARTAS[carta].raio / 0.85 if livre else 1.0)
-	_faixa.visible = pode and carta == "eletrico"
+	_faixa.visible = pode and Cartas.CARTAS[carta].get("tipo", "tropa") == "linha"
 	if _faixa.visible:
-		var ate: float = minf(Partida.L, q.x + Cartas.CARTAS.eletrico.comprimento)
+		var ate: float = minf(Partida.L, q.x + Cartas.CARTAS[carta].comprimento)
 		_faixa.position = Vector3((q.x + ate) / 2, 0.03, q.y)
-		_faixa.scale = Vector3(ate - q.x, 1, Cartas.CARTAS.eletrico.raio * 2)
+		_faixa.scale = Vector3(ate - q.x, 1, Cartas.CARTAS[carta].raio * 2)
 	if pode:
 		sombra(carta)
 		_sombras[carta].position = Vector3(q.x, 0.05, q.y)

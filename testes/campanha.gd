@@ -19,7 +19,7 @@ func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ONDE))
 	var c := Campanha.new(ONDE)
 	_ver(c.tacas == 0 and c.arena() == 0 and c.nivel() == "calmo", "começa do zero, na primeira arena, com o bot calmo")
-	_ver(c.trancadas().size() == 8 and c.baralho.all(c.tem) and Baralhos.valido(c.baralho), "começa com 8 cartas e 8 por ganhar")
+	_ver(c.trancadas().size() == 11 and c.baralho.all(c.tem) and Baralhos.valido(c.baralho), "começa com 8 cartas e 11 por ganhar")
 	_ver(Campanha.PREMIOS.values().all(func(id: String) -> bool: return Cartas.CARTAS.has(id) and not Cartas.BARALHO.has(id)), "os prémios são as cartas fora do baralho inicial")
 	_ver(c.acabar(1).depois == 0, "perder com zero taças não desce abaixo de zero")
 	_ver(c.acabar(-1).depois == 0, "empatar não mexe")
@@ -44,14 +44,14 @@ func _init() -> void:
 	_ver(r.depois == 250 and c.arena() == 1 and r.arena == -1, "da Arena 2 já não se desce")
 	c = _com(740)
 	r = c.acabar(0)
-	_ver(r.depois == 770 and r.arena == 2 and not r.meta and c.trancadas().is_empty(), "às 750 sobe à Arena 3, já com as 16 cartas")
+	_ver(r.depois == 770 and r.arena == 2 and not r.meta and r.cartas == ["queijo"], "às 750 sobe à Arena 3 e ganha o Queijo da Serra")
 	r = c.acabar(1)
 	r = c.acabar(1)
 	_ver(r.depois == 750 and c.arena() == 2, "da Arena 3 já não se desce")
 	c = _com(990)
 	r = c.acabar(0)
-	_ver(r.depois == 1020 and r.arena == 3 and c.arena() == 3 and not r.meta, "às 1000 sobe à Arena 4")
-	_ver(_com(0).proximo() == 60 and _com(420).proximo() == 750 and _com(750).proximo() == 1000 and _com(1000).proximo() == 1250 and _com(1250).proximo() == 0, "o próximo marco é a carta, a arena ou a meta")
+	_ver(r.depois == 1020 and r.arena == 3 and c.arena() == 3 and not r.meta and r.cartas == ["baleeiro"] and c.trancadas().is_empty(), "às 1000 sobe à Arena 4 e ganha o Baleeiro, a última das 19 cartas")
+	_ver(_com(0).proximo() == 60 and _com(420).proximo() == 550 and _com(550).proximo() == 750 and _com(750).proximo() == 1000 and _com(1000).proximo() == 1250 and _com(1250).proximo() == 0, "o próximo marco é a carta, a arena ou a meta")
 	c = _com(1230)
 	r = c.acabar(0)
 	_ver(r.depois == 1250 and r.meta and c.completa(), "às 1250 chega à meta")
@@ -75,7 +75,7 @@ func _init() -> void:
 	_ver(ate_arena == 9 and vitorias == 42, "9 vitórias até à Arena 2 e 42 até à meta")
 	var sorte := RandomNumberGenerator.new()
 	var bons := true
-	for t in [0, 60, 120, 180, 250, 300, 340, 380, 420, 500, 750, 1000]:
+	for t in [0, 60, 120, 180, 250, 300, 340, 380, 420, 500, 550, 750, 1000]:
 		c = _com(t)
 		for i in 40:
 			var b := Adversario.baralho(sorte, c.cartas_do_bot())

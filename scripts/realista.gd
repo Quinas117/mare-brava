@@ -3,17 +3,18 @@ extends RefCounted
 ## Luz, materiais, arena e figuras. As figuras são vestidas em gente.gd.
 
 const PASTA := "res://realista/"
-const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao", "zepovinho", "forcados"]
+const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao", "zepovinho", "forcados", "varina", "queijo", "baleeiro"]
 const TORRES := ["guarita", "castelo"]
 const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa", "chao_douro", "lajes", "terra", "uva", "xisto", "vinho", "chao_serra", "chao_vulcao", "brasa", "lava_rio"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
-const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45, "forcados": 0.95}  # por cima de TAMANHO
+const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45, "forcados": 0.95, "queijo": 1.15}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75, "forcados": 0.8}  # raio do anel da equipa
 const JANELAS := ["sebastiao"]
 const DE_TERESA := -1      # número de "arena" do modelo que só traz o castelo de D. Teresa
 const CICLOS := ["parado", "correr", "pega", "ralhar"]  # animações que se repetem
 const TOQUE := 0.45        # altura do passo do Craque em que o pé direito toca na bola
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
+const LARGA := 0.26        # segundo da animação "arpao" em que ele abre a mão
 const CHAO := 0.72         # segundo da animação "aterrar" em que os pés tocam no chão; o mesmo número está em ferramentas/gente/golpes.py
 const ENCOLHE := {"spine_01": 11.0, "spine_03": 14.0, "head": 10.0}  # graus que cada osso cede a uma pancada
 const PANCADA := 0.34      # segundos que dura a reação
@@ -384,7 +385,10 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 	elif u.segura != null:
 		qual = "pega"
 		onde = -1.0
-	elif u.preso > 0:
+	elif u.fisga != null:
+		qual = "arpao"
+		onde = u.arpoa
+	elif u.preso > 0 or u.puxado:
 		qual = "parado"
 		onde = -1.0
 	if u.a_renascer and u.chegada > 0.25:
@@ -401,6 +405,9 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 	elif onde >= 0 and absf(ap.current_animation_position - onde) > 0.09:
 		ap.seek(onde)
 	ap.advance(dt * u.passada() if qual == "correr" else dt)  # os pés acompanham o chão
+	if u.d.has("arpao"):  # enquanto o arpão anda pelo ar, não está na mão dele
+		var sk: Skeleton3D = f.get_meta("ossos")
+		sk.set_bone_pose_scale(sk.find_bone("arpao"), Vector3.ONE * (0.001 if u.fisga != null and u.arpoa > LARGA else 1.0))
 
 ## Altura a que vem quem acabou de entrar: cai cada vez mais depressa e toca no chão em CHAO.
 static func altura(chegada: float) -> float:

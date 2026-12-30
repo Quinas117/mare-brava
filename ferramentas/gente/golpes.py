@@ -125,11 +125,13 @@ elif Q=='padeira':G=passada(.08,.26,.10,.14,.05,.16,8,alto=.06);G=[(t,{**d,**({'
 elif Q=='fadista':G=[(0,dict(dz=-.01,df=0,ts=0,th=0,lf=.03,rf=-.04,lz=0,rz=0,rb=0)),(.22,dict(dz=.0,df=-.05,ts=-9,th=-6)),(.32,dict(lf=.10,lz=.04)),(.41,dict(dz=-.07,df=.09,ts=11,th=6,lf=.17,lz=0,rb=14)),(.58,dict(dz=-.075,df=.10,ts=12,th=4,rb=16)),(.80,dict(lf=.12,lz=.03,ts=3)),(1.0,dict(dz=-.01,df=0,ts=0,th=0,lf=.03,lz=0,rb=0))]
 elif Q=='zepovinho':G=passada(.08,.30,.10,.16,.04,.14,7)
 elif Q=='forcados':G=passada(.10,.40,.16,.24,.05,.18,5)
+elif Q=='varina':G=passada(.06,.22,.06,.10,.04,.12,3,alto=.05)
+elif Q=='baleeiro':G=passada(.10,.40,.13,.22,.04,.18,6)
 elif Q=='adamastor':   # sobe em bicos dos pés, cai com o corpo todo e fica com os punhos no chão
     TEMPO=lambda t:t if t<.40 else (.40+(t-.40)*.62 if t<.62 else .5364+(t-.62)*1.22)
     G=[(0,dict(dz=-.03,df=0,ts=0,lf=.06,rf=-.06,lz=0,rz=0,lb=0,rb=0,lx=.05,rx=.05,bl_=0,br_=0,th=0)),(.24,dict(dz=.05,df=-.09,ts=-12,lb=16,rb=22,bl_=-14,br_=-14)),(.32,dict(lz=.09,lf=.20)),(.40,dict(dz=-.22,df=.20,ts=24,th=-22,lf=.32,lz=0,lb=0,rb=18,bl_=12,br_=12)),(.56,dict(dz=-.27,df=.22,ts=29,th=-26,lf=.32,rb=22,bl_=16,br_=16)),(.80,dict(dz=-.10,df=.08,ts=8,th=-8,lf=.18,lz=.05,rb=8,bl_=4,br_=4)),(1.0,dict(dz=-.03,df=0,ts=0,th=0,lf=.06,lz=0,rb=0,bl_=0,br_=0))]
 # ---------------- aterragem: cai com os joelhos encolhidos, toca no chão aos CHAO segundos e amortece
-pesa={'adamastor':1.25,'fadista':.55,'mister':.7,'padeira':.8}.get(Q,1.);br=0 if Q in('padeira','fadista') else 1
+pesa={'adamastor':1.25,'fadista':.55,'mister':.7,'padeira':.8,'varina':.75}.get(Q,1.);br=0 if Q in('padeira','fadista','varina','baleeiro') else 1
 H=[(0,dict(dz=0,df=0,ts=4,lz=.20*pesa,rz=.13*pesa,lb=30,rb=38,lf=.12,rf=-.05,lx=.04,rx=.04,al_=-44*br,ar_=-34*br)),(CHAO-.16,dict(dz=.02,ts=8,lz=.12*pesa,rz=.08*pesa,lb=26,rb=30,al_=-52*br,ar_=-42*br)),(CHAO,dict(dz=.0,ts=8,lz=0,rz=0,lb=8,rb=10,lf=.12,rf=-.08)),(CHAO+.10,dict(dz=-.27*pesa,df=.04,ts=26*pesa,th=-14*pesa,lb=0,rb=16,al_=8*br,ar_=8*br)),(CHAO+.16,dict(dz=-.24*pesa,ts=22*pesa,al_=6*br,ar_=6*br)),(1.0,dict(dz=-.05,df=0,ts=3,th=0,lf=.08,rf=-.06,lb=0,rb=4,al_=0,ar_=0))]
 def grava(nome,base,ks):
     f=chaves(ks);A=bpy.data.actions.new(nome);A.use_fake_user=True;poses=[]

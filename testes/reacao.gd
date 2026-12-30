@@ -1,7 +1,7 @@
 extends SceneTree
 ## Confirma, sem ecrã, a aterragem, a reação à pancada e as animações de golpe de todas as tropas.
 ## Corre com: godot --headless --path . -s res://testes/reacao.gd
-const PESSOAS := ["craque", "padeira", "viriato", "sebastiao", "mister", "caretos", "fadista", "adamastor", "zepovinho", "forcados"]
+const PESSOAS := ["craque", "padeira", "viriato", "sebastiao", "mister", "caretos", "fadista", "adamastor", "zepovinho", "forcados", "varina", "baleeiro"]
 const OUTROS := ["galo", "sardinhas", "caravela"]
 const DT := 1.0 / 30
 var falhas := 0

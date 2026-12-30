@@ -72,7 +72,7 @@ func _pensar() -> void:
 	if not _defender(opcoes, atento):
 		_atacar(opcoes, atento)
 
-## Elétrico e Francesinha contra grupos, e pastel de nata para tropas feridas.
+## Elétrico, Queijo e Francesinha contra grupos, e pastel de nata para tropas feridas.
 func _truques(opcoes: Array) -> bool:
 	for o in opcoes:
 		var tipo: String = o.d.get("tipo", "tropa")
@@ -96,7 +96,7 @@ func _truques(opcoes: Array) -> bool:
 						v += parte * minf(1.0, (o.d.dano + o.d.queima * o.d.dura * 0.6) / u.vida)
 				else:
 					var frente := _x(u) - _x(c)
-					if not u.voa() and frente > -0.8 and frente < 7 and absf(u.pos.y - c.pos.y) < o.d.raio:
+					if not u.voa() and frente > -0.8 and frente < o.d.comprimento - 3.0 and absf(u.pos.y - c.pos.y) < o.d.raio:
 						v += parte * minf(1.0, o.d.dano / u.vida)
 			if v > mv:
 				mv = v

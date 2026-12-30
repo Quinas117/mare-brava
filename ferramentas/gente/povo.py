@@ -69,7 +69,7 @@ def ponta_cinta(o,ang,z,comp,cor,m,eq=0.,larg=.05,osso='pelvis',franja=True):
         q=np.repeat(np.array(V[-1]),16,0)+rng.normal(0,.0016,(17*16,3));dd=norm(np.array((0,0,-1.))+rng.normal(0,.09,q.shape));S=q[:,None]+dd[:,None]*(np.linspace(0,1,4)[None,:,None]*rng.uniform(.05,.062,len(q))[:,None,None]);c=np.tile(np.array(cor)*.9 if not eq else (.60,.60,.60),(len(S),1));poe_fios(b,S,.0014,c,osso,brilho=2.1 if eq else 1.0)
     return p
 def medidas():
-    zo=b.osso('eye_l').head_local;H=pontos(b.base.data);H=H[H[:,2]>zo.z+.045];return zo,(H[:,1].min()+H[:,1].max())/2,np.abs(H[:,0]).max(),np.ptp(H[:,1])/2,H[:,2].max()
+    zo=b.osso('eye_l').head_local.copy();H=pontos(b.base.data);H=H[H[:,2]>zo.z+.045];return zo,(H[:,1].min()+H[:,1].max())/2,np.abs(H[:,0]).max(),np.ptp(H[:,1])/2,H[:,2].max()
 def queixo_z():
     P=pontos(b.base.data);zo=b.osso('eye_l').head_local;F=P[(np.abs(P[:,0])<.012)&(P[:,2]<zo.z)&(P[:,2]>zo.z-.2)];y0=F[:,1].min();return F[F[:,1]<y0+.045][:,2].min()
 def chapeu(aba,alto,cor,m,sobe=.050,inclina=-6,curva=.020,copa=1.0,fita_=None,fita_eq=0.,rug=.03,uvs=False):
