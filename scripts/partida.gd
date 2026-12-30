@@ -24,6 +24,7 @@ const PASSAGENS := [
 	{"y": 7.0, "meia": 1.1, "mare": true},
 ]
 
+var licao := false  # na lição o relógio e a maré não andam, e o castelo inimigo é o de D. Teresa
 var t := 0.0
 var tropas: Array[Tropa] = []
 var tiros: Array[Dictionary] = []
@@ -182,7 +183,8 @@ func passo() -> void:
 	if acabou:
 		return
 	var antes_baixa := mare_baixa()
-	t += PASSO
+	if not licao:
+		t += PASSO
 	if mare_baixa() != antes_baixa:
 		_evento("mare", Vector2.ZERO, {"baixa": not antes_baixa})
 	for lado in 2:

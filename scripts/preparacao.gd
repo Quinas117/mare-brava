@@ -44,6 +44,7 @@ func montar(arena: Arena, letra: Font) -> void:
 			_tarefas.append(func(): _por(Realista.ruina(lado, i)))
 			for tipo in Realista.TORRES:
 				_tarefas.append(func(): _por(Realista.torre(tipo, lado, i)))
+	_tarefas.append(func(): _por(Realista.castelo_de_teresa()))
 	_tarefas.append(_efeitos)
 	for i in Arenas.DADOS.size():
 		_tarefas.append(arena.cenario.construir.bind(i))

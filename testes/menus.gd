@@ -112,11 +112,16 @@ func _correr() -> void:
 	print("título em ", m.coluna.get_child(0).global_position)
 	_esc()
 	_ver(_titulo() == "Maré Brava", "Esc no menu inicial não faz nada")
-	for x in [["ajuda", m.ajuda], ["opções", m.opcoes.bind(m.inicial)], ["baralho", m.escolher_baralho]]:
+	for x in [["aprender", m.aprender], ["opções", m.opcoes.bind(m.inicial)], ["baralho", m.escolher_baralho]]:
 		x[1].call()
 		await _setas(x[0])
 		_esc()
 		_ver(_titulo() == "Maré Brava", "Esc volta de " + x[0])
+	m.cartas()
+	await _setas("as cartas")
+	_esc()
+	_ver(_titulo() == "Aprender", "Esc volta das cartas a Aprender")
+	_esc()
 	m.opcoes(m.inicial)
 	var vozes: HSlider = m.painel.find_children("*", "HSlider", true, false)[2]
 	var volume := vozes.value

@@ -10,7 +10,8 @@ const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se le
 const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45, "forcados": 0.95}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75, "forcados": 0.8}  # raio do anel da equipa
 const JANELAS := ["sebastiao"]
-const CICLOS := ["parado", "correr", "pega"]  # animações que se repetem
+const DE_TERESA := -1      # número de "arena" do modelo que só traz o castelo de D. Teresa
+const CICLOS := ["parado", "correr", "pega", "ralhar"]  # animações que se repetem
 const TOQUE := 0.45        # altura do passo do Craque em que o pé direito toca na bola
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
@@ -227,7 +228,7 @@ static func _novo_material(n: String) -> Material:
 ## Uma peça da arena: fixo, guarita_a, castelo_b, bandeira_a, ruina_b, ... As bandeiras estão só na primeira.
 static func peca(nome: String, arena := 0) -> Node3D:
 	if not _arenas.has(arena):
-		_arenas[arena] = load(PASTA + Arenas.DADOS[arena].modelo).instantiate()
+		_arenas[arena] = load(PASTA + ("castelo_teresa.glb" if arena == DE_TERESA else Arenas.DADOS[arena].modelo)).instantiate()
 	var n: Node3D = _arenas[arena].get_node(nome).duplicate()
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		var mt := String(m.name).get_slice("__", 1)
@@ -241,13 +242,23 @@ static func ruina(lado: int, arena: int) -> Node3D:
 
 static func torre(tipo: String, lado: int, arena := 0) -> Node3D:
 	var t: String = "ab"[lado]
-	var n := peca(tipo + "_" + t, Arenas.DADOS[arena].torres)
+	var n := peca(tipo + "_" + t, arena if arena == DE_TERESA else Arenas.DADOS[arena].torres)
 	if tipo == "castelo":
 		n.rotation.y = 0.0 if lado == 0 else PI
 		var b := peca("bandeira_" + t)
 		b.name = "Bandeira"
 		b.position = Vector3(-1.55, 4.3, -1.55)  # no torreão de trás
 		n.add_child(b)
+	return n
+
+## O castelo de D. Teresa, com ela no alto. Só na lição e na apresentação.
+static func castelo_de_teresa() -> Node3D:
+	var n := torre("castelo", 1, DE_TERESA)
+	var f := figura("teresa", 1)
+	f.name = "Teresa"
+	f.position.y = 4.5
+	f.rotation.y = deg_to_rad(115)  # virada para o rio, um pouco de frente para quem joga
+	n.add_child(f)
 	return n
 
 # --- figuras ---------------------------------------------------------------
