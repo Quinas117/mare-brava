@@ -51,22 +51,22 @@ def fora(p,d):
 for i in range(nz):
     t=i/(nz-1)
     for j in range(na):
-        u=j/(na-1)*2-1;a=u*(math.pi*.93);r0=.085+.17*sm(0,.35,t)+.06*t;ry=.075+.085*sm(0,.4,t)+.05*t;costas=max(0,math.cos(a));z=zn.z+.030-.02*abs(u)-t*(.27+.20*costas**1.5);V.append((math.sin(a)*r0,.012+math.cos(a)*ry,z));U.append((u*2,1-t))
+        u=j/(na-1)*2-1;a=u*(math.pi*.93);r0=.085+.17*sm(0,.35,t)+.06*t;ry=.075+.085*sm(0,.4,t)+.05*t;costas=max(0,math.cos(a));z=zn.z+.030-.02*abs(u)-t*(.33+.24*costas**1.5);V.append((math.sin(a)*r0,.012+math.cos(a)*ry,z));U.append((u*2,1-t))
 for i in range(nz-1):
     for j in range(na-1):k=i*na+j;F.append((k,k+1,k+na+1,k+na))
 xa=objeto('xaile',V,F);P=np.array([fora(p,.014) for p in pontos(xa.data)]);P=difunde(P,arestas(xa.data),3);P=np.array([fora(p,.012) for p in P]);xa.data.vertices.foreach_set('co',P.astype(np.float32).ravel());arruma_normais(xa)
 sem=[(('upperarm_l','lowerarm_l','hand_l'),'clavicle_l'),(('upperarm_r','lowerarm_r','hand_r'),'clavicle_r'),(('head',),'neck_01')];t=1-np.array(U)[:,1];W=b.pesos_do_corpo(P);Wm=b.pesos_do_corpo(P,sem);W=difunde(W*.5+Wm*.5,arestas(xa.data),14)
-V=simula(b,xa,W,PAR,preso=np.maximum(sm(.10,.02,t),sm(.93,.99,np.abs(np.array(U)[:,0]/2))),massa=.25,tens=13,dobra=1.2,quadros=44,entrada=20,corpos=[co],folga=.005,auto=False);xa.data.vertices.foreach_set('co',V.astype(np.float32).ravel())
+V=simula(b,xa,W,PAR,preso=np.maximum(sm(.10,.02,t),sm(.93,.99,np.abs(np.array(U)[:,0]/2))),massa=.25,tens=13,dobra=1.2,quadros=44,entrada=20,corpos=[co],folga=.010,auto=False);xa.data.vertices.foreach_set('co',V.astype(np.float32).ravel())
 n=1024;X_,Y_=np.meshgrid(np.arange(n)/n,np.arange(n)/n);im=np.zeros((n,n,3));im[:]=(.10,.20,.86);cr=(.93,.86,.72)
 def flor(cx,cy,r,pet=5,f=0):
     dx=(X_-cx+.5)%1-.5;dy=Y_-cy;q=np.hypot(dx,dy);a=np.arctan2(dy,dx)+f;return (q<r*(.62+.38*np.abs(np.cos(a*pet/2)))),(q<r*.24)
 for k in range(8):
     for cy_,r,pt in((.80,.050,6),(.62,.026,5),(.93,.022,5)):
         m,c=flor((k+.5*(cy_<.7))/8,cy_,r,pt,k);im[m]=cr;im[c]=(.70,.10,.08)
-fol=np.abs(Y_-.70-.022*np.sin(X_*2*np.pi*8))<.0035;im[fol]=cr;im[np.abs(Y_-.985)<.006]=cr;textura(Image.fromarray((im*255).astype(np.uint8)),'fadista_xaile_eq',1024,None,.03);por_uv(xa,np.array(U)*[.5*2,1]);tinge(xa);b.veste(xa,W,.35,obra('fadista_xaile_eq',74,0,'linho',6));i0=(nz-1)*na;q=np.repeat(V[i0:i0+na],40,0);q=q+rng.random((len(q),1))*np.repeat(np.r_[np.diff(V[i0:i0+na],axis=0),[[0,0,0]]],40,0);WW=np.repeat(W[i0:i0+na],40,0);d=norm(np.array([0,0,-1.])+rng.normal(0,.09,(len(q),3)));S=q[:,None]+d[:,None]*(np.linspace(0,1,5)[None,:,None]*rng.uniform(.085,.10,len(q))[:,None,None]);S=S+norm(q*[1,1,0])[:,None]*(.006*np.sin(np.linspace(0,3,5)))[None,:,None]
+fol=np.abs(Y_-.70-.022*np.sin(X_*2*np.pi*8))<.0035;im[fol]=cr;im[np.abs(Y_-.985)<.006]=cr;textura(Image.fromarray((im*255).astype(np.uint8)),'fadista_xaile_eq',1024,None,.03);por_uv(xa,np.array(U)*[.5*2,1]);tinge(xa);b.veste(xa,W,.35,obra('fadista_xaile_eq',74,0,'linho',6));i0=(nz-1)*na;q=np.repeat(V[i0:i0+na],40,0);q=q+rng.random((len(q),1))*np.repeat(np.r_[np.diff(V[i0:i0+na],axis=0),[[0,0,0]]],40,0);WW=np.repeat(W[i0:i0+na],40,0);d=norm(np.array([0,0,-1.])+rng.normal(0,.09,(len(q),3)));S=q[:,None]+d[:,None]*(np.linspace(0,1,5)[None,:,None]*rng.uniform(.13,.155,len(q))[:,None,None]);S=S+norm(q*[1,1,0])[:,None]*(.006*np.sin(np.linspace(0,3,5)))[None,:,None]
 poe_fios(b,S,.0008,np.full((len(S),3),.60),W=WW,brilho=2.4,so_perto=1);poe_fios(b,S[::9][:,[0,2,4]],.0050,np.full((len(S[::9]),3),.60),W=WW[::9],brilho=2.4,so_longe=1);engrossa(xa,.0025)
-# ---------------- cabelo apanhado num carrapito baixo, com um cravo
-esc=cabelo_zona(b,'short02',1.38,.03,5);H=pontos(b.pele.data);H=H[H[:,2]>zo.z];yb=H[:,1].max();pl=Pelo(b,1.35);base=np.array((.016,.010,.008));CA=np.array([0,yb+.012,zo.z-.012]);pe=lambda t,tl:esc[t].mean(1).clip(0,1)**1.4+1e-12;gp,gn=pl.raizes(2600,pe);P=[gp-gn*.0008];K=9
+# ---------------- cabelo apanhado num carrapito alto, para se ver de frente e de cima, com um cravo
+esc=cabelo_zona(b,'short02',1.38,.03,5);H=pontos(b.pele.data);H=H[H[:,2]>zo.z];yb=H[:,1].max();pl=Pelo(b,1.35);base=np.array((.016,.010,.008));CA=np.array([0,yb-.018,zo.z+.092]);pe=lambda t,tl:esc[t].mean(1).clip(0,1)**1.4+1e-12;gp,gn=pl.raizes(2600,pe);P=[gp-gn*.0008];K=9
 for k in range(1,K):
     a=P[-1];d=CA-a;L=np.linalg.norm(d,axis=1,keepdims=True);q=a+d/np.maximum(L,1e-6)*np.minimum(L,np.linalg.norm(CA-gp,axis=1,keepdims=True)*1.45/(K-1))
     for i in range(len(q)):
@@ -76,14 +76,14 @@ for k in range(1,K):
             if dd<m:q[i]+=np.array(h[1])*(m-dd)
     P.append(q)
 G=np.stack(P,1);G=G+ruido_suave(gp,90,3)[:,None]*np.sin(np.linspace(0,np.pi,K))[None,:,None]*.0022
-S=pl.enche(gp,G,13000,pe,(.3,.7),.0008,.01);poe_fios(b,S,rng.uniform(.00028,.00042,len(S)),tons(len(S),base),so_perto=1);S=pl.enche(gp,G[:,[0,2,5,8]],1900,pe,(.3,.7),.0008,.0);poe_fios(b,S,rng.uniform(.0018,.0028,len(S)),tons(len(S),base),so_longe=1)
+S=pl.enche(gp,G,13000,pe,(.3,.7),.0008,.01);poe_fios(b,S,rng.uniform(.00028,.00042,len(S)),tons(len(S),base),so_perto=1);S=pl.enche(gp,G[:,[0,2,5,8]],2700,pe,(.3,.7),.0008,.0);poe_fios(b,S,rng.uniform(.0030,.0042,len(S)),tons(len(S),base),so_longe=1)
 def novelo(n,K):
     a0=rng.random(n)*6.28;t=np.linspace(0,1,K);R=.030+rng.normal(0,.0015,n);th=rng.random(n)*6.28;giro=a0[:,None]+t[None]*3.4;tor=th[:,None]+t[None]*2.6;r=.0185*np.sqrt(rng.uniform(.80,1,n))[:,None];x=(R[:,None]+r*np.cos(tor))*np.cos(giro);z=(R[:,None]+r*np.cos(tor))*np.sin(giro);y=r*np.sin(tor)*1.15;return CA+np.array([0,.012,0])+np.stack([x,y,z],2)
 S=novelo(5200,9);poe_fios(b,S,rng.uniform(.0003,.00045,len(S)),tons(len(S),base),so_perto=1);S=novelo(620,5);poe_fios(b,S,.0030,tons(len(S),base),so_longe=1);mi=torno('miolo',[(0,.013),(.034,.012),(.044,0),(.034,-.012),(0,-.013)],20,'y');move(mi,Matrix.Translation(CA+np.array([0,.012,0])));tinge(mi,(.012,.008,.006));b.veste_osso(mi,'head',.4,obra('0',70))
 B,c=sobrancelhas(b,pl,'eyebrow010',base*.9,1500,(.004,.007));poe_fios(b,B,rng.uniform(.0001,.00015,len(B)),c,so_perto=1);poe_fios(b,B[::8][:,[0,2,4]],.0007,c[::8],so_longe=1);olhos(b)
-pet=[];cr_=np.array([.062,yb-.030,zo.z+.028]);nf=norm(np.array([.75,.45,.30]));u=norm(np.cross(nf,[0,0,1]));w=np.cross(nf,u)
+pet=[];cr_=np.array([.068,yb-.085,zo.z+.070]);nf=norm(np.array([.72,-.35,.60]));u=norm(np.cross(nf,[0,0,1]));w=np.cross(nf,u)
 for k in range(30):
-    a=k*2.4;r=.006+.018*math.sqrt(k/30);d=u*math.cos(a)+w*math.sin(a);l=np.cross(nf,d);vs=[];ls=.012
+    a=k*2.4;r=.009+.027*math.sqrt(k/30);d=u*math.cos(a)+w*math.sin(a);l=np.cross(nf,d);vs=[];ls=.018
     for i in range(5):
         for j in range(5):s_=i/4;q=(j/4*2-1);vs.append(cr_+d*(r*(.3+.9*s_))+l*q*ls*(.3+.8*s_)+nf*(.020*(1-k/30)+.010*s_*(1-.6*k/30)+.0022*math.sin(q*9+k)*s_))
     pet.append(objeto('petala',vs,[(i*5+j,i*5+j+1,i*5+j+6,i*5+j+5) for i in range(4) for j in range(4)]))

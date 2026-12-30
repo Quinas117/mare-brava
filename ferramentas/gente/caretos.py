@@ -17,9 +17,10 @@ textura('toigo_ankle_boots_male.jpg','caretos_botas',1024,lambda x:x*.7);bo=item
 # ---------------- fato: pele afastada, por baixo da lã
 zc=b.osso('head').head_local.z;zo=b.osso('eye_l').head_local;zn=b.osso('neck_01').head_local.z
 fa=copia(b.base,'fato');fa.modifiers.clear();P=pontos(fa.data);W=b.W0.copy();mao=sum(W[:,b.nomes.index(n)] for n in b.nomes if n.startswith(('hand','thumb','index','middle','ring_','pinky')))
-zcab=(P[:,2]>zc-.06);cara=(P[:,2]>zc-.035)&(P[:,1]<zo.y+.045)&(P[:,2]<zo.z+.07);apaga_faces(fa,(mao>.4)|(P[:,2]<.09)|cara);subdiv(fa,1);alisa(fa,8);P=pontos(fa.data);N=normais(fa.data);W=difunde(b.pesos_do_corpo(P),arestas(fa.data),6);P2=P+N*.016;fa.data.vertices.foreach_set('co',P2.astype(np.float32).ravel());tinge(fa,(.05,.035,.03));uv_caixa(fa,1);b.veste(fa,W,.16,obra('0',95,0,'malha',12))
+zcab=(P[:,2]>zc-.06);cara=(P[:,2]>zc-.035)&(P[:,1]<zo.y+.045)&(P[:,2]<zo.z+.07);apaga_faces(fa,(mao>.4)|(P[:,2]<.09)|cara);subdiv(fa,1);alisa(fa,8);P=pontos(fa.data);N=normais(fa.data);W=difunde(b.pesos_do_corpo(P),arestas(fa.data),6);P2=P+N*.016;fa.data.vertices.foreach_set('co',P2.astype(np.float32).ravel());tinge(fa,(.13,.035,.025));uv_caixa(fa,1);b.veste(fa,W,.16,obra('0',95,0,'malha',12))
 # ---------------- franjas: fiadas de lã, cada uma com a sua cor
-faixa=[((.80,.80,.80),1),((.80,.80,.80),1),((.72,.50,.05),0),((.80,.80,.80),1),((.55,.02,.02),0),((.80,.80,.80),1),((.035,.03,.03),0)]
+# amarelo, vermelho e verde de Podence entre fiadas largas da cor da equipa
+faixa=[((1.,1.,1.),1),((1.,1.,1.),1),((1.,.74,.06),0),((.95,.05,.03),0),((1.,1.,1.),1),((1.,1.,1.),1),((1.,.74,.06),0),((.10,.62,.16),0)]
 class Sup(Pelo):   # raízes sobre o fato em vez da pele
     def __init__(s,o,W):
         me=o.data;me.calc_loop_triangles();s.V=pontos(me);s.N=normais(me);s.T=np.array([t.vertices[:] for t in me.loop_triangles]);s.L=s.T;s.W=W;s.bv=arvore(o);s.b=b
@@ -33,10 +34,13 @@ def fiada(n,larg,comp,so,K=5):
     d0=norm(nn*.9+baixo*.7+r*.3);d1=norm(baixo+nn*.12+r*.35);c=comp*rng.uniform(.8,1.15,n);P=[p-nn*.001]
     for k in range(1,K):t_=k/(K-1);P.append(P[-1]+norm(d0*(1-t_)**1.2+d1*(1-(1-t_)**1.2))*(c/(K-1))[:,None])
     P=np.stack(P,1);ond=np.sin(np.linspace(0,8,K)[None]+rng.random((n,1))*6.28)*.0022;P+=(ond[...,None])*norm(np.cross(nn,baixo)+1e-6)[:,None]*np.linspace(0,1,K)[None,:,None]
-    ix=np.floor(hh/PASSO).astype(int)%len(faixa);cor=np.array([x[0] for x in faixa])[ix]*rng.lognormal(0,.16,n)[:,None];eq=np.array([x[1] for x in faixa])[ix]
+    ix=np.floor(hh/PASSO).astype(int)%len(faixa);cor=np.array([x[0] for x in faixa])[ix]*rng.lognormal(0,.10,n)[:,None];eq=np.array([x[1] for x in faixa])[ix]
     for e in(0,1):
-        s_=eq==e;poe_fios(b,P[s_],larg*rng.uniform(.8,1.2,s_.sum()),cor[s_],W=WW[s_],brilho=2.15 if e else .15,**{so:1})
-fiada(52000,.0010,.062,'so_perto');fiada(3900,.0062,.066,'so_longe',3)
+        s_=eq==e;poe_fios(b,P[s_],larg*rng.uniform(.8,1.2,s_.sum()),cor[s_],W=WW[s_],brilho=2.45 if e else .45,**{so:1})
+# o pano por baixo leva a cor da fiada, para não se verem falhas entre as franjas
+v=sp.V;a0=np.array(b.osso('upperarm_l').head_local);ax=np.array(b.osso('hand_l').head_local)-a0;ax/=np.linalg.norm(ax);q=v.copy();q[:,0]=np.abs(q[:,0]);ix=np.floor(np.where(braco>.5,1.36-(q-a0)@ax,v[:,2])/.052).astype(int)%len(faixa)
+tinge(fa,np.array([x[0] for x in faixa])[ix]*.30,np.array([float(x[1]) for x in faixa])[ix])
+fiada(52000,.0010,.062,'so_perto');fiada(4500,.0082,.066,'so_longe',3)
 # ---------------- máscara de lata: concha vermelha, olhos e boca abertos, nariz em bico
 nu,nv=45,57;V=[];F=[];cy=zo.y+.075;tb=b.t_base
 for i in range(nv):

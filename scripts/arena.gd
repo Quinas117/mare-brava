@@ -190,6 +190,7 @@ func avancar(dt: float) -> void:
 	for id in _tropas.keys():
 		if not vivas.has(id):
 			if _tropas[id].has("anim"):
+				Realista.endireitar(_tropas[id])
 				Realista.cair(_tropas[id].fig)
 				_tropas[id].marca.hide()
 				_caidos.append({"no": _tropas[id].no, "fig": _tropas[id].fig, "anim": true, "t": 0.0})
@@ -298,9 +299,23 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		var alto := (1.0 - clampf(u.chegada, 0, 1)) if u.a_renascer else 1.0  # jaz no chão e volta a subir
 		x.no.position.y = (1.1 + sin(t * 2.2 + u.id) * 0.1) * alto
 		x.marca.position.y = 0.03 - x.no.position.y
-	if u.chegada > 0 and not u.a_renascer:  # entra a descer de um salto
-		x.no.position.y += pow(clampf(u.chegada, 0, 1), 2.0) * 3.0
+	if u.chegada > 0 and not u.a_renascer:  # cai do alto, bate no chão e amortece
+		x.no.position.y += Realista.altura(u.chegada)
+		x.no_ar = u.chegada > 1.0 - Realista.CHAO
+	if not u.voa() and not x.fig.get_meta("anim").has_animation("aterrar") and (u.chegada > 0 or x.get("achatado", false)) and u.pose == INF:
+		Realista.achatar(x.fig, u.tipo, u.chegada)
+		x.achatado = u.chegada > 0
+	if x.get("no_ar", false) and u.chegada <= 1.0 - Realista.CHAO:
+		x.no_ar = false
+		_pousar(u, x.no.position)
+	if dt > 0:
+		Realista.endireitar(x)
 	Realista.animar(x.fig, u, dt)
+	if u.dor > x.get("dor", 0.0) and u.chegada <= 0 and u.pose == INF:
+		Realista.levar(x, _forca(u, x), _de_onde(u))
+	x.dor = u.dor
+	x.vida = u.vida
+	Realista.sentir(x, dt)
 	if u.anda:
 		var antes: float = x.passo
 		x.passo += dt / 0.36
@@ -312,6 +327,30 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		b.visible = tem
 		b.scale = Vector3.ONE * (move_toward(b.scale.x, 1.0, dt * 6) if tem else 0.05)
 		Realista.conduzir(x.fig, b, u, dt)
+
+## Pó levantado por quem aterra: mais com o Adamastor, menos por cabeça quando entram em grupo.
+func _pousar(u: Tropa, onde: Vector3) -> void:
+	if u.voa():
+		return
+	var quantos: int = 12 if u.tipo == "adamastor" else (3 if u.d.get("quantos", 1) > 1 else 7)
+	var largo := 1.9 if u.tipo == "adamastor" else 1.0
+	for i in quantos:
+		var a := TAU * i / quantos + u.id
+		_nuvem(onde + Vector3(cos(a), 0.1, sin(a)) * 0.4 * largo, PO, 0.24 * largo, Vector3(cos(a), 0.35, sin(a)) * 2.0 * largo, 0.55)
+
+## Quanto a pancada o abala, de 0 a 1: conta a parte da vida que lhe levou. O Adamastor mal se mexe.
+func _forca(u: Tropa, x: Dictionary) -> float:
+	var parte: float = (x.get("vida", u.vida) - u.vida) / u.d.vida
+	return clampf(0.4 + parte * 4.0, 0.4, 1.0) * (0.4 if u.tipo == "adamastor" else 1.0)
+
+## Direção em que a pancada o empurra: para longe do inimigo mais perto que o tem na mira.
+func _de_onde(u: Tropa) -> Vector2:
+	var perto: Tropa = null
+	for e in p.tropas:
+		if e.alvo == u and e.lado != u.lado and (perto == null or e.pos.distance_squared_to(u.pos) < perto.pos.distance_squared_to(u.pos)):
+			perto = e
+	var d := u.pos - perto.pos if perto != null else (u.pos - u.alvo.pos if u.alvo != null else Vector2.ZERO)
+	return d.normalized() if d.length() > 0.01 else Vector2(-1.0 if u.lado == 0 else 1.0, 0)
 
 func _mostrar(u: Tropa, dt: float) -> void:
 	_mostrar_real(u, dt)
@@ -463,10 +502,7 @@ func acontecer(e: Dictionary) -> void:
 		"acordar":
 			_abrir_anel(q, 3.0, Desenho.EQUIPA[e.lado], 0.9)
 		"entrada":
-			_abrir_anel(q, 1.4, Desenho.EQUIPA[e.lado], 0.7)
-			for i in 7:
-				var a := TAU * i / 7
-				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .4, PO, 0.24, Vector3(cos(a), .5, sin(a)) * 1.8, 0.55, 0.35)
+			_abrir_anel(q, 1.4, Desenho.EQUIPA[e.lado], 0.7)  # o pó só sai quando pousam: ver _pousar()
 		"queda":
 			var grande: bool = e.quem in ["adamastor", "caravela"]
 			for i in 14 if grande else 6:
