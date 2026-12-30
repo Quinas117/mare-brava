@@ -1,7 +1,7 @@
 """Cria todos os sons e músicas do jogo a partir de gravações reais em domínio público (CC0).
 As gravações estão em ferramentas/sons_fontes/ e a origem de cada uma em sons/LICENCAS.md.
 A música foi escrita de raiz para este jogo; as gravações dão só os instrumentos, nota a nota.
-Uso: python3 ferramentas/sons.py [efeitos|musica|ambiente]   (precisa de numpy e ffmpeg)"""
+Uso: python3 ferramentas/sons.py [efeitos|musica|ambiente|arenas]   (precisa de numpy e ffmpeg)"""
 import glob, os, subprocess, sys, wave
 import numpy as np
 
@@ -151,6 +151,37 @@ def ambiente():
     y = np.stack([filtro(np.tile(c, 3), 150)[2 * n:4 * n] for c in y.T], 1)  # sem o ronco do vento no microfone
     p = np.sqrt(np.mean(y ** 2)); y = np.tanh(y / p * .06 * 1.6) / 1.6; ogg('ambiente', y, 2)
 
+def _ruido_em_ciclo(d, baixo, alto):
+    """Ruído que se repete sem costura: as frequências cabem todas certas no ciclo."""
+    n = int(d * SR); f = np.fft.rfft(rng.standard_normal(n)); q = np.fft.rfftfreq(n, 1 / SR); f *= (1 - 1 / np.sqrt(1 + (q / baixo) ** 4)) / np.sqrt(1 + (q / alto) ** 4); y = np.fft.irfft(f, n); return y / np.sqrt(np.mean(y ** 2))
+def _onda_lenta(d, voltas):
+    """Sobe e desce devagar, de 0 a 1, e acaba como começou."""
+    t = tempo(d) / d; y = sum(np.sin(2 * np.pi * (v * t + rng.random())) / (i + 1) ** .5 for i, v in enumerate(voltas)); return (y - y.min()) / (y.max() - y.min())
+def _por_em_roda(y, i, v, x, lado):
+    a = (int(i * SR) + np.arange(len(x))) % len(y); y[a, 0] += v * x * (1 - lado) ** .5; y[a, 1] += v * x * lado ** .5
+def _ambiente(nome, y):
+    p = np.sqrt(np.mean(y ** 2)); ogg(nome, np.tanh(y / p * .06 * 1.6) / 1.6, 2)
+
+def serra(d=40):
+    """Vento da serra, por síntese, com rajadas a assobiar, e chocalhos do rebanho ao longe."""
+    y = np.zeros((int(d * SR), 2)); raj = _onda_lenta(d, (2, 3, 5, 9))
+    for c in (0, 1):
+        r2 = np.roll(raj, int((.0, .35)[c] * SR)); y[:, c] = _ruido_em_ciclo(d, 90, 420) * (.35 + .65 * r2) + _ruido_em_ciclo(d, 500, 900) * .30 * r2 ** 2 + _ruido_em_ciclo(d, 1100, 1300) * .10 * r2 ** 4
+    for k in range(9):
+        t = d * (k + rng.uniform(.1, .7)) / 9; lado = rng.uniform(.15, .85)
+        for j in range(rng.integers(2, 5)): _por_em_roda(y, t + j * rng.uniform(.28, .5), rng.uniform(.25, .5), filtro(rec('chocalho%d' % rng.integers(1, 3), rng.uniform(.9, 1.25), d=.7, sai=.4), 300, 2600), lado)
+    _ambiente('ambiente_serra', y)
+
+def vulcao(d=40):
+    """Lava, por síntese: ronco fundo, bolhas grossas a rebentar e o sopro das fumarolas."""
+    y = np.zeros((int(d * SR), 2)); o = _onda_lenta(d, (1, 3, 4)); s = _onda_lenta(d, (2, 5, 7))
+    for c in (0, 1): y[:, c] = _ruido_em_ciclo(d, 45, 130) * (.7 + .5 * o) + _ruido_em_ciclo(d, 1500, 3200) * .10 * (.3 + s)
+    for k in range(int(d * 5)):  # cada bolha sobe de tom ao abrir e acaba num estalo mole
+        L = rng.uniform(.09, .26); t = tempo(L); f = rng.uniform(65, 190); b = np.sin(2 * np.pi * (f * t + f * 1.1 * t ** 2 / L / 2)) * np.sin(np.pi * t / L) ** .7
+        e = filtro(rng.standard_normal(int(.05 * SR)), 200, 1100) * np.exp(-tempo(.05) * 70); _por_em_roda(y, rng.uniform(0, d), rng.uniform(.4, 1.7) , juntar((0, 1, b), (L * .85, .7, e)), rng.uniform(.1, .9))
+    for k in range(4): _por_em_roda(y, d * (k + rng.random()) / 4, .8, filtro(rec('derrocada', .55, d=2.6, sai=1.8, entra=.5), 40, 500), rng.uniform(.2, .8))
+    _ambiente('ambiente_vulcao', y)
+
 # ---- Música. Melodia e acompanhamento escritos de raiz para este jogo.
 ACORDES = {'Dm': ['D3', 'A3', 'D4', 'F4'], 'Gm': ['G2', 'G3', 'Bb3', 'D4'], 'A7': ['A2', 'G3', 'C#4', 'E4'], 'F': ['F2', 'A3', 'C4', 'F4'], 'C7': ['C3', 'G3', 'Bb3', 'E4'], 'Bb': ['Bb2', 'F3', 'Bb3', 'D4']}
 # cada compasso 6/8: acorde e notas com a duração em colcheias
@@ -197,7 +228,8 @@ def musica(nome, forma, colcheia, sobe=0, bateria=1, terceiras=False, calmo=Fals
 if __name__ == '__main__':
     fazer = sys.argv[1:] or ['efeitos', 'ambiente', 'musica']
     if 'efeitos' in fazer: efeitos()
-    if 'ambiente' in fazer: ambiente()
+    if 'ambiente' in fazer: ambiente(); serra(); vulcao()
+    if 'arenas' in fazer: serra(); vulcao()
     if 'musica' in fazer:
         musica('musica_menu', 'AB', .27, bateria=0, calmo=True)
         musica('musica_partida', 'AABA', .172, terceiras=True)

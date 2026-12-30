@@ -281,7 +281,11 @@ func campanha() -> void:
 		_breve()
 	else:
 		var falta := progresso.proximo()
-		var o_que := "chegares à meta" if falta == Campanha.META else "ganhares a carta %s" % Cartas.CARTAS[Campanha.PREMIOS[falta]].nome
+		var o_que := "chegares à meta"
+		if Campanha.PREMIOS.has(falta):
+			o_que = "ganhares a carta %s" % Cartas.CARTAS[Campanha.PREMIOS[falta]].nome
+		elif falta < Campanha.META:
+			o_que = "subires à Arena %d" % (progresso.arena() + 2)
 		_texto("Faltam %d taças para %s. Ganhar dá %d, perder tira %d." % [falta - progresso.tacas, o_que, Campanha.VITORIA, Campanha.DERROTA], 21)
 	_primeiro = _botao("Jogar em mar %s" % MARES[progresso.nivel()][0].to_lower(), func(): jogar_campanha.emit(), "Principal")
 	mare.agitar(MARES[progresso.nivel()][2])
@@ -649,7 +653,7 @@ class BotaoCampanha extends Button:
 		if _c.tacas > 0:
 			draw_style_box(Desenho.placa(Desenho.SOL, 4), Rect2(r.position, Vector2(maxf(9, r.size.x * _c.tacas / Campanha.META), 8)))
 
-## O caminho das taças: as cartas por cima, no sítio onde se ganham, e as arenas por baixo.
+## O caminho das taças da arena em que se está, com as cartas no sítio onde se ganham. Por baixo, todas as arenas.
 class Estrada extends Control:
 	const Y := 92.0
 	const MARGEM := 26.0
@@ -657,6 +661,8 @@ class Estrada extends Control:
 		set(v):
 			vistas = v
 			queue_redraw()
+	var _de := 0             # taças em que começa e acaba o troço que se vê
+	var _ate := 0
 	var _c: Campanha
 	var _retratos: Dictionary
 
@@ -664,23 +670,33 @@ class Estrada extends Control:
 		_c = c
 		_retratos = retratos
 		vistas = c.tacas
-		custom_minimum_size.y = 158
+		_troco(c.arena())
+		custom_minimum_size.y = 178
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
+	func _troco(qual: int) -> void:
+		_de = Campanha.ARENAS[qual]
+		_ate = Campanha.fim_da_arena(qual)
+
+	## Mostra as taças a mudar. Se se subiu de arena, vê-se a chegada ao fim da anterior.
 	func andar(de: int, ate: int) -> void:
 		vistas = de
+		if ate > de and de < _de:
+			_troco(Campanha.ARENAS.find(_de) - 1)
 		var tw := create_tween()
 		tw.tween_interval(0.9)
 		tw.tween_property(self, "vistas", float(ate), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	func _x(t: float) -> float:
-		return MARGEM + (size.x - MARGEM * 2) * t / Campanha.META
+		return MARGEM + (size.x - MARGEM * 2) * clampf((t - _de) / (_ate - _de), 0, 1)
 
 	func _draw() -> void:
-		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.16), 7), Rect2(_x(0) - 7, Y - 7, _x(Campanha.META) - _x(0) + 14, 14))
-		draw_style_box(Desenho.placa(Desenho.SOL, 7), Rect2(_x(0) - 7, Y - 7, _x(vistas) - _x(0) + 14, 14))
+		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.16), 7), Rect2(_x(_de) - 7, Y - 7, _x(_ate) - _x(_de) + 14, 14))
+		draw_style_box(Desenho.placa(Desenho.SOL, 7), Rect2(_x(_de) - 7, Y - 7, _x(vistas) - _x(_de) + 14, 14))
 		var topo := maxf(vistas, _c.recorde if vistas == _c.tacas else 0.0)
 		for t in Campanha.PREMIOS:
+			if t <= _de and _de > 0 or t > _ate:
+				continue
 			var id: String = Campanha.PREMIOS[t]
 			var ganha: bool = topo >= t
 			var r := Rect2(_x(t) - 23, 14, 46, 58)
@@ -691,15 +707,19 @@ class Estrada extends Control:
 				draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.6), 3 if feitico else 9), r)
 			draw_circle(Vector2(_x(t), Y), 5, Desenho.TINTA if ganha else Desenho.VIDRADO, true, -1, true)
 			draw_string(LETRA, Vector2(_x(t) - 30, Y + 27), str(t), HORIZONTAL_ALIGNMENT_CENTER, 60, 17, Desenho.SOL if ganha else Desenho.VIDRADO)
-		var fim := Vector2(_x(Campanha.META), Y)
-		Desenho.taca(self, fim + Vector2(0, -48), Desenho.SOL if topo >= Campanha.META else Color(Desenho.VIDRADO, 0.45), 1.7)
-		draw_string(LETRA, fim + Vector2(-30, 27), str(Campanha.META), HORIZONTAL_ALIGNMENT_CENTER, 60, 17, Desenho.VIDRADO)
+		var fim := Vector2(_x(_ate), Y)
+		if not Campanha.PREMIOS.has(_ate):
+			Desenho.taca(self, fim + Vector2(0, -48), Desenho.SOL if topo >= _ate else Color(Desenho.VIDRADO, 0.45), 1.7)
+			draw_string(LETRA, fim + Vector2(-30, 27), str(_ate), HORIZONTAL_ALIGNMENT_CENTER, 60, 17, Desenho.VIDRADO)
+		if _de > 0:
+			draw_string(LETRA, Vector2(_x(_de) - 20, Y + 27), str(_de), HORIZONTAL_ALIGNMENT_LEFT, 60, 17, Desenho.SOL)
+		var larg := (size.x - 24) / Campanha.ARENAS.size()
 		for i in Campanha.ARENAS.size():
-			var de := _x(Campanha.ARENAS[i])
-			var ate := _x(Campanha.ARENAS[i + 1] if i + 1 < Campanha.ARENAS.size() else Campanha.META)
-			var aqui: bool = topo >= Campanha.ARENAS[i]
-			draw_rect(Rect2(de + 3, Y + 38, ate - de - 6, 2), Color(Desenho.ESPUMA, 0.9 if aqui else 0.3))
-			draw_string(LETRA, Vector2(de, Y + 61), "Arena %d: %s" % [i + 1, Arenas.DADOS[i].nome], HORIZONTAL_ALIGNMENT_CENTER, ate - de, 19, Color(Desenho.VIDRADO, 1.0 if aqui else 0.55))
+			var x := 12 + larg * i
+			var brilho := 1.0 if Campanha.ARENAS[i] == _de else (0.8 if topo >= Campanha.ARENAS[i] else 0.5)
+			draw_rect(Rect2(x + 4, Y + 40, larg - 8, 3), Desenho.SOL if brilho == 1.0 else Color(Desenho.ESPUMA, brilho))
+			draw_string(LETRA, Vector2(x, Y + 62), "Arena %d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, larg, 16, Color(Desenho.VIDRADO, brilho))
+			draw_string(LETRA, Vector2(x, Y + 81), Arenas.DADOS[i].nome.substr(2), HORIZONTAL_ALIGNMENT_CENTER, larg, 16, Color(Desenho.VIDRADO, brilho))
 		# as taças que se têm agora, na ponta do caminho
 		var s := str(roundi(vistas))
 		var w := TITULO.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 16

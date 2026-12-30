@@ -1,6 +1,6 @@
 extends SceneTree
 ## Mede o peso de uma partida cheia, com ecrã, e quanto pára o jogo ao entrar cada figura.
-## godot --path . -s res://testes/peso.gd -- [--maximos] [--douro]
+## godot --path . -s res://testes/peso.gd -- [--maximos] [--arena=1]
 var n := 0
 var j: Node
 var t := 0
@@ -18,8 +18,8 @@ func _process(_d: float) -> bool:
 		j.set_process(false)
 	if n == 8:
 		j._comecar("vivo")
-		if OS.get_cmdline_user_args().has("--douro"):
-			j.arena.cenario.vestir(1)
+		if _arena() > 0:
+			j.arena.cenario.vestir(_arena())
 		j.p.eventos.clear()
 		j.arena.cenario._vista = 0.0
 		for x in [["craque", 0, 11.5, 10.0], ["padeira", 0, 13.0, 3.0], ["mister", 1, 18.6, 10.4], ["fadista", 1, 20.0, 3.0], ["viriato", 0, 9.0, 7.0], ["adamastor", 1, 21.5, 11.0], ["galo", 0, 13.5, 6.0], ["caretos", 1, 18.4, 4.6], ["caretos", 1, 19.4, 5.6], ["caretos", 1, 19.4, 4.0], ["sardinhas", 0, 12.4, 11.6], ["sardinhas", 0, 13.0, 12.2], ["sardinhas", 0, 12.0, 12.6], ["caravela", 0, 7.0, 3.6]]:
@@ -41,3 +41,10 @@ func _process(_d: float) -> bool:
 		root.get_texture().get_image().save_png("/tmp/peso.png")
 		return true
 	return false
+
+## Número da arena pedida em --arena=, a contar do zero.
+func _arena() -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--arena="):
+			return int(a.get_slice("=", 1))
+	return 0

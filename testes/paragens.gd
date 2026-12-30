@@ -1,6 +1,6 @@
 extends SceneTree
 ## Confirma que a placa não tem de preparar materiais a meio de uma partida, que é o que faz o jogo parar.
-## Precisa de ecrã: godot --resolution 320x180 --path . -s res://testes/paragens.gd [-- --douro]
+## Precisa de ecrã: godot --resolution 320x180 --path . -s res://testes/paragens.gd [-- --arena=1]
 ## Com -- --licao mede antes a apresentação, a lição e o fim, seguidos.
 ## "a parar" tem de dar 0. Se subir, falta desenhar o material novo em preparacao.gd ou guardá-lo em vez de o apagar.
 var n := 0
@@ -34,8 +34,8 @@ func _process(_d: float) -> bool:
 	if n == 17:
 		a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
-	if n == 30 and OS.get_cmdline_user_args().has("--douro"):  # troca de arena já a contar
-		j.arena.cenario.vestir(1)
+	if n == 30 and _arena() > 0:  # troca de arena já a contar
+		j.arena.cenario.vestir(_arena())
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
 		degraus += 1
 	for i in 6:
@@ -90,3 +90,10 @@ func _licao() -> bool:
 	print("apresentação, lição e fim: %d a parar em %d imagens; vistos %s, menu aberto %s" % [agora - a_parar, n, vistos.keys(), j.menus.aberto()])
 	quit(1 if agora - a_parar > 0 or not j.menus.aberto() else 0)
 	return true
+
+## Número da arena pedida em --arena=, a contar do zero.
+func _arena() -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--arena="):
+			return int(a.get_slice("=", 1))
+	return 0

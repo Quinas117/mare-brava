@@ -1,7 +1,7 @@
 class_name Vida
 extends Node3D
-## O que mexe à volta da arena: barcos, gaivotas, peixes e sombras de nuvens. Só aspeto, nunca toca nas regras.
-## Gaivotas e peixes movem-se nos sombreadores; aqui só se balançam os barcos.
+## O que mexe à volta da arena: barcos, gaivotas, peixes, neve, fumo e sombras de nuvens. Só aspeto, nunca toca nas regras.
+## Gaivotas, peixes, neve e fumo movem-se nos sombreadores; aqui só se balançam os barcos.
 
 ## centro (x, altura, z), raio, voltas por segundo, abertura e quantas
 ## Longe das torres, também vistas da câmara do jogo, e acima dos telhados: testes/gaivotas.gd confirma.
@@ -11,6 +11,7 @@ const CARDUMES := [[Vector2(-1.6, 6.4), 0.55, 0.06, 9], [Vector2(33.5, 5.6), 0.6
 var nuvens: MeshInstance3D
 var _voo: MultiMeshInstance3D
 var _barcos := {}  # por arena
+var _ares := {}    # neve, fumo e luzes de cada arena
 var _arena := 0
 var _t := 0.0
 
@@ -26,6 +27,23 @@ func construir(arena: int) -> void:
 		n.visible = false
 		add_child(n)
 		_barcos[arena].append({"no": n, "sitio": Vector3(b[1], 0, b[2]), "rumo": deg_to_rad(b[3]), "fase": b[1] * 0.7})
+	var ar := Node3D.new()
+	ar.visible = false
+	add_child(ar)
+	_ares[arena] = ar
+	var d: Dictionary = Arenas.DADOS[arena]
+	if d.has("neve"):
+		ar.add_child(_neve(d.neve))
+	if d.has("fumos"):
+		ar.add_child(_fumos(d.fumos))
+	for onde in d.get("luzes", []):
+		var luz := OmniLight3D.new()
+		luz.position = onde
+		luz.light_color = Color(1.0, 0.35, 0.08)
+		luz.light_energy = 1.6
+		luz.omni_range = 4.5
+		luz.omni_attenuation = 1.2
+		ar.add_child(luz)
 
 func vestir(arena: int) -> void:
 	_arena = arena
@@ -33,6 +51,7 @@ func vestir(arena: int) -> void:
 	for i in _barcos:
 		for b in _barcos[i]:
 			b.no.visible = i == arena
+		_ares[i].visible = i == arena
 
 ## Os peixes vão presos à água, para subirem e descerem com a maré. A água está centrada em (16, 7).
 func cardumes() -> MultiMeshInstance3D:
@@ -60,6 +79,25 @@ func _gaivotas() -> void:
 	_voo = _enxame(voo.mesh, aves(), "gaivota", AABB(Vector3(-14, 2, -40), Vector3(60, 10, 64)))
 	add_child(_voo)
 	voo.get_parent().free()
+
+## Neve a cair sobre a arena e a encosta. Os sítios saem sempre iguais.
+func _neve(quantos: int) -> MultiMeshInstance3D:
+	var sorte := RandomNumberGenerator.new()
+	sorte.seed = 5
+	var lista := []
+	for i in quantos:
+		var onde := Vector3(sorte.randf_range(-19, 51), sorte.randf_range(0, 14), sorte.randf_range(-23, 17))
+		lista.append([Transform3D(Basis(), onde), Color(sorte.randf_range(0.7, 1.3), sorte.randf_range(0, TAU), sorte.randf_range(0.05, 0.11))])
+	return _enxame(QuadMesh.new(), lista, "flocos", AABB(Vector3(-20, -1, -24), Vector3(72, 16, 42)))
+
+func _fumos(sitios: Array) -> MultiMeshInstance3D:
+	var lista := []
+	for s in sitios:
+		for i in s[5]:
+			lista.append([Transform3D(Basis(), Vector3(s[0], s[1], s[2])), Color(s[3], float(i) / s[5], 0.16 / s[3], s[4])])
+	var n := _enxame(QuadMesh.new(), lista, "fumo", AABB(Vector3(-10, 0, -60), Vector3(75, 45, 62)))
+	n.material_override.render_priority = -5  # por trás das marcas e dos efeitos
+	return n
 
 func _enxame(malha: Mesh, lista: Array, sombreador: String, limites: AABB) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()

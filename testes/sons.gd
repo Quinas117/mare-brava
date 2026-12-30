@@ -40,6 +40,9 @@ func _correr() -> void:
 	_ver(s._efeitos.values().all(func(x: AudioStream) -> bool: return x != null), "os %d ficheiros de efeitos abrem" % s._efeitos.size())
 	_ver(Guiao.FALAS.keys().all(func(x: String) -> bool: return s.duracao(x) > 0.4), "as %d falas da apresentação e da lição abrem" % Guiao.FALAS.size())
 	_ver(s._musicas.values().all(func(x: AudioStreamOggVorbis) -> bool: return x != null and x.loop), "as músicas abrem e repetem")
+	for qual in Arenas.DADOS.size():
+		s.ambiente(qual)
+		_ver(s._ar.playing and s._ar.stream.loop and s._ar.get_meta("nome") == Arenas.DADOS[qual].get("som", "ambiente") and s.gaivotas == Arenas.DADOS[qual].gaivotas, "%s: ouve-se o seu ambiente" % Arenas.DADOS[qual].nome)
 	for quem in Cartas.CARTAS.keys() + Cartas.TORRES.keys():
 		if not Sons.VERSOES.has(Sons.GOLPES.get(quem, "toque")):
 			_ver(false, "golpe de " + quem)

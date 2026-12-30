@@ -20,7 +20,7 @@ func _correr() -> void:
 	root.add_child(j)
 	await process_frame
 	j.set_process(false)
-	for qual in [0, 1, 0]:
+	for qual in [0, 1, 2, 3, 0]:
 		j.arena.cenario.vestir(qual)
 		j.arena.avancar(0.03)
 		var certas := 0
@@ -31,10 +31,12 @@ func _correr() -> void:
 				modelo.free()
 		_ver(certas == 6, "%s: as seis torres são as desta arena (%d)" % [Arenas.DADOS[qual].nome, certas])
 	for lado in 2:
-		var a := Realista.ruina(lado, 0)
-		var b := Realista.ruina(lado, 1)
-		_ver(_malhas(a) != _malhas(b), "as ruínas do lado %d são outras no Douro" % lado)
-		a.free()
-		b.free()
+		var vistas := []
+		for qual in Arenas.DADOS.size():
+			var r := Realista.ruina(lado, qual)
+			var m := _malhas(r)
+			_ver(not m.is_empty() and m not in vistas, "%s: ruínas próprias do lado %d" % [Arenas.DADOS[qual].nome, lado])
+			vistas.append(m)
+			r.free()
 	print("falhas: ", falhas)
 	quit(1 if falhas else 0)
