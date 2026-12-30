@@ -42,6 +42,7 @@ func _init() -> void:
 	c = _com(255)
 	r = c.acabar(1)
 	_ver(r.depois == 250 and c.arena() == 1 and r.arena == -1, "da Arena 2 já não se desce")
+	_ver(_com(0).perda() == 0 and _com(10).perda() == 10 and _com(100).perda() == 15 and _com(250).perda() == 0 and _com(255).perda() == 5 and _com(1250).perda() == 0, "o que se diz que se perde é o que se perde")
 	c = _com(740)
 	r = c.acabar(0)
 	_ver(r.depois == 770 and r.arena == 2 and not r.meta and r.cartas == ["queijo"], "às 750 sobe à Arena 3 e ganha o Queijo da Serra")

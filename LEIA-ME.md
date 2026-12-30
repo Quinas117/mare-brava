@@ -6,7 +6,7 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `scripts/partida.gd`: regras. `scripts/adversario.gd`: o computador.
 - `scripts/bonecos.gd`: formas simples para as balas e as notas de música. `cenario.gd` e `azulejos.gd`: arena, rio e casario. `arena.gd`: animações e efeitos (`enxame.gd` desenha de uma vez os cacos, o pó e o fumo). `barras.gd` e `mao.gd`: vida, cartas e energia (`folha.gd` é uma parte do ecrã que só se redesenha quando muda). `desenho.gd`: cores.
 - `scripts/menus.gd`: todos os menus, o tema dos botões e a dificuldade guardada. `mare.gd` e `realista/mare.gdshader`: a água que lhes serve de fundo, mais agitada quanto mais difícil a partida.
-- `scripts/campanha.gd`: modo campanha. As taças por vitória, a que altura muda o bot, onde se ganha cada carta e onde se sobe de arena estão nas constantes do início. `testes/campanha.gd` confirma as contas, sem ecrã. O progresso guarda-se em `user://campanha.cfg`.
+- `scripts/campanha.gd`: modo campanha. Desistir ou fechar a janela a meio conta como derrota. As taças por vitória, a que altura muda o bot, onde se ganha cada carta e onde se sobe de arena estão nas constantes do início. `testes/campanha.gd` confirma as contas, sem ecrã. O progresso guarda-se em `user://campanha.cfg`.
 - `scripts/arenas.gd`: o que distingue cada arena (modelo, torres, luz, água, barcos, neve, fumo, som e câmara dos menus). As regras são iguais em todas.
 - `scripts/escolha_baralho.gd`, `carta_menu.gd` e `baralhos.gd`: ver, trocar e guardar as cartas do baralho.
 - `scripts/guiao.gd`: o que D. Afonso Henriques e D. Teresa dizem, e as cenas da apresentação e do fim da lição (câmara, figuras e falas). `filme.gd` mostra essas cenas.

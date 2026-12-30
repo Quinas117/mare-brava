@@ -44,7 +44,8 @@ func _correr() -> void:
 		s.ambiente(qual)
 		_ver(s._ar.playing and s._ar.stream.loop and s._ar.get_meta("nome") == Arenas.DADOS[qual].get("som", "ambiente") and s.gaivotas == Arenas.DADOS[qual].gaivotas, "%s: ouve-se o seu ambiente" % Arenas.DADOS[qual].nome)
 	for quem in Cartas.CARTAS.keys() + Cartas.TORRES.keys():
-		if not Sons.VERSOES.has(Sons.GOLPES.get(quem, "toque")):
+		var luta: bool = Cartas.TORRES.has(quem) or Cartas.CARTAS[quem].has("ritmo")
+		if luta and not Sons.GOLPES.has(quem) or not Sons.VERSOES.has(Sons.GOLPES.get(quem, "toque")):
 			_ver(false, "golpe de " + quem)
 	var antes := ""
 	var repetiu := false

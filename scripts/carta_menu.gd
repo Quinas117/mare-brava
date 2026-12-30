@@ -55,15 +55,19 @@ static func custo(tela: CanvasItem, c: Vector2, valor: int, k := 1.0) -> void:
 	tela.draw_circle(c, 15 * k, Desenho.ESPUMA, true, -1, true)
 	tela.draw_string(TITULO, c + Vector2(-15, 8) * k, str(valor), HORIZONTAL_ALIGNMENT_CENTER, 30 * k, int(22 * k), Desenho.TINTA)
 
+## Tamanho da letra com que o nome cabe na largura dada.
+static func corpo(nome: String, larg: float, maior: int) -> int:
+	var tam := maior
+	while tam > 12 and LETRA.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg:
+		tam -= 1
+	return tam
+
 ## Carta de feitiço: o azulejo e o nome, à largura que houver. base: altura da linha do nome, a contar de baixo.
 static func azulejo(tela: CanvasItem, t: Texture2D, r: Rect2, nome: String, margem: float, base: float, acesa := false) -> void:
 	tela.draw_style_box(Desenho.placa(Desenho.COBALTO, 4, Color.TRANSPARENT, 12 if acesa else 7), r.grow(-1))
 	tela.draw_texture_rect(t, r, false, Color(1.08, 1.08, 1.08) if acesa else Color.WHITE)
 	var larg := r.size.x - margem * 2
-	var tam := 18
-	while tam > 12 and LETRA.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg - 6:
-		tam -= 1
-	tela.draw_string(LETRA, Vector2(r.position.x + margem, r.end.y - base), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, Desenho.TINTA_AZUL)
+	tela.draw_string(LETRA, Vector2(r.position.x + margem, r.end.y - base), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, corpo(nome, larg - 6, 18), Desenho.TINTA_AZUL)
 
 func _draw() -> void:
 	_carta()
@@ -93,7 +97,7 @@ func _carta() -> void:
 		draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(116, 108)), false, Color(1.06, 1.06, 1.06) if acesa else Color.WHITE)
 	else:
 		retrato(self, _retratos[id], Rect2(r.position + Vector2(12, 10), Vector2(102, 98)))
-	draw_string(LETRA, r.position + Vector2(0, 135), d.nome, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 19, Desenho.TINTA)
+	draw_string(LETRA, r.position + Vector2(0, 135), d.nome, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, corpo(d.nome, r.size.x - 16, 19), Desenho.TINTA)
 	custo(self, r.position + Vector2(13, 13), d.custo)
 	if has_focus():
 		draw_style_box(_anel(), r.grow(5))
