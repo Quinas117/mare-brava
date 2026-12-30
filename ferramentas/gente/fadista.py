@@ -51,7 +51,7 @@ def fora(p,d):
 for i in range(nz):
     t=i/(nz-1)
     for j in range(na):
-        u=j/(na-1)*2-1;a=u*(math.pi*.93);r0=.085+.17*sm(0,.35,t)+.06*t;ry=.075+.085*sm(0,.4,t)+.05*t;costas=max(0,math.cos(a));z=zn.z+.030-.02*abs(u)-t*(.33+.24*costas**1.5);V.append((math.sin(a)*r0,.012+math.cos(a)*ry,z));U.append((u*2,1-t))
+        u=j/(na-1)*2-1;a=u*(math.pi*.93);r0=.085+.17*sm(0,.35,t)+.06*t;ry=.075+.085*sm(0,.4,t)+.05*t;costas=max(0,math.cos(a));z=zn.z+.030-.02*abs(u)-t*(.27+.30*costas**1.5);V.append((math.sin(a)*r0,.012+math.cos(a)*ry,z));U.append((u*2,1-t))
 for i in range(nz-1):
     for j in range(na-1):k=i*na+j;F.append((k,k+1,k+na+1,k+na))
 xa=objeto('xaile',V,F);P=np.array([fora(p,.014) for p in pontos(xa.data)]);P=difunde(P,arestas(xa.data),3);P=np.array([fora(p,.012) for p in P]);xa.data.vertices.foreach_set('co',P.astype(np.float32).ravel());arruma_normais(xa)
@@ -81,7 +81,7 @@ def novelo(n,K):
     a0=rng.random(n)*6.28;t=np.linspace(0,1,K);R=.030+rng.normal(0,.0015,n);th=rng.random(n)*6.28;giro=a0[:,None]+t[None]*3.4;tor=th[:,None]+t[None]*2.6;r=.0185*np.sqrt(rng.uniform(.80,1,n))[:,None];x=(R[:,None]+r*np.cos(tor))*np.cos(giro);z=(R[:,None]+r*np.cos(tor))*np.sin(giro);y=r*np.sin(tor)*1.15;return CA+np.array([0,.012,0])+np.stack([x,y,z],2)
 S=novelo(5200,9);poe_fios(b,S,rng.uniform(.0003,.00045,len(S)),tons(len(S),base),so_perto=1);S=novelo(620,5);poe_fios(b,S,.0030,tons(len(S),base),so_longe=1);mi=torno('miolo',[(0,.013),(.034,.012),(.044,0),(.034,-.012),(0,-.013)],20,'y');move(mi,Matrix.Translation(CA+np.array([0,.012,0])));tinge(mi,(.012,.008,.006));b.veste_osso(mi,'head',.4,obra('0',70))
 B,c=sobrancelhas(b,pl,'eyebrow010',base*.9,1500,(.004,.007));poe_fios(b,B,rng.uniform(.0001,.00015,len(B)),c,so_perto=1);poe_fios(b,B[::8][:,[0,2,4]],.0007,c[::8],so_longe=1);olhos(b)
-pet=[];cr_=np.array([.068,yb-.085,zo.z+.070]);nf=norm(np.array([.72,-.35,.60]));u=norm(np.cross(nf,[0,0,1]));w=np.cross(nf,u)
+pet=[];cr_=np.array([-.068,yb-.085,zo.z+.070]);nf=norm(np.array([-.72,-.35,.60]));u=norm(np.cross(nf,[0,0,1]));w=np.cross(nf,u)
 for k in range(30):
     a=k*2.4;r=.009+.027*math.sqrt(k/30);d=u*math.cos(a)+w*math.sin(a);l=np.cross(nf,d);vs=[];ls=.018
     for i in range(5):
