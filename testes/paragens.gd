@@ -31,11 +31,15 @@ func _process(_d: float) -> bool:
 		ia = Adversario.new(j.p, 0, "bravo")
 		j.arena.p = j.p
 		j.mao.p = j.p
-	if n == 17:
+		if _arena() > 0:  # como no jogo: a arena nova chega com o ecrã tapado, e só depois se conta
+			j.arena.cenario.vestir(_arena())
+			Preparacao.mostrar(j.arena, _arena())
+	if n < 22:
+		j.arena.avancar(0.0)
+		return false
+	if n == 22:
 		a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
-	if n == 30 and _arena() > 0:  # troca de arena já a contar
-		j.arena.cenario.vestir(_arena())
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
 		degraus += 1
 	for i in 6:

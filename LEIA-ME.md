@@ -43,10 +43,15 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 - `ferramentas/figuras/`: funções de base usadas por `ferramentas/gente/` e a arena; `arena_jogo.py` faz a arena do cais e `arena_douro.py` a do Douro, com as mesmas peças e as torres de `torres_douro.py`; `chao_pintado.py` e `chao_douro.py` pintam o chão de cada uma. `arenas_3_4.py` faz a Serra e o Vulcão, com as torres e o cenário de `cena_serra.py` e `cena_vulcao.py`, e `chao_3_4.py` pinta os dois chãos. Os caminhos no início dos ficheiros são os do computador onde correram.
 - `scripts/qualidade.gd`: três níveis gráficos, contador de imagens por segundo e descida automática quando o computador não acompanha. No fim de cada partida escreve um resumo em `user://desempenho.txt`.
 - `scripts/preparacao.gd`: cortina inicial, onde se constroem as figuras e se desenha uma vez cada material.
+- `testes/arenas.gd`: confirma, sem ecrã, que só ficam em memória o cais e a arena que se está a ver. As outras leem-se quando fazem falta, com o ecrã tapado pela maré (`_na_arena()` em `scripts/principal.gd`).
 - `testes/gaivotas.gd`: confirma, sem ecrã, que as gaivotas não atravessam torres nem telhados e que só existem nas arenas com `gaivotas` ligado em `scripts/arenas.gd`. Corre-o se mexeres em `Vida.BANDOS`.
 - `testes/torres.gd`: confirma, sem ecrã, que cada arena mostra as suas torres e ruínas.
 - `testes/ambiente.gd`: fotografa só o ambiente, de vários sítios. Com `-- --arena=1`, `2` ou `3`, este, o `peso.gd` e o `paragens.gd` usam o Douro, a Serra ou o Vulcão.
 - `testes/realista.gd`: tira imagens das figuras novas. `testes/peso.gd` mede o peso de uma partida e `testes/qualidade.gd` confirma a descida automática. `testes/paragens.gd` confirma que nada obriga a placa a preparar materiais a meio da partida; corre-o sempre que juntares um material ou um efeito. Com `-- --maximos` usam os gráficos máximos.
+
+## Primeira abertura de uma versão
+
+Da primeira vez que uma versão corre num computador, a placa prepara os efeitos todos e o jogo fica com uns 400 a 600 MB de RAM a mais até fechar. Por isso `scripts/preparacao.gd` desenha tudo, guarda `preparado` em `user://opcoes.cfg` e reinicia o jogo uma vez. Só acontece no jogo exportado. Para o repetir, muda-se a versão ou apaga-se essa linha.
 
 ## Fazer o ficheiro para Windows
 
