@@ -26,7 +26,7 @@ func _process(_d: float) -> bool:
 	if n == 14:
 		j.set_process(false)
 		j._comecar("bravo")
-		j.p = Partida.new(7, [["craque", "zepovinho", "varina", "adamastor", "galo", "francesinha", "queijo", "sebastiao"], ["sardinhas", "eletrico", "viriato", "baleeiro", "francesinha", "fadista", "caravela", "forcados"]], [2.5, 2.5])
+		j.p = Partida.new(7, [["craque", "zepovinho", "varina", "adamastor", "galo", "francesinha", "queijo", "sebastiao"], ["forcados", "baleeiro", "viriato", "sardinhas", "eletrico", "francesinha", "fadista", "caravela"]], [2.5, 2.5])
 		j.ia = Adversario.new(j.p, 1, "bravo")
 		ia = Adversario.new(j.p, 0, "bravo")
 		j.arena.p = j.p
