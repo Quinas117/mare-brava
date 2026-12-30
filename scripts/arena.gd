@@ -292,9 +292,7 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		var tem: bool = u.anda or u.espera < u.d.ritmo * 0.55 or u.alvo == null
 		b.visible = tem
 		b.scale = Vector3.ONE * (move_toward(b.scale.x, 1.0, dt * 6) if tem else 0.05)
-		b.position = Vector3(-0.1, 0.115, 0.6 + (sin(x.passo * PI) * 0.09 if u.anda else 0.0))
-		if u.anda:
-			b.rotation.x += dt * 9
+		Realista.conduzir(x.fig, b, u, dt)
 
 func _mostrar(u: Tropa, dt: float) -> void:
 	_mostrar_real(u, dt)
@@ -318,6 +316,9 @@ func _mostrar_tiros() -> void:
 		var de_cima: float = {"craque": 0.3, "guarita": 2.5, "castelo": 4.2}.get(s.de, 1.3)
 		n.mesh = _malha_bola() if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
 		n.material_override = Realista.material("ferro") if s.de in ["guarita", "castelo", "caravela"] else null
+		if bola:  # parte do sítio onde estava, à frente do pé direito
+			var rumo: Vector2 = s.inicio.direction_to(s.alvo.pos)
+			q += (rumo * 1.15 + rumo.orthogonal() * -0.48) * (1.0 - k)
 		n.position = Vector3(q.x, lerpf(de_cima, 2.1 if s.alvo.voa() else 1.0, k) + arco, q.y)
 		n.scale = Vector3.ONE * (2.4 if s.forte else 1.9) if bola else Vector3.ONE * 1.1
 		if bola and _fumo <= 0:
@@ -453,7 +454,7 @@ func acontecer(e: Dictionary) -> void:
 				var a := TAU * i / (14.0 if grande else 6.0)
 				_nuvem(q + Vector3(cos(a), 0.1, sin(a)) * .5, PO, 0.5 if grande else 0.26, Vector3(cos(a), .4, sin(a)) * (2.2 if grande else 1.2), 0.7, 0.45)
 			if grande:
-				_partir(q + Vector3(0, 1.2, 0), 26, [Color("6f7468"), Color("4d5247")] if e.quem == "adamastor" else [Color("6b3f1c"), Color("e8dfc6")], 0.8, 3.4)
+				_partir(q + Vector3(0, 1.2, 0), 26, [Color("4f7f84"), Color("2c4f57")] if e.quem == "adamastor" else [Color("6b3f1c"), Color("e8dfc6")], 0.8, 3.4)
 				cenario.abalar(0.4)
 			elif e.quem == "galo":
 				_partir(q + Vector3(0, 1.4, 0), 16, [Color("16181f"), Color("d2352c"), Desenho.OCRE], 0.5, 2.0)

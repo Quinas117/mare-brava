@@ -119,7 +119,7 @@ const POSES := {
 	"fadista": ["parado", 0.4, 10.0, Vector3(0.2, 1.6, 3.8), Vector3(0.0, 1.14, 0.0), 23.0],
 	"zepovinho": ["manguito", 0.62, 10.0, Vector3(0.2, 1.55, 4.0), Vector3(-0.05, 1.33, 0.0), 19.5],
 	"forcados": ["parado", 0.4, 12.0, Vector3(0.2, 1.6, 3.9), Vector3(0.0, 1.27, 0.0), 20.5],
-	"adamastor": ["parado", 0.6, -14.0, Vector3(0.2, 1.3, 4.4), Vector3(0.0, 1.10, 0.0), 24.0],
+	"adamastor": ["parado", 0.6, 22.0, Vector3(0.28, 1.5, 4.6), Vector3(0.08, 1.24, 0.0), 24.0],
 	"galo": ["parado", 0.4, 55.0, Vector3(0.2, 1.0, 4.0), Vector3(0.02, 0.62, 0.0), 21.0],
 	"sardinhas": ["correr", 0.10, 62.0, Vector3(0.1, 0.62, 2.2), Vector3(0.0, 0.27, 0.0), 21.0],
 	"eletrico": ["parado", 0.0, 38.0, Vector3(0.3, 1.5, 6.4), Vector3(0.0, 0.88, 0.0), 23.0],

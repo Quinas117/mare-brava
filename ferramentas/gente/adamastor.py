@@ -1,120 +1,177 @@
-"""Adamastor: gigante de rocha saído do mar, com barba de algas, cracas, uma âncora presa por correntes e uma vela rasgada à cinta."""
-import sys,os;AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
-exec(open(AQUI+'/gente.py').read())
-from movimentos import *
-b=Boneco('adamastor',dict(gender=1,age=.7,muscle=1,weight=.85,race=dict(african=.2,asian=0,caucasian=.8)),dict(noseWidth=.8,noseSize=.7,noseHump=.6,chinWidth=.9,chinProminent=.6,headWidth=.6,cheekbones=.9),['short02','eyebrow001'],.2)
-for k in('short02','eyebrow001'):bpy.data.objects.remove(b.itens.pop(k))
-# ---------------- proporções de gigante: mãos e antebraços enormes, ombros largos, cabeça metida nos ombros
-O={n:np.array(b.osso(n).head_local) for n in b.nomes}
-def cresce_mao(P,W):
-    P=P.copy()
-    for l in 'lr':
-        w=sum(W[:,b.nomes.index(n)] for n in b.nomes if n.endswith('_'+l) and n.startswith(('hand','thumb','index','middle','ring_','pinky')));P+=(P-O['hand_'+l])*(w*.75)[:,None]
-    return P
-bpy.context.view_layer.objects.active=b.arm;bpy.ops.object.mode_set(mode='EDIT')
-for e in b.arm.data.edit_bones:
-    if e.name.startswith(('thumb','index','middle','ring_','pinky')):
-        h=Vector(O['hand_'+e.name[-1]]);e.use_connect=False;a,c=e.head.copy(),e.tail.copy();e.head=h+(a-h)*1.75;e.tail=h+(c-h)*1.75
-bpy.ops.object.mode_set(mode='OBJECT')
-ro=b.pele;b.pecas=[];aplica(ro);maior_ilha(ro);subdiv(ro,1);P=pontos(ro.data);W=b.pesos_do_corpo(P);N=normais(ro.data);w=lambda *ns:sum(W[:,b.nomes.index(n)] for n in ns)
-par=lambda *ns:w(*[n+'_'+l for n in ns for l in 'lr']);ed=arestas(ro.data);dedos=1-np.clip(sum(W[:,b.nomes.index(n)] for n in b.nomes if n.startswith(('thumb','index','middle','ring_','pinky'))),0,1);cab=w('head');zo=O['eye_l'][2]
-g=par('lowerarm')*.050+par('upperarm')*.052+par('clavicle')*.055+w('spine_03')*.050+w('spine_02','spine_01','pelvis')*.032+par('thigh')*.035+par('calf')*.048+par('foot','ball')*.035+w('neck_01')*.06+cab*.012+par('hand')*.02+(1-dedos)*.007
-P=cresce_mao(P,W)+difunde(N,ed,20)*difunde(g,ed,25)[:,None];x,y,z=P.T;sob=cab*(y<O['eye_l'][1]+.03);P[:,1]-=sob*(.020*np.exp(-((z-zo-.022)/.012)**2)*sm(.068,.045,np.abs(x))+.012*np.exp(-((z-zo+.030)/.016)**2-((np.abs(x)-.040)/.020)**2));P[:,1]+=sob*.012*np.exp(-((z-zo+.055)/.016)**2-((np.abs(x)-.045)/.014)**2)
-ro.data.vertices.foreach_set('co',P.astype(np.float32).ravel())
-# ---------------- pedra: cada pedaço é aplanado contra o seu próprio plano, em duas escalas, com fendas entre pedaços
-def lasca(P,N,passo,forca,sem,torto=.45):
-    r=np.random.default_rng(sem);idx=r.permutation(len(P));k=KDTree(len(P));C=[];cel={}
-    for i in idx:   # sementes espaçadas
-        q=tuple((P[i]/passo).astype(int))
-        if q in cel:continue
-        cel[q]=1;C.append(i)
-    C=np.array(C);kd=KDTree(len(C));[kd.insert(P[c],i) for i,c in enumerate(C)];kd.balance();NC=norm(N[C]+r.normal(size=(len(C),3))*torto);Q=P.copy();f=np.zeros(len(P));tom=r.random(len(C));T_=np.zeros(len(P))
-    esc_=P+ruido_suave(P,18/passo*.12,sem)*passo*.25
-    for i in range(len(P)):
-        v=kd.find_n(Vector(esc_[i]),2);a,b_=v[0],v[1];d=(P[i]-P[C[a[1]]])@NC[a[1]];Q[i]-=NC[a[1]]*np.clip(d,-passo*.35,passo*.5)*forca[i];f[i]=max(0,1-(b_[2]-a[2])/(passo*.16));T_[i]=tom[a[1]]
-    return Q,f,T_
-fc=(1-.90*cab)*(.35+.65*dedos);Nl=difunde(N,ed,6)
-P1,f1,t1=lasca(P,Nl,.115,.80*fc,3);Nl=norm(Nl);P2,f2,t2=lasca(P1,Nl,.045,.62*(.22+.78*fc),5);r=ruido_suave(P2,130,2)
-f1s=difunde(f1,ed,1);f2s=difunde(f2,ed,1);P3=P2-Nl*(f1s*.013*fc+f2s*.0045)[:,None]+Nl*(.0016*r[:,:1]);ro.data.vertices.foreach_set('co',P3.astype(np.float32).ravel())
-for p in ro.data.polygons:p.use_smooth=True
-P=P3;N=normais(ro.data);log('pedra',len(P))
-# cor: basalto, mais claro nas arestas, musgo por cima, lapas e água em baixo
-cur=np.zeros(len(P));e=ed;d=((P[e[:,1]]-P[e[:,0]])*N[e[:,0]]).sum(1)/np.linalg.norm(P[e[:,1]]-P[e[:,0]],axis=1).clip(1e-5);cur=np.bincount(e[:,0],d,len(P))-np.bincount(e[:,1],((P[e[:,1]]-P[e[:,0]])*N[e[:,1]]).sum(1)/np.linalg.norm(P[e[:,1]]-P[e[:,0]],axis=1).clip(1e-5),len(P));cur=difunde(cur/np.bincount(ed.ravel(),minlength=len(P)),ed,1)
-base=np.array((.150,.165,.175))[None]*(.62+.55*t1+.30*t2)[:,None]*(1+.35*r[:,1:2]);base=np.where((t1>.78)[:,None],base*np.array((1.15,1.0,.82)),base);base*=(1+2.2*np.clip(-cur*2.5,-.25,.55))[:,None];base*=(1-.72*np.clip(f1s+.5*f2s,0,1))[:,None]
-mr=ruido_suave(P,9,8)[:,0]+.5*ruido_suave(P,40,9)[:,0];musgo=sm(.35,.75,N[:,2]+mr*.55)*(1-.85*cab);base=base*(1-musgo[:,None])+musgo[:,None]*np.array((.060,.105,.028))*(1+.5*r[:,2:3]);molh=sm(.5,.12,P[:,2]+.05*mr);base*=(1-.45*molh)[:,None]
-textura(Image.open(AQUI+'/../../realista/tex/lisa_diff.jpg').convert('RGB'),'adamastor_pedra',1024,lambda x:.86+np.repeat(x.mean(2,keepdims=True)-x.mean(),3,2)*1.5,.09)
-tinge(ro,base.clip(0,1),0,.5*molh);uv_caixa(ro,2.2);b.veste(ro,W,.62,obra('adamastor_pedra',82))
-# olhos em brasa, metidos nas órbitas
-br=[]
-for l in 'lr':o=torno('brasa',[(0,.021),(.012,.017),(.020,.006),(.020,-.006),(.012,-.017),(0,-.021)],16);move(o,Matrix.Translation(Vector(O['eye_'+l])+Vector((0,-.012,0))));br.append(o)
-br=junta_pecas('brasas',br);tinge(br,(1.,.24,.02));uv_caixa(br,1);b.veste_osso(br,'head',.5,obra('0',30,0,'brasa',2));bpy.data.objects.remove(b.itens.pop('low-poly'));bpy.data.objects.remove(b.itens.pop('eyelashes01'))
-# ---------------- animações: tudo pesado
-PAR=dict(tl=-16,cl=26,tr=2,cr=22,al=12,ar=12,bl=-14,br=-8,el=-24,er=-28,s1=12,s2=5,tyl=11,tyr=11,hx=-12,ml=.55,mr=.55)
-def parado(t):
-    g=dict(PAR);s=sen(t/2.4);g.update(s1=12+2.2*s,s2=5+1.4*s,al=12+2*s,ar=12+2*s,hz=9*sen(t/4.8),hx=-12-2*s,el=-24-3*s,er=-28-3*s);return g
-def correr(t):
-    f=t/1.15;C=lambda d:cos_(f+d)
-    return dict(PAR,px=6,s1=14,s2=6,pz=11*C(0),sz=-11*C(0),hz=6*C(0),py=0,tl=-14-24*C(0),tr=-14-24*C(.5),cl=24+40*max(0,C(.31))**1.2,cr=24+40*max(0,C(.81))**1.2,fl=8*C(.4),fr=8*C(.9),bl=-10+22*C(0),br=-10+22*C(.5),el=-26,er=-26,al=14,ar=14,salto=4*abs(sen(f,.05)),tyl=9,tyr=9)
-Z0={**PAR,'px':0,'pz':0,'sz':0,'salto':0,'hz':0}
-atacar=chaves([(0,Z0),(.20,dict(px=-12,s1=-10,s2=-8,hx=-18,al=26,ar=26,bl=-165,br=-165,el=-42,er=-42,tl=-22,cl=30,tr=4,cr=24,ml=1.1,mr=1.1)),(.40,dict(px=20,s1=34,s2=18,hx=-34,al=16,ar=16,bl=-72,br=-72,el=-12,er=-12,tl=-52,cl=66,tr=-24,cr=62,ml=1.2,mr=1.2)),(.56,dict(px=22,s1=38,s2=20,hx=-34,bl=-64,br=-64,el=-10,er=-10)),(.82,dict(px=6,s1=20,al=16,ar=16,bl=-26,br=-24,el=-28,er=-28,tl=-24,cl=36,tr=-6,cr=32)),(1.0,Z0)])
-mov=Movimentos(b,fecha,dict(parado=(parado,4.8),correr=(correr,1.15),atacar=(atacar,1.0),cair=(queda(PAR),1.1)))
-# ---------------- algas: barba, sobrancelhas, cabelo e tufos nos ombros
-class Sup(Pelo):
-    def __init__(s,o,W):
-        me=o.data;me.calc_loop_triangles();s.V=pontos(me);s.N=norm(difunde(normais(me),arestas(me),12));s.T=np.array([t.vertices[:] for t in me.loop_triangles]);s.L=s.T;s.W=W;s.bv=arvore(o);s.b=b;s.kd=KDTree(len(s.V));[s.kd.insert(p,i) for i,p in enumerate(s.V)];s.kd.balance()
-sp=Sup(ro,W);V=sp.V;x,y,z=V.T;frente=y<O['eye_l'][1]+.075
-barba=cab*frente*sm(zo-.062,zo-.085,z)*(1-np.exp(-((x/.036)**2+((z-zo+.075)/.013)**2)**2));topo=cab*(y>O['eye_l'][1]+.10)*sm(zo-.06,zo-.0,z);tufo=(par('clavicle')+par('upperarm'))*sm(.6,.9,sp.N[:,2])*sm(.1,.5,mr)+.5*w('spine_03')*sm(.55,.85,sp.N[:,2])*sm(.2,.6,mr)
-def algas(m,n,comp,larg,K,so,d,cai=1.0,solta=.35):
-    pe=lambda t,tl:m[t].mean(1).clip(0,1)+1e-9;p,nn=sp.raizes(n,pe);r=ruido_suave(p,45,4);c=comp*rng.uniform(.45,1.15,n);G=sp.cresce(p,nn,c,norm(nn*.7+np.array(d)+r*.5),norm(np.array([0,-.12,-1.])*cai+np.array(d)*.3+r*solta),K,1.5,(.002,.010));o=rng.random(n)*6.28;t=np.linspace(0,1,K);G=G+np.stack([np.sin(t[None]*7+o[:,None]),np.cos(t[None]*6+o[:,None]),0*t[None]+0*o[:,None]],2)*(.007*t)[None,:,None]
-    cor=np.array([(.016,.034,.008),(.032,.044,.009),(.010,.024,.010),(.042,.027,.008)])[rng.integers(0,4,n)]*rng.lognormal(0,.25,(n,1));WW=np.array([W[sp.kd.find(Vector(q))[1]] for q in p]);poe_fios(b,G,larg*rng.uniform(.5,1.5,n),cor,W=WW,brilho=1.2,**{so:1})
-algas(barba,2100,.25,.0036,9,'so_perto',(0,-.5,-.6));algas(topo,1300,.19,.0034,8,'so_perto',(0,.9,.0));algas(tufo,2600,.17,.0032,7,'so_perto',(0,0,0))
-algas(barba,270,.25,.011,5,'so_longe',(0,-.5,-.6));algas(topo,170,.19,.011,4,'so_longe',(0,.9,0));algas(tufo,300,.17,.011,3,'so_longe',(0,0,0))
-# ---------------- cracas e lapas, em cachos
-def craca(k):
-    r=.010+.010*rng.random();h=r*rng.uniform(.8,1.3);n=14;pf=[(r,0),(r*.86,h*.45),(r*.58,h),(r*.44,h*.97),(r*.36,h*.45),(0,h*.4)];o=torno('craca',pf,n);v=pontos(o.data);a=np.arctan2(v[:,1],v[:,0]);v[:,:2]*=(1+.13*np.cos(a*7+k))[:,None];o.data.vertices.foreach_set('co',v.astype(np.float32).ravel());o['h']=h;return o
-cr=[];wc=[];zona=(par('upperarm','clavicle','thigh','calf','lowerarm')+w('spine_03','spine_02','pelvis'))*(ruido_suave(P,14,21)[:,0]>.28);p,nn=sp.raizes(230,lambda t,tl:zona[t].mean(1)+1e-9)
-for k in range(len(p)):
-    o=craca(k);move(o,Matrix.Translation(Vector(p[k]-nn[k]*.003))@Vector(nn[k]).to_track_quat('Z','Y').to_matrix().to_4x4());cr.append(o);wc+= [sp.kd.find(Vector(p[k]))[1]]*len(o.data.vertices)
-cr=junta_pecas('cracas',cr);v=pontos(cr.data);wc=np.array([sp.kd.find(Vector(q))[1] for q in v]);tinge(cr,np.array((.50,.47,.40))*(1+.5*ruido_suave(v,70,2)[:,:1]));uv_caixa(cr,8);b.veste(cr,W[wc],.25,obra('adamastor_pedra',88))
-# ---------------- vela rasgada à cinta, com a cruz; corda por cima
-zc=O['spine_01'][2]+.015;tr=arvore(ro);na,nz=120,34;V=[];F=[];U=[]
-def anel(z,folga):
-    R=[]
-    for j in range(na):a=2*math.pi*j/na;h=tr.ray_cast(Vector((0,O['pelvis'][1],z)),Vector((math.sin(a),-math.cos(a),0)));R.append(h[3] if h[0] is not None else .26)   # de dentro para fora, para não apanhar as mãos
-    R=np.array(R);R=np.minimum(R,.36);k=np.stack([np.arange(na),(np.arange(na)+1)%na],1);return difunde(np.maximum(R,difunde(R,k,6)),k,4)+folga
-R0=anel(zc,.014);R1=np.maximum(anel(zc-.12,.02),R0)
-for i in range(nz):
-    t=i/(nz-1)
-    for j in range(na):a=2*math.pi*j/na;q=min(1,t*3.2);R=R0[j]*(1-q)+R1[j]*q+.035*t;V.append((math.sin(a)*R,O['pelvis'][1]-math.cos(a)*R,zc-t*.44));U.append((j/na*4 if j<na else 4,1-t))
-for i in range(nz-1):
-    for j in range(na):k=i*na+j;m=i*na+(j+1)%na;F.append((k,m,m+na,k+na))
-ve=objeto('vela',V,F);P0=pontos(ve.data);U=np.array(U);a=U[:,0]/4;t=1-U[:,1];rasg=.72+.20*np.sin(a*2*np.pi*3+1)+.10*np.sin(a*2*np.pi*11)+.07*np.abs(np.sin(a*2*np.pi*23));fr=np.abs((a+.5)%1-.5);rasg=np.where(fr<.10,np.maximum(rasg,1.02),rasg);BR=[(tuple(n for n in b.nomes if n.endswith('_'+l) and not n.startswith(('thigh','calf','foot','ball'))),'spine_01') for l in 'lr'];Wv=b.pesos_do_corpo(P0,BR);Wv=difunde(Wv,arestas(ve.data),16)
-Vv=simula(b,ve,Wv,PAR,preso=sm(.12,.02,t),massa=.4,tens=16,dobra=1.6,quadros=44,entrada=22,folga=.045,auto=False);ve.data.vertices.foreach_set('co',Vv.astype(np.float32).ravel())
-n=1024;X_,Y_=np.meshgrid(np.arange(n)/n,np.arange(n)/n);im=np.zeros((n,n,3));im[:]=(.10,.20,.86);im*=(.80+.2*np.random.default_rng(1).random((64,64)).repeat(16,0).repeat(16,1))[...,None]
-def cruz(cx,cy,s):
-    dx=np.abs((X_-cx+.5)%1-.5)/s;dy=np.abs(Y_-cy)/s;return ((dx<.16+.24*np.clip(dy-.35,0,1)**1.5)&(dy<1))|((dy<.16+.24*np.clip(dx-.35,0,1)**1.5)&(dx<1))
-im[cruz(0,.52,.30)]=(.88,.84,.74);im[(Y_%.25)<.006]*=.6;suj=np.asarray(Image.fromarray((np.random.default_rng(4).random((24,24))*255).astype(np.uint8)).resize((n,n),Image.BICUBIC),float)/255;im*=(.62+.5*suj)[...,None];textura(Image.fromarray((im*255).clip(0,255).astype(np.uint8)),'adamastor_vela_eq',1024,None,.03)
-por_uv(ve,U*[1,1]);sj=sm(.4,1.1,t/rasg);tinge(ve,np.array((1,1,1))*(1-.45*sj)[:,None]);ve.data.update()
-bm=bmesh.new();bm.from_mesh(ve.data);uvl=bm.loops.layers.uv['UV'];[l.__getitem__(uvl).__setattr__('uv',(l[uvl].uv.x+4,l[uvl].uv.y)) for f_ in bm.faces if max(l[uvl].uv.x for l in f_.loops)-min(l[uvl].uv.x for l in f_.loops)>2 for l in f_.loops if l[uvl].uv.x<1];bm.to_mesh(ve.data);bm.free()
-b.veste(ve,Wv,.5,obra('adamastor_vela_eq',90,0,'linho',5));corta_campo(ve,(t-rasg)*.1);engrossa(ve,.004)
-def volta(z,folga):
-    R=anel(z,folga);C=[(math.sin(2*math.pi*j/na)*R[j%na],O['pelvis'][1]-math.cos(2*math.pi*j/na)*R[j%na],z+.010*math.sin(j*.21)) for j in range(na+1)];return np.array(C)
-def torcida(nome,C,r,cor):   # corda de três cabos
-    pc=[];m=len(C)*3;tt=np.linspace(0,len(C)-1,m);C=np.stack([np.interp(tt,np.arange(len(C)),C[:,i]) for i in range(3)],1);T=norm(np.gradient(C,axis=0));u=norm(np.cross(T,[0,.05,1.]));v_=np.cross(T,u);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]
-    for k in range(3):f=L/r*.75+k*2.094;pc.append(tubo('c',C+(u*np.cos(f)[:,None]+v_*np.sin(f)[:,None])*r*.55,r*.62,7))
-    o=junta_pecas(nome,pc);v=pontos(o.data);tinge(o,np.array(cor)*(1+.5*ruido_suave(v,80,2)[:,:1]));uv_caixa(o,12);b.veste(o,difunde(b.pesos_do_corpo(v,BR),arestas(o.data),3),.22,obra('0',92,0,'linho',2));return o
-torcida('corda',volta(zc+.005,.028),.014,(.30,.20,.10));torcida('corda2',volta(zc-.022,.032),.014,(.26,.17,.085))
-# ---------------- corrente a tiracolo com a âncora nas costas
-tc=O['spine_03'];C=[]
-for j in range(161):
-    ang=2*math.pi*j/160;px=math.sin(ang)*.9;py=-math.cos(ang)*.9;z=tc[2]-.02+.24*math.sin(ang);h=tr.ray_cast(Vector((px,tc[1]+py,z)),Vector((-px,-py,0)));q=np.array(h[0]);q[0]=np.clip(q[0],-.36,.36);C.append(q+norm(np.array([px,py,0]))*.022)
-C=np.array(C);k=np.stack([np.arange(160),(np.arange(160)+1)%160],1);C=C[:160];C=difunde(C,k,14);D=norm(C-[0,tc[1],0])*[1,1,0];C=C+D*.022
-L=np.r_[0,np.cumsum(np.linalg.norm(np.roll(C,-1,0)-C,axis=1))];nl=int(L[-1]/.048);el_=[];C2=np.vstack([C,C[:1]])
-for i in range(nl):
-    s_=np.array([np.interp((i+.5)/nl*L[-1]+dd,L,C2[:,q]) for dd in(-.01,0,.01) for q in range(3)]).reshape(3,3);T=norm(s_[2]-s_[0]);nn=norm(D[int(np.searchsorted(L,(i+.5)/nl*L[-1])-1)%160]);nn=norm(nn-T*(nn@T));bb=np.cross(T,nn);u=nn if i%2 else bb;f=np.linspace(0,2*math.pi,15);rx,rz=.019,.033;pts=[s_[1]+u*math.cos(q)*rx+T*(math.sin(q)*rx+math.copysign(rz-rx,math.sin(q))) for q in f];el_.append(tubo('elo',pts,.0068,7,cima=tuple(np.cross(u,T))))
-co=junta_pecas('corrente',el_);v=pontos(co.data);fe=ruido_suave(v,40,3);cf=np.where(fe[:,:1]>.05,(.20,.085,.035),(.11,.10,.095))*(1+.5*fe[:,1:2]);tinge(co,cf);uv_caixa(co,8);b.veste(co,difunde(b.pesos_do_corpo(v,[(('upperarm_l','lowerarm_l'),'spine_03'),(('upperarm_r','lowerarm_r'),'spine_03')]),arestas(co.data),2),.25,obra('0',58,60,'lisa',1))
-an=[tubo('a',[(0,0,.30),(0,0,-.28)],.024,12,cima=(0,1,0)),tubo('t',[(-.17,0,.22),(.17,0,.22)],.018,10),tubo('arg',[(math.cos(q)*.05,0,.35+math.sin(q)*.05) for q in np.linspace(0,2*math.pi,21)],.011,8,cima=(0,1,0)),tubo('br',[(math.sin(q)*.235,0,-.06-math.cos(q)*.225) for q in np.linspace(-1.15,1.15,25)],[.014+.014*math.cos(q*1.1) for q in np.linspace(-1.15,1.15,25)],12,cima=(0,1,0))]
-for s_ in(1,-1):o=objeto('u',[(s_*x_,y_,z_) for x_,y_,z_ in((.160,-.010,-.150),(.265,-.010,-.165),(.222,-.010,-.040),(.160,.010,-.150),(.265,.010,-.165),(.222,.010,-.040))],[(0,1,2),(3,5,4),(0,3,4,1),(1,4,5,2),(2,5,3,0)]);arruma_normais(o);bisela(o,.004);an.append(o)
-an=junta_pecas('ancora',an);h=tr.ray_cast(Vector((0,1.2,tc[2]-.08)),Vector((0,-1,0)));move(an,Matrix.Translation(Vector((0,h[0].y+.055,tc[2]-.10)))@Matrix.Rotation(math.radians(28),4,'Y')@Matrix.Scale(1.25,4));v=pontos(an.data);fe=ruido_suave(v,26,3);tinge(an,np.where(fe[:,:1]>.0,(.22,.09,.035),(.12,.11,.10))*(1+.5*fe[:,1:2]));uv_caixa(an,6);b.veste_osso(an,'spine_03',.5,obra('0',62,55,'lisa',1))
-for o,q in((ro,[ro,ve,an]),(ve,[ro,ve]),(cr,[ro])):acrescenta_ao(o,b.sombra_propria(o,q,.14,10))
-exporta(b,mov)
+"""Adamastor, o Rei do Mar: blocos de rocha verde-mar, coroa de coral, cabelo e barba de espuma e a vela da equipa a tiracolo.
+Cada parte do corpo é um bloco grande preso a um só osso, para se ler de cima. O esqueleto e os golpes vêm de dados/ossos_adamastor.glb.
+Uso: adamastor.py (faz o modelo das partidas e o _perto em MB_SAIDA) e depois andar.py adamastor, já com eles em realista/gente/."""
+import bpy,os,math,sys,numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+AQUI=os.path.dirname(os.path.abspath(__file__));ORIG=AQUI+'/dados/ossos_adamastor.glb';SAI=os.environ.get('MB_SAIDA',AQUI+'/../../realista/gente')
+if len(sys.argv)<2:   # um processo para cada modelo
+    import subprocess
+    sys.exit(max(subprocess.call([sys.executable,__file__,q]) for q in('leve','perto')))
+LEVE=sys.argv[1]=='leve'
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.scene.render.fps=30
+bpy.ops.import_scene.gltf(filepath=ORIG,bone_heuristic='BLENDER')
+arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]
+for o in [o for o in bpy.data.objects if o.type=='MESH']:bpy.data.objects.remove(o)
+H={b.name:np.array(b.head_local) for b in arm.data.bones};T={b.name:np.array(b.tail_local) for b in arm.data.bones}
+norm=lambda x:x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-9)
+sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+import bmesh
+def esfera(n):
+    bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=n,radius=1);D=norm(np.array([v.co[:] for v in bm.verts]));F=np.array([[v.index for v in f.verts] for f in bm.faces]);bm.free();return D,F
+ESF={n:esfera(n) for n in(1,2,3,4,5)};DIR,FAC=ESF[5];kd=KDTree(len(DIR));[kd.insert(p,i) for i,p in enumerate(DIR)];kd.balance()
+DE_5={n:np.array([kd.find(p)[1] for p in ESF[n][0]]) for n in ESF}   # os mesmos pontos na esfera mais fina
+def normais_de(V,F):
+    n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);N=np.zeros_like(V);[np.add.at(N,F[:,k],n) for k in range(3)];return norm(N)
+def ruido(P,f,sem):
+    r=np.random.default_rng(sem);s=np.zeros(len(P))
+    for k in range(10):
+        d=norm(r.normal(size=3))*f*r.uniform(.6,2.2);s+=np.sin(P@d*6.28+r.random()*6.28)/(1+.12*k)
+    return s/4
+G={}   # material -> lista de peças
+def junta(mat,V,F,cor,osso,eq=0.,br=0.,uv=None,esc=2.2,N=None):
+    V=np.asarray(V,float);n=len(V);c=np.broadcast_to(np.asarray(cor,float),(n,3)).copy();W=osso if isinstance(osso,dict) else {osso:np.ones(n)}
+    G.setdefault(mat,[]).append(dict(V=V,F=[tuple(f) for f in F],c=c,W=W,eq=np.broadcast_to(eq,(n,)).copy(),br=np.broadcast_to(br,(n,)).copy(),uv=uv,esc=esc,N=N))
+PEDRA='obra-adamastor_pedra-82-0'
+PAL=dict(cor=(.075,.17,.20),claro=(.22,.40,.42),escuro=(.012,.03,.045),mat='obra-adamastor_pedra-45-0')
+def eixos(e,x=(1,0,0)):
+    e=norm(np.array(e,float));u=np.array(x,float);u=norm(u-e*(u@e));return np.stack([u,np.cross(e,u),e],1)
+def rocha(osso,c,r,R=None,sem=0,planos=15,duro=26,tinta=1.,musgo=0.):
+    """bloco lascado: esfera cortada por planos ao acaso, com as arestas um pouco gastas"""
+    g=np.random.default_rng(100+sem);n=norm(g.normal(size=(planos*6,3)));esc=[n[0]]
+    for q in n[1:]:
+        if len(esc)<planos and min(np.linalg.norm(q-e) for e in esc)>.62:esc.append(q)
+    N=np.array(esc);h=g.uniform(.74,.95,len(N));k=np.maximum(DIR@N.T,1e-3)/h
+    s=(k**duro).sum(1)**(1/duro);raio=1/np.maximum(s,.80);o=np.sort(k,1);ar=1-sm(0,.10,(o[:,-1]-o[:,-2])/o[:,-1])   # arestas entre dois planos
+    P=DIR*raio[:,None];P*=(1+.020*ruido(P,1.3,sem)+.011*ruido(P,4,sem+9)+.006*np.abs(ruido(P,9,sem+5)))[:,None]
+    R=np.eye(3) if R is None else R;V=P*np.asarray(r);V=V@R.T+np.asarray(c);Nn=norm((DIR/np.asarray(r))@R.T)
+    f=ruido(V,2.2,7+sem);tom=(.92+.16*g.random())*tinta;cor=np.array(PAL['cor'])*tom*(1+.13*f)[:,None]
+    a=ar*(.35+.35*sm(-.4,.5,f));cor=cor*(1-a[:,None])+np.array(PAL['claro'])*a[:,None]
+    baixo=sm(.05,-.75,Nn[:,2])*.62;cor=cor*(1-baixo[:,None])+np.array(PAL['escuro'])*baixo[:,None]
+    man=ruido(V,7,3);cor=cor*(1+.16*man+.10*ruido(V,17,4))[:,None]
+    if musgo:
+        m=sm(.62,.80,Nn[:,2]+.16*f+.16*man+.10*ruido(V,16,8))*musgo;cor=cor*(1-m[:,None])+np.array((.10,.17,.035))*(1+.25*f)[:,None]*m[:,None]
+    t=max(r)
+    if not LEVE:q=DE_5[5 if t>.12 else 4 if t>.07 else 3];junta(PAL['mat'],V[q],ESF[5 if t>.12 else 4 if t>.07 else 3][1],cor[q],osso);return
+    # a versão leve: a mesma pedra com poucos triângulos, escolhidos ao longo das arestas, e cada face com a luz do seu plano
+    b=5 if t>.12 else 4;q=DE_5[b];me=bpy.data.meshes.new('p');me.from_pydata(P[q].tolist(),[],ESF[b][1].tolist());ob=bpy.data.objects.new('p',me);bpy.context.collection.objects.link(ob)
+    m=ob.modifiers.new('d','DECIMATE');m.ratio=(430 if t>.20 else 300 if t>.12 else 150 if t>.074 else 64)/len(ESF[b][1]);me2=bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()));me2.calc_loop_triangles()
+    p=np.array([v.co[:] for v in me2.vertices]);F=np.array([x.vertices[:] for x in me2.loop_triangles]);bpy.data.objects.remove(ob);q=np.array([kd.find(Vector(norm(x)))[1] for x in p])
+    pl=np.argmax(norm(p[F].mean(1))@N.T/h,1);NF=normais_de(V,FAC)[q];NP=norm((N/np.asarray(r))@R.T);par,inv=np.unique(np.c_[F.ravel(),np.repeat(pl,3)],axis=0,return_inverse=True);v=par[:,0]
+    junta(PAL['mat'],(p*np.asarray(r)@R.T+np.asarray(c))[v],inv.reshape(-1,3),cor[q][v],osso,N=norm(NF[v]*.3+NP[par[:,1]]*.7))
+def entre(a,b,t):return np.array(a)*(1-t)+np.array(b)*t
+def tubo(mat,C,R,cor,osso,lados=9,achata=1.,cima=(0,1,0),eq=0.,br=0.,esc=6):
+    C=np.asarray(C,float);n=len(C);R=np.broadcast_to(R,(n,))
+    if LEVE:
+        lados=min(lados,4 if n<30 else 5);q=np.unique(np.r_[np.arange(0,n,2),n-1]) if n>4 else np.arange(n);C=C[q];R=R[q];n=len(C);cor=np.asarray(cor,float);cor=cor[q] if cor.ndim==2 else cor
+    t=norm(np.gradient(C,axis=0));u=norm(np.cross(t,np.array(cima)+1e-3));v=np.cross(t,u);a=np.linspace(0,2*math.pi,lados,endpoint=False)
+    V=(C[:,None]+u[:,None]*(np.cos(a)[None,:,None]*R[:,None,None])+v[:,None]*(np.sin(a)[None,:,None]*R[:,None,None]*achata)).reshape(-1,3)
+    F=[(i*lados+j,i*lados+(j+1)%lados,(i+1)*lados+(j+1)%lados,(i+1)*lados+j) for i in range(n-1) for j in range(lados)]+[tuple(range(lados))[::-1],tuple((n-1)*lados+j for j in range(lados))]
+    c=np.asarray(cor,float);c=np.repeat(c,lados,0) if c.ndim==2 else c
+    junta(mat,V,F,c,osso,eq,br,None,esc);return V
+def curva(p0,p1,p2,k):t=np.linspace(0,1,k)[:,None];return (1-t)**2*np.array(p0)+2*t*(1-t)*np.array(p1)+t*t*np.array(p2)
+# ------------------------------------------------ corpo
+rocha('pelvis',(0,.02,.92),(.25,.20,.17),sem=1);rocha('spine_01',(0,.0,1.10),(.24,.21,.16),sem=2,tinta=.85)
+rocha('spine_03',(0,.02,1.36),(.37,.29,.27),eixos((0,.25,1)),sem=3)
+rocha('spine_03',(.15,-.17,1.38),(.18,.12,.16),sem=4);rocha('spine_03',(-.15,-.17,1.38),(.18,.12,.16),sem=5)
+rocha('spine_03',(0,.17,1.52),(.27,.17,.17),sem=6)
+for l,s in(('l',1),('r',-1)):
+    d=0 if s>0 else 20;U,L_,M=H['upperarm_'+l],H['lowerarm_'+l],H['hand_'+l];ea=T['upperarm_'+l]-U;ef=T['lowerarm_'+l]-L_
+    rocha('upperarm_'+l,U+np.array((s*.055,.0,.05)),(.205,.21,.18),eixos((s*.35,0,1)),sem=11+d)
+    rocha('upperarm_'+l,entre(U,L_,.72),(.125,.125,.17),eixos(ea),sem=12+d,tinta=.9)
+    rocha('lowerarm_'+l,entre(L_,M,.55),(.165,.155,.215),eixos(ef),sem=13+d);rocha('lowerarm_'+l,entre(L_,M,.02),(.115,.115,.11),sem=14+d,tinta=.85)
+    eh=T['hand_'+l]-M;ce=M+norm(eh)*.09;Rh=eixos(eh,(s*.3,-.2,1));rocha('hand_'+l,ce,(.125,.15,.13),Rh,sem=15+d)
+    for j in range(4):rocha('hand_'+l,ce+Rh@np.array((-.035,-.105+.07*j,.125)),(.052,.041,.07),Rh,sem=16+d+j,planos=11)
+    rocha('hand_'+l,ce+Rh@np.array((.10,.07*s,.05)),(.05,.05,.075),Rh,sem=21+d,planos=11)
+    A,B,C_=H['thigh_'+l],H['calf_'+l],H['foot_'+l]
+    rocha('thigh_'+l,entre(A,B,.45)+np.array((s*.03,0,0)),(.165,.165,.25),eixos(B-A),sem=30+d);rocha('calf_'+l,entre(B,C_,.52),(.145,.15,.25),eixos(C_-B),sem=31+d);rocha('calf_'+l,B+np.array((0,-.05,0)),(.105,.10,.10),sem=32+d,tinta=1.05)
+    rocha('foot_'+l,C_+np.array((s*.01,-.07,.035)),(.13,.20,.085),sem=33+d,planos=12)
+gg=np.random.default_rng(77)
+def lascas(osso,c,rr,n,tam,sem):
+    for i in range(n):
+        d=norm(gg.normal(size=3));t=tam*gg.uniform(.6,1.3);rocha(osso,np.array(c)+d*np.array(rr),(t,t*gg.uniform(.7,1),t*gg.uniform(.7,1.2)),eixos(gg.normal(size=3)),sem=sem+i,planos=10,tinta=gg.uniform(.75,1.05))
+lascas('spine_01',(0,0,1.16),(.22,.19,.09),12,.075,200);lascas('spine_03',(0,.05,1.42),(.32,.24,.16),12,.085,220);lascas('pelvis',(0,.02,.88),(.20,.16,.10),8,.07,240)
+for l,s in(('l',1),('r',-1)):
+    d=0 if s>0 else 40;lascas('upperarm_'+l,H['upperarm_'+l]+np.array((s*.05,0,.03)),(.17,.17,.15),6,.07,260+d);lascas('lowerarm_'+l,H['lowerarm_'+l],(.09,.09,.09),5,.055,270+d);lascas('calf_'+l,H['calf_'+l],(.10,.10,.08),6,.055,280+d);lascas('foot_'+l,H['foot_'+l]+np.array((0,0,.04)),(.09,.10,.05),5,.055,290+d);lascas('thigh_'+l,H['thigh_'+l],(.11,.12,.08),4,.07,295+d)
+# ------------------------------------------------ cabeça: grande, para a frente dos ombros
+hc=np.array((0,-.17,1.70));rocha('head',hc,(.165,.175,.185),sem=41);rocha('head',hc+(0,-.115,-.105),(.125,.10,.085),sem=42)   # queixo
+rocha('head',hc+(0,-.135,.060),(.165,.075,.048),eixos((0,-.35,1)),sem=43,planos=12,tinta=1.15)   # testa carregada
+rocha('head',hc+(0,-.195,-.012),(.038,.050,.062),sem=44,planos=10,tinta=1.1)
+for s in(1,-1):
+    rocha('head',hc+(s*.105,-.10,-.045),(.062,.075,.05),sem=45+s,planos=10);D_,F_=ESF[2 if LEVE else 4];P=D_*np.array((.034,.022,.020))+hc+(s*.068,-.178,.012)
+    junta('obra-0-30-0-brasa-3',P,F_,(.10,1.,.85),'head')
+def barba(n,comp,cor,cor2,raio,larg=.13,mat='obra-0-78-0',achata=.8):
+    g=np.random.default_rng(5)
+    if LEVE:n=int(n*.62);raio*=1.35
+    for i in range(n):
+        u=(i+.5)/n*2-1;fila=i%3;p=hc+np.array((u*larg,-.150-.045*(1-u*u)+.018*fila,-.115-.015*fila+.05*u*u));c=comp*(1-.45*abs(u)**1.5)*g.uniform(.85,1.12);k=9
+        raio_=raio*g.uniform(.55,1.15);p=p+g.normal(size=3)*.012;q=p+np.array((u*.06,-.10-.03*fila+.03*g.normal(),-.35*c));e=p+np.array((u*.10+g.normal()*.025,-.065+.02*g.normal(),-c));C=curva(p,q,e,k);t=np.linspace(0,1,k);C[:,0]+=.022*np.sin(t*g.uniform(5,11)+i*2)*t;tubo(mat,C,raio_*(np.sin(np.clip(t*.86+.14,0,1)*math.pi)**.6+.05),(np.array(cor)*(1-t)[:,None]+np.array(cor2)*t[:,None])*g.uniform(.7,1.15),'head',7,achata)
+def pano(nome_osso,X0,X1,topo,meio,fundo,nx=34,ny=26,rasga=.10,ondas=5,mat='obra-adamastor_vela_eq-90-0-linho-5',pesos=None,sem=3,prega=.022):
+    """vela presa nos ombros: três linhas-guia (topo, meio, fundo), cada uma f(u) -> ponto, u de -1 a 1"""
+    r=np.random.default_rng(sem);dn=np.interp(np.linspace(0,1,nx),np.linspace(0,1,14),r.uniform(-1,1,14));V=[];U=[];tt=[]
+    for i in range(ny):
+        t=i/(ny-1)
+        for j in range(nx):
+            u=j/(nx-1)*2-1;a,b,c=map(np.array,(topo(u),meio(u),fundo(u)));t2=t*(1+rasga*dn[j]);p=(1-t2)**2*a+2*t2*(1-t2)*b+t2*t2*c;d=norm(p-np.array((0,.0,p[2])));p=p+d*prega*math.sin(u*ondas*math.pi)*(.25+t);V.append(p);U.append((X0+(X1-X0)*(u+1)/2,1-t*.97));tt.append(t)
+    V=np.array(V);tt=np.array(tt);F=[(i*nx+j,i*nx+j+1,(i+1)*nx+j+1,(i+1)*nx+j) for i in range(ny-1) for j in range(nx-1)]
+    junta(mat,V,F,np.ones(3),pesos(tt,V) if pesos else nome_osso,0,0,np.array(U))
+desce=lambda t,V:{'spine_03':1-sm(.35,.95,t)*.75,'pelvis':sm(.35,.95,t)*.75}
+FERRO='obra-0-58-60';MAD='obra-0-78-0'
+def corda(C,r,osso,cor=(.36,.25,.13)):
+    C=np.asarray(C);t=norm(np.gradient(C,axis=0));u=norm(np.cross(t,(0,.1,1.)));v=np.cross(t,u);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]
+    for k in range(3):f=L/r*.7+k*2.094;tubo(MAD,C+(u*np.cos(f)[:,None]+v*np.sin(f)[:,None])*r*.55,r*.62,np.array(cor),osso,6)
+def anel(z,rx,ry,cy,n=90,a0=0,a1=2*math.pi,ond=.008):a=np.linspace(a0,a1,n);return np.stack([np.sin(a)*rx,cy-np.cos(a)*ry,z+ond*np.sin(a*5)],1)
+# ------------------------------------------------ espuma, coral e vela
+barba(60,.52,(.36,.62,.66),(.93,.97,.96),.024)
+g_=np.random.default_rng(8)
+MC=36 if LEVE else 56
+for i in range(MC):
+    a=(i/(MC-1)*2-1)*1.9;f=(i%3)*.7;p=hc+np.array((math.sin(a)*.14,.05+.10*math.cos(a),.10-.05*f));e=p+np.array((math.sin(a)*(.20+.05*f),.16+.12*math.cos(a),-.34-.10*f+.05*g_.normal()));C=curva(p,p+np.array((math.sin(a)*.12,.20,.07)),e,9);t=np.linspace(0,1,9);C[:,0]+=.02*np.sin(t*6+i);tubo(MAD,C,(.031 if LEVE else .024)*g_.uniform(.7,1.25)*(np.sin(np.clip(t*.86+.14,0,1)*math.pi)**.6+.05),np.array((.45,.70,.73))*(1-t)[:,None]+np.array((.93,.97,.96))*t[:,None],'head',9,.8)
+def coral(osso,p,d,c,r,n,g_):
+    d=norm(np.array(d,float));e=p+d*c;m=p+d*c*.5+g_.normal(size=3)*c*.10;C=curva(p,m,e,7);t=np.linspace(0,1,7);tubo(MAD,C,r*(1-.45*t),np.array((.80,.10,.035))*(1-t)[:,None]+np.array((1.,.42,.22))*t[:,None],osso,8)
+    if n:
+        for q in(-1,1):coral(osso,C[4],d+norm(np.cross(d,(0,1,.2)))*q*.75+g_.normal(size=3)*.12,c*.62,r*.62,n-1,g_)
+for i in range(9):
+    a=(i/8*2-1)*2.1;coral('head',hc+np.array((math.sin(a)*.135,-.03-.115*math.cos(a),.115)),(math.sin(a)*.6,-.45*math.cos(a),1),.15+.04*(i%2==0),.021,2,g_)
+for s,l in((1,'l'),(-1,'r')):
+    for i in range(5):coral('upperarm_'+l,H['upperarm_'+l]+np.array((s*(.05+.05*g_.normal()),.05*g_.normal(),.19)),(s*.5+.3*g_.normal(),.4*g_.normal(),1),.10,.018,1,g_)
+pano('spine_03',-.30,.30,lambda u:(.30-.10*u,-.02+.0*u,1.66+.03*u),lambda u:(.10-.14*u,-.52,1.62+.02*u),lambda u:(-.18-.16*u,-.27,1.02+.12*u),nx=22,ondas=3,rasga=.05,prega=.012)
+pano('spine_03',-.30,.30,lambda u:(.30+.10*u,.0,1.66+.03*u),lambda u:(.08+.16*u,.52,1.66),lambda u:(-.10+.26*u,.36,.62),nx=24,ondas=4,pesos=desce)
+corda(anel(1.0,.265,.235,.015),.022,'pelvis')
+# ------------------------------------------------ sombra própria, malha e saída
+pecas=[(m,p) for m,l in G.items() for p in l];VV=np.concatenate([p['V'] for _,p in pecas]);FF=[];k=0
+for _,p in pecas:FF+=[tuple(i+k for i in f) for f in p['F']];k+=len(p['V'])
+tr=BVHTree.FromPolygons(VV.tolist(),FF);rg=np.random.default_rng(1);D=norm(rg.normal(size=(9,3)));fora=[];me=bpy.data.meshes.new('corpo');me.from_pydata(VV.tolist(),[],FF);me.polygons.foreach_set('use_smooth',np.ones(len(FF),bool));me.update();N=np.empty(len(VV)*3,np.float32);me.vertices.foreach_get('normal',N);N=N.reshape(-1,3).astype(float);k=0
+for _,p in pecas:
+    if p['N'] is not None:N[k:k+len(p['V'])]=p['N']
+    k+=len(p['V'])
+ao=np.ones(len(VV))
+for i in range(len(VV)):
+    n=Vector(N[i]);q=Vector(VV[i])+n*.004;c=0
+    for d in D:
+        h=tr.ray_cast(q,(Vector(d)*.95+n).normalized(),.22)
+        if h[0] is not None:c+=1-h[3]/.22*.7
+    ao[i]=1-c/9*.88
+cor=np.concatenate([p['c'] for _,p in pecas]);a=me.color_attributes.new('Col','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[np.sqrt(cor.clip(0,1)),ao].astype(np.float32).ravel());me.color_attributes.active_color=a
+uv=[]
+for _,p in pecas:
+    if p['uv'] is not None:uv.append(p['uv'])
+    else:
+        n=np.abs(N[len(np.concatenate(uv)) if uv else 0:][:len(p['V'])]);e=n.argmax(1);P=p['V'];uv.append(np.where((e==0)[:,None],P[:,[1,2]],np.where((e==1)[:,None],P[:,[0,2]],P[:,[0,1]]))*p['esc'])
+uv=np.concatenate(uv);li=np.empty(len(me.loops),np.int32);me.loops.foreach_get('vertex_index',li)
+for nome,x in(('UV',uv),('UV2',np.stack([np.concatenate([p['eq'] for _,p in pecas]),np.concatenate([p['br'] for _,p in pecas])],1))):me.uv_layers.new(name=nome).data.foreach_set('uv',x[li].astype(np.float32).ravel())
+mats=list(G);[me.materials.append(bpy.data.materials.new(m)) for m in mats];me.polygons.foreach_set('material_index',np.concatenate([np.full(len(p['F']),mats.index(m),np.int32) for m,p in pecas]))
+me.normals_split_custom_set_from_vertices(N.tolist());o=bpy.data.objects.new('corpo',me);bpy.context.collection.objects.link(o);k=0;vg={}
+for _,p in pecas:
+    n=len(p['V'])
+    for b,w in p['W'].items():
+        q=vg.setdefault(b,o.vertex_groups.get(b) or o.vertex_groups.new(name=b))
+        if np.ptp(w)<1e-6:q.add(list(range(k,k+n)),float(w[0]),'REPLACE')
+        else:[q.add([k+i],float(w[i]),'REPLACE') for i in range(n)]
+    k+=n
+o.parent=arm;m=o.modifiers.new('a','ARMATURE');m.object=arm;print('triângulos',sum(len(f)-2 for f in FF),mats)
+bpy.ops.object.select_all(action='DESELECT');o.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
+bpy.ops.export_scene.gltf(filepath=f'{SAI}/adamastor{"" if LEVE else "_perto"}.glb',use_selection=True,export_yup=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_rest_position_armature=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_image_format='NONE',export_tangents=False)
+print('guardado',sys.argv[1])
