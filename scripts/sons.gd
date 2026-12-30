@@ -6,16 +6,16 @@ extends Node
 const FICHEIRO := "user://opcoes.cfg"
 const VOZES := 18
 const GOLPES := {"craque": "remate", "padeira": "pa", "caretos": "chocalho", "adamastor": "gigante", "mister": "apito", "viriato": "espada",
-	"galo": "pau", "fadista": "fado", "sebastiao": "espada", "sardinhas": "peixe", "guarita": "canhao", "castelo": "canhao", "caravela": "canhao"}
+	"galo": "pau", "fadista": "fado", "sebastiao": "espada", "sardinhas": "peixe", "varina": "peixe", "baleeiro": "pau", "guarita": "canhao", "castelo": "canhao", "caravela": "canhao"}
 ## Quantas versões tem cada som. Nunca toca duas vezes seguidas a mesma.
 const VERSOES := {"remate": 3, "remate_forte": 2, "toque": 4, "partir": 3, "cair": 3, "torre_cai": 2, "canhao": 3, "pa": 3, "espada": 3, "pau": 3,
-	"chocalho": 3, "gigante": 2, "peixe": 3, "fado": 3, "apito": 1, "galo": 1, "eletrico": 1, "cura": 1, "molho": 1, "nevoa": 1, "carta": 3, "erro": 1, "clique": 2, "toma": 1,
+	"chocalho": 3, "gigante": 2, "peixe": 3, "fado": 3, "apito": 1, "galo": 1, "eletrico": 1, "cura": 1, "molho": 1, "nevoa": 1, "carta": 3, "erro": 1, "clique": 2, "toma": 1, "queijo": 1, "arpao": 1,
 	"mare_sobe": 1, "mare_desce": 1, "sino": 1, "acordar": 1, "vitoria": 1, "derrota": 1, "gaivota": 2}
 ## Sons que têm de se ouvir: com as vozes todas ocupadas, calam o mais antigo dos outros.
 const IMPORTANTES := ["torre_cai", "sino", "acordar", "vitoria", "derrota", "mare_sobe", "mare_desce", "remate_forte", "galo", "erro"]
 ## Quantas falas tem cada carta, em sons/falas/<carta><número>.ogg. Diz uma sempre que entra em campo.
 const FALAS := {"craque": 2, "padeira": 2, "caretos": 2, "adamastor": 2, "mister": 2, "viriato": 2, "galo": 2, "fadista": 2, "sardinhas": 2,
-	"eletrico": 2, "caravela": 2, "pastel": 2, "francesinha": 2, "sebastiao": 2, "zepovinho": 2, "forcados": 2}
+	"eletrico": 2, "caravela": 2, "pastel": 2, "francesinha": 2, "sebastiao": 2, "zepovinho": 2, "forcados": 2, "varina": 2, "queijo": 2, "baleeiro": 2}
 const FALA_INIMIGA := -7.0  # as cartas do adversário falam mais baixo, em decibéis
 const FALA_ABAFADA := -9.0  # uma fala minha enquanto outra carta fala por cima
 const FALA_INIMIGA_ABAFADA := -10.0
@@ -274,6 +274,9 @@ func acontecer(e: Dictionary) -> void:
 		"torre": tocar("torre_cai", 0.85 if e.quem == "castelo" else 1.0, x)
 		"renascer": tocar("galo", 1.0, x)
 		"eletrico": tocar("eletrico", 1.0, x)
+		"queijo": tocar("queijo", 1.0, x)
+		"arpao": tocar("arpao", 1.0, x)
+		"sardinha": tocar("peixe", 1.15, x)
 		"cura": tocar("cura", 1.0, x)
 		"molho_cai": tocar("molho", 1.0, x)
 		"manguito": tocar("toma", 1.0, x)

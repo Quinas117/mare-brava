@@ -7,6 +7,8 @@ signal mudou(baralho: Array)
 const COLUNA := 652.0
 const ESCALA := 0.9
 const PASSO := Vector2(142, 146)
+const ESCALA_FORA := 0.7      # as de fora são mais e cabem seis por fila
+const PASSO_FORA := Vector2(95, 112)
 const TOPO := [66.0, 404.0]   # primeira fila do baralho e das cartas de fora
 
 var escolhidas: Array = []
@@ -64,7 +66,7 @@ func montar(atual: Array, retratos: Dictionary, trancadas := {}) -> void:
 		c.focus_entered.connect(_mostrar.bind(id))
 		add_child(c)
 		_cartas[id] = c
-		c.scale = Vector2.ONE * ESCALA
+		c.scale = _tamanho(id)
 		c.position = _lugar(id)
 	_atualizar()
 	_mostrar(escolhidas[0])
@@ -84,7 +86,14 @@ func _rotulo(t: String, onde: Vector2, tam: int, titulo: bool) -> void:
 func _lugar(id: String) -> Vector2:
 	var dentro := escolhidas.has(id)
 	var i: int = escolhidas.find(id) if dentro else fora.find(id)
-	return Vector2(COLUNA + i % 4 * PASSO.x, TOPO[0 if dentro else 1] + i / 4 * PASSO.y)
+	var por_fila := 4 if dentro else 6
+	var passo := PASSO if dentro else PASSO_FORA
+	# a carta encolhe à volta do centro: desconta-se a margem para começar na coluna
+	var margem := CartaMenu.TAMANHO * (1.0 - _tamanho(id).x) / 2
+	return Vector2(COLUNA, TOPO[0 if dentro else 1]) + Vector2(i % por_fila, i / por_fila) * passo - margem
+
+func _tamanho(id: String) -> Vector2:
+	return Vector2.ONE * (ESCALA if escolhidas.has(id) else ESCALA_FORA)
 
 func _carregar(id: String) -> void:
 	if _trancadas.has(id):
@@ -114,6 +123,7 @@ func _trocar(a: String, b: String) -> void:
 		c.z_index = 1
 		var tw := create_tween()
 		tw.tween_property(c, "position", _lugar(id), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(c, "scale", _tamanho(id), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_callback(c.set.bind("z_index", 0))
 	_atualizar()
 	_mostrar(entra)

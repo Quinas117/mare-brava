@@ -9,7 +9,8 @@ const EQUIPA := [Color(0.016, 0.062, 0.33), Color(0.62, 0.17, 0.012)]  # em luz 
 const PELES := {"fadista": {"barba_forca": 0.0, "cor_cabelo": Color(0.09, 0.07, 0.06)}, "mister": {"cor_cabelo": Color(0.42, 0.40, 0.39)}, "viriato": {"cor_cabelo": Color(0.20, 0.14, 0.10)}, "padeira": {"barba_forca": 0.0, "cor_cabelo": Color(0.28, 0.19, 0.12)},
 	"afonso": {"cor_cabelo": Color(0.20, 0.13, 0.08), "barba_forca": 0.3}, "teresa": {"cor_cabelo": Color(0.16, 0.10, 0.07), "barba_forca": 0.0},
 	"sebastiao": {"barba_forca": 0.0, "cor_cabelo": Color(0.42, 0.26, 0.16)},
-	"zepovinho": {"cor_cabelo": Color(0.22, 0.14, 0.09), "barba_forca": 0.35}, "forcados": {"cor_cabelo": Color(0.14, 0.09, 0.06), "barba_forca": 0.15}}
+	"zepovinho": {"cor_cabelo": Color(0.22, 0.14, 0.09), "barba_forca": 0.35}, "forcados": {"cor_cabelo": Color(0.14, 0.09, 0.06), "barba_forca": 0.15},
+	"varina": {"cor_cabelo": Color(0.16, 0.10, 0.07), "barba_forca": 0.0}, "baleeiro": {"cor_cabelo": Color(0.16, 0.14, 0.12), "barba_forca": 0.2}}
 const OLHOS := {"mister": {"iris_a": Vector3(0.02, 0.035, 0.05), "iris_b": Vector3(0.12, 0.22, 0.32)}, "sebastiao": {"iris_a": Vector3(0.02, 0.035, 0.05), "iris_b": Vector3(0.10, 0.20, 0.30)}}
 
 static var _feitos := {}
@@ -120,6 +121,9 @@ const POSES := {
 	"fadista": ["parado", 0.4, 10.0, Vector3(0.2, 1.6, 3.8), Vector3(0.0, 1.14, 0.0), 23.0],
 	"zepovinho": ["manguito", 0.62, 10.0, Vector3(0.2, 1.55, 4.0), Vector3(-0.05, 1.33, 0.0), 19.5],
 	"forcados": ["parado", 0.4, 12.0, Vector3(0.2, 1.6, 3.9), Vector3(0.0, 1.27, 0.0), 20.5],
+	"varina": ["parado", 0.5, 16.0, Vector3(0.2, 1.75, 4.6), Vector3(0.03, 1.52, 0.0), 19.5],
+	"baleeiro": ["arpao", 0.17, 62.0, Vector3(0.2, 1.6, 4.4), Vector3(0.12, 1.30, 0.0), 23.0],
+	"queijo": ["parado", 0.0, -58.0, Vector3(0.2, 1.0, 4.0), Vector3(0.0, 0.46, 0.0), 19.5],
 	"adamastor": ["parado", 0.6, 22.0, Vector3(0.28, 1.5, 4.6), Vector3(0.08, 1.24, 0.0), 24.0],
 	"galo": ["parado", 0.4, 55.0, Vector3(0.2, 1.0, 4.0), Vector3(0.02, 0.62, 0.0), 21.0],
 	"sardinhas": ["correr", 0.10, 62.0, Vector3(0.1, 0.62, 2.2), Vector3(0.0, 0.27, 0.0), 21.0],

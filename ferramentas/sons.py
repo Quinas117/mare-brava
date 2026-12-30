@@ -134,6 +134,11 @@ def efeitos():
         *[(float(a), float(rng.uniform(.03, .16)) * (1 - a / 3.4), filtro(rec('leve', float(rng.uniform(2.2, 3.4)), d=.03, sai=.02), 1800, 12000)) for a in np.sort(rng.uniform(.1, 3.1, 90))]), -18)
     # nevoeiro: uma onda do mar abafada e o ar a passar
     gravar('nevoa', juntar((0, 1, filtro(rec('onda', .8, ini=13.6, d=1.5, entra=.25, sai=.9), 120, 1400)), (.05, .5, rec('espada_ar', .45, d=1.0, entra=.1, sai=.6))), -23)
+    # Queijo da Serra: madeira e pedra a rolar, com um baque em cada volta e o creme a colar-se ao chão
+    rola = filtro(rec('derrocada', .55, d=1.7, entra=.08, sai=.7), 0, 900)
+    gravar('queijo', juntar((0, .8, rola), (0, .8, rec('baque', .8, d=.4, sai=.2)), *[(.3 + i * .3, .45 - i * .07, rec('macio1', .7 + i * .04, d=.3, sai=.2)) for i in range(4)], *[(.15 + i * .3, .16, rec('chape2', 1.3 + i * .08, d=.35, sai=.25)) for i in range(4)]), -18)
+    # Baleeiro: o arpão acerta e a corda estica
+    gravar('arpao', juntar((0, 1, rec('murro1', 1, d=.3, sai=.15)), (0, .5, rec('espada', .8, d=.5, sai=.35)), (0, .5, rec('espada_ar', .9, d=.4, sai=.3)), *[(.10 + i * .055, .30 - i * .02, rec('madeira1', 1.5 + i * .07, d=.06, sai=.05)) for i in range(9)], (.05, .35, filtro(rec('espada_ar', .45, d=.7, sai=.4), 0, 2500))), -18)
 
 def ogg(nome, y, q):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libvorbis', '-q:a', str(q), os.path.join(PASTA, nome + '.ogg')], input=(np.clip(y, -1, 1) * 32767).astype('<i2').tobytes(), check=True)

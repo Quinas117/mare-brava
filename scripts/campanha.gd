@@ -9,7 +9,7 @@ const DERROTA := 15
 const ARENAS := [0, 250, 750, 1000]  # taças a que se chega a cada arena
 const META := 1250           # até aqui, por agora: a arena seguinte ainda não existe
 const MARES := {"calmo": 0, "vivo": 125, "bravo": 375}  # taças a partir das quais o bot joga assim
-const PREMIOS := {60: "sardinhas", 120: "mister", 180: "viriato", 250: "francesinha", 300: "zepovinho", 340: "pastel", 380: "forcados", 420: "sebastiao"}
+const PREMIOS := {60: "sardinhas", 120: "mister", 180: "viriato", 250: "francesinha", 300: "zepovinho", 340: "pastel", 380: "forcados", 420: "sebastiao", 550: "varina", 750: "queijo", 1000: "baleeiro"}
 
 var tacas := 0
 var recorde := 0             # o máximo a que já se chegou: é ele que abre cartas e arenas

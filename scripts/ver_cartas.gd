@@ -3,8 +3,9 @@ extends Control
 ## Página com as cartas todas: carrega-se numa para ver o que faz e ouvir o que diz.
 
 const TOPO := Vector2(64, 92)
-const PASSO := Vector2(144, 156)
-const POR_FILA := 8
+const PASSO := Vector2(115.5, 138)
+const POR_FILA := 10
+const ESCALA := 0.85
 var _cartas := {}
 var _vista := ""
 var _nome := Label.new()
@@ -32,7 +33,8 @@ func montar(retratos: Dictionary, sons: Sons) -> void:
 	for i in ids.size():
 		var id: String = ids[i]
 		var c := CartaMenu.new(id, retratos)
-		c.position = TOPO + Vector2(i % POR_FILA, i / POR_FILA) * PASSO
+		c.scale = Vector2.ONE * ESCALA
+		c.position = TOPO + Vector2(i % POR_FILA, i / POR_FILA) * PASSO - CartaMenu.TAMANHO * (1.0 - ESCALA) / 2
 		c.mouse_entered.connect(_mostrar.bind(id))
 		c.focus_entered.connect(_mostrar.bind(id))
 		c.pressed.connect(sons.falar.bind(id))

@@ -25,7 +25,7 @@ TENTATIVAS = 2
 LOTE = 2  # frases de cada vez: com mais, 15 GB de memória não chegam
 LEITURA = "Bom dia. Hoje vamos ao jardim ver as roseiras e podar as macieiras, antes que chegue o Inverno."
 SOTAQUE = "Native European Portuguese speaker from Lisbon, Portugal, with closed reduced vowels. Not Brazilian. "
-FEMININAS = ("padeira", "fadista", "sardinhas", "teresa")
+FEMININAS = ("padeira", "fadista", "sardinhas", "varina", "teresa")
 
 # carta: (frase de ensaio, descrição da voz)
 VOZES = {
@@ -45,6 +45,9 @@ VOZES = {
     "francesinha": ("Sai uma francesinha! Cuidado, que o molho queima!", "A quick busy young waiter in a noisy tavern, bright energetic male voice, shouting orders."),
     "zepovinho": ("Queres fiado? Toma! Eu pago, mas não me calo!", "A stout cheeky peasant man in his fifties, rough warm rustic voice, mocking, laughing, defiant, very expressive."),
     "forcados": ("Eh, toiro! Anda cá! Esta é de caras, rapazes!", "A brave proud young man in his twenties, strong ringing chest voice, shouting a challenge across an arena."),
+    "varina": ("Sardinha fresquinha! Ó freguês, venha à canastra!", "A Lisbon fishwife in her thirties, loud bright singing street-seller female voice, cheeky, proud, calling across the street."),
+    "queijo": ("Cuidado lá em baixo, que eu venho a rolar!", "A plump jolly old mountain shepherd, deep creamy warm male voice, slow, amused, shouting a warning downhill."),
+    "baleeiro": ("Baleia à vista! Anda cá, que não me foges!", "A tough old whaler in his sixties, deep gravelly weather-beaten male voice, shouting from a small boat."),
     "afonso": ("Isto ainda não é um reino, mas há de ser. Anda, eu ensino-te.", "A young medieval prince, about twenty, warm bright confident male voice, friendly and witty, storyteller, clear diction, lively."),
     "teresa": ("Afonso! Já para casa! Quem manda aqui sou eu!", "A proud medieval queen in her forties, offended mother, strong theatrical commanding female voice, scolding loudly."),
 }
@@ -68,6 +71,9 @@ FALAS = {
     "francesinha": ["Sai uma francesinha!", "Cuidado, que o moulho queima!"],
     "zepovinho": ["Queres fiado? Toma!", "Quem paga sou sempre eu!"],
     "forcados": ["Eh, toiro! Anda cá!", "Esta é de caras, rapazes!"],
+    "varina": ["Sardinha fresquinha!", "Venha à canastra, freguês!"],
+    "queijo": ["Cuidado! Eu venho a rolar!", "Provem lá este queijo!"],
+    "baleeiro": ["Baleia! Baleia à vista!", "Anda cá, que não me foges!"],
     # apresentação e lição: o texto que se lê no ecrã está em scripts/guiao.gd, pela mesma ordem
     "afonso": ["Mil cento e vinte e oito. Isto ainda não é um reino. É um condado, e quem manda é a minha mãe.",
                "Ela tem um castelo. Eu tenho amigos, e vieram de todos os séculos.",
