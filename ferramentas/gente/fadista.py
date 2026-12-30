@@ -2,6 +2,7 @@
 import sys,os;AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
 exec(open(AQUI+'/gente.py').read())
 from movimentos import *
+import maos
 b=Boneco('fadista',dict(gender=0,age=.55,muscle=.45,weight=.48,race=dict(african=.1,asian=0,caucasian=.9)),dict(noseWidth=-.1,noseHump=.15,cheekbones=.35,lips=.35,eyeSize=.1,chinWidth=.05),['eyebrow010','short02','toigo_long_full_skirt','toigo_basic_tucked_t-shirt','toigo_ankle_boots_female'],.16)
 pele_tex('fadista',.12,'young','female',tinta=(1.02,.95,.92))
 # lábios pintados: a zona da boca na textura
@@ -17,20 +18,13 @@ MEM={}
 zs3=b.osso('spine_03').head_local
 def toca(g):
     """as mãos vão às cordas; a guitarra acompanha o peito"""
-    if g('deita',0)>.01 and 'cai' in MEM:pass
-    pb=b.arm.pose.bones;R=pb['spine_03'].matrix@b.osso('spine_03').matrix_local.inverted()
-    for l in 'lr':
-        for q in pb:
-            if q.name.endswith('_'+l) and any(x in q.name for x in('upperarm','lowerarm','hand','index','middle','ring_','pinky','thumb')):q.matrix_basis=Matrix()
-    bpy.context.view_layer.update();ob=set(bpy.data.objects);R3=R.to_3x3();ex=(R3@Vector(EIXO)).normalized();k=g('toque',0)
-    agarra(b.p,'l',R@Vector(MAO_E),-ex,tuple(R@Vector((.75,.15,zs3.z-.45))));d=(R3@Vector((0,-.25,-1))).normalized()
-    agarra(b.p,'r',R@(Vector(MAO_D)+Vector((0,-.004,.020*k))),d,tuple(R@Vector((-.75,.30,zs3.z-.15))))
-    for o in set(bpy.data.objects)-ob:bpy.data.objects.remove(o)
-    fecha(b.p,'r',(-34,-40,-20));fecha(b.p,'l',(-14,-10,-5))
+    R=b.arm.pose.bones['spine_03'].matrix@b.osso('spine_03').matrix_local.inverted();R3=R.to_3x3();k=g('toque',0);v=lambda x:R3@Vector(x)
+    maos.agarra_em(b.p,'l',R@Vector(CX+EIXO*.40+FR*.030),v(EIXO),.021,R@Vector((.55,.02,zs3.z-.60)),entra=.086)   # o braço da guitarra pousa na palma
+    F=norm(EIXO*.45+np.array([0,0,-1.])*.85);pul=CX+FR*.096-F*(.105-.010*k)+LD*.012*k   # a direita cai sobre as cordas, com os dedos dobrados
+    maos.braco(b.p,'r',R@Vector(pul),v(F-FR*.22),v(-FR),R@Vector((-.9,-.10,zs3.z-.10)));maos.dedos(b.p,'r','cordas',lambda:maos.solta(b.p,'r',.9))
 # guitarra: eixo do braço, da caixa para a mão esquerda dela (+x)
 EIXO=norm(np.array([.90,-.10,.40]));CX=np.array([-.075,-.235,zs3.z-.135]);FR=norm(np.array([.02,-1.,.10]));FR=norm(FR-EIXO*(FR@EIXO));LD=np.cross(EIXO,FR)
-MAO_E=CX+EIXO*.47-FR*.012;MAO_D=CX-EIXO*.03+FR*.058+LD*.02
-mov=Movimentos(b,fecha,dict(parado=(parado,2.0),correr=(correr,.72),atacar=(atacar,1.0),cair=(queda(PAR),1.1)),toca)
+mov=Movimentos(b,maos.fecho(),dict(parado=(parado,2.0),correr=(correr,.72),atacar=(atacar,1.0),cair=(queda(PAR),1.1)),toca)
 zo=b.osso('eye_l').head_local;zc=b.osso('head').head_local.z;zn=b.osso('neck_01').head_local
 # ---------------- vestido: corpete justo de manga comprida e saia rodada, preto com brilho
 textura('toigo_basic_tucked_t-shirt.jpg','fadista_veludo',1024,lambda x:.80+(x-np.median(x))*1.2)

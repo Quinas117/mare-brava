@@ -13,7 +13,7 @@ const VERSOES := {"remate": 3, "remate_forte": 2, "toque": 4, "partir": 3, "cair
 	"mare_sobe": 1, "mare_desce": 1, "sino": 1, "acordar": 1, "vitoria": 1, "derrota": 1, "gaivota": 2}
 ## Sons que têm de se ouvir: com as vozes todas ocupadas, calam o mais antigo dos outros.
 const IMPORTANTES := ["torre_cai", "sino", "acordar", "vitoria", "derrota", "mare_sobe", "mare_desce", "remate_forte", "galo", "erro"]
-## Quantas falas tem cada carta, em sons/falas/<carta><número>.ogg. Diz uma sempre que entra em campo.
+## Quantas falas tem cada carta, em sons/falas/<carta><número>.ogg. Diz uma da primeira vez que entra em campo, em cada partida.
 const FALAS := {"craque": 2, "padeira": 2, "caretos": 2, "adamastor": 2, "mister": 2, "viriato": 2, "galo": 2, "fadista": 2, "sardinhas": 2,
 	"eletrico": 2, "caravela": 2, "pastel": 2, "francesinha": 2, "sebastiao": 2, "zepovinho": 2, "forcados": 2, "varina": 2, "queijo": 2, "baleeiro": 2}
 const FALA_INIMIGA := -7.0  # as cartas do adversário falam mais baixo, em decibéis

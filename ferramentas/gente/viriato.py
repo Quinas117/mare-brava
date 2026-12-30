@@ -2,6 +2,8 @@
 import sys,os;AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
 exec(open(AQUI+'/gente.py').read())
 from movimentos import *
+import maos
+def grelha(nome,V):V=np.asarray(V,float);n,m=V.shape[:2];return objeto(nome,V.reshape(-1,3),[(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(n-1) for j in range(m-1)])
 T='rehmanpolanski_viking_'
 b=Boneco('viriato',dict(gender=1,age=.62,muscle=.95,weight=.62,race=dict(african=.05,asian=0,caucasian=.95)),dict(noseWidth=.3,noseHump=.5,chinWidth=.5,chinProminent=.3,headWidth=.2,cheekbones=.4,noseSize=.3),['eyebrow007','culturalibre_hair_05','rehmanpolanski_beard_viking',T+'tunic',T+'pants',T+'boots'],.2)
 pele_tex('viriato',.18,'middleage',tinta=(1,.94,.9))
@@ -14,7 +16,7 @@ def correr(t):
     return dict(PAR,px=7,s1=9,s2=6,pz=8+5*C(0),sz=-4-5*C(0),hz=-2,hx=-10,tl=-14-32*C(0),tr=-14-32*C(.5),cl=24+56*max(0,C(.31))**1.2,cr=24+56*max(0,C(.81))**1.2,fl=10*C(.4),fr=10*C(.9),al=28,bl=-22+8*C(0),el=-80,ar=24,br=6+30*C(.5),er=-62+8*C(.5),salto=4*abs(sen(f,.05)),tyl=3,tyr=3)
 Z0={**PAR,'px':0,'salto':0,'dr':0}
 atacar=chaves([(0,Z0),(.22,dict(px=-6,pz=-22,sz=-16,hz=16,s1=0,ar=66,br=-118,er=-88,dr=0,tl=-30,cl=36,tr=16,cr=24,al=34,bl=-10,el=-70)),(.40,dict(px=8,pz=24,sz=14,hz=-16,s1=18,ar=30,br=-62,er=-12,tl=-34,cl=40,tr=24,cr=16,al=44,bl=10,el=-64)),(.54,dict(px=12,pz=36,sz=20,hz=-26,s1=22,ar=4,br=-14,er=-18,tl=-36,cl=44,tr=26,cr=18,al=46,bl=16)),(.76,dict(px=4,pz=22,sz=4,ar=20,br=6,er=-36)),(1.0,Z0)])
-mov=Movimentos(b,fecha,dict(parado=(parado,2.0),correr=(correr,.74),atacar=(atacar,1.0),cair=(queda(PAR),1.1)))
+mov=Movimentos(b,maos.fecho({'r':.0155,'l':.014}),dict(parado=(parado,2.0),correr=(correr,.74),atacar=(atacar,1.0),cair=(queda(PAR),1.1)))
 # ---------------- roupa
 def cota(x):
     x=x.copy();n=x.shape[0];q=lambda a:int(a*n);k=q(.115);w=q(.10);x[q(.23):q(.23)+k,q(.15):q(.15)+w]=x[q(.335):q(.335)+k,q(.235):q(.235)+w].copy();return (x*1.5+.01)*np.array([1.08,.98,.86])
@@ -90,5 +92,28 @@ for k in range(16):
     x=2*math.pi*k/16;o=torno('cravo',[(0,.010),(.006,.008),(.009,0)],8);move(o,Matrix.Translation((R*.90*math.cos(x),R*.90*math.sin(x),.052*(1-.81)+.001)));cr.append(o)
 cr=junta_pecas('cravos',cr);tinge(cr,(.52,.30,.11))
 h,F0,K0,N0=palma(b,'l');e=b.osso('lowerarm_l').head_local;c=e.lerp(h,.72)-N0*.062;Z_=(-N0).normalized();X_=F0;Y_=Z_.cross(X_).normalized();X_=Y_.cross(Z_);M=Matrix.Translation(c)@Matrix((X_,Y_,Z_)).transposed().to_4x4()
+# costas do escudo: tábuas, duas réguas de ferro, a pega onde a mão fecha e a correia que prende o antebraço
+atras_=lambda x,y:(lambda q:.036-.032*q if q<.5 else .020-.064*(q-.5))(min(1,math.hypot(x,y)/R));ta=[];fe=[];Mi=M.inverted();lar=R*.93*2/7
+for k in range(7):
+    x0,x1=-R*.93+lar*k+.0022,-R*.93+lar*(k+1)-.0022;V=[[(x,y,atras_(x,y)-.005) for y in np.linspace(-1,1,13)*math.sqrt(max(.0001,(R*.965)**2-x*x))] for x in(x0,x0+.004,*np.linspace(x0+.012,x1-.012,6),x1-.004,x1)];V[0]=[(x,y,z+.004) for x,y,z in V[0]];V[-1]=[(x,y,z+.004) for x,y,z in V[-1]]
+    o=grelha('tabua',V);tinge(o,np.array((.27,.145,.062))*(.65+.7*((k*37)%10)/10));por_uv(o,np.array(V).reshape(-1,3)[:,:2]*2.2+k*.31);ta.append(o)
+ta=junta_pecas('tabuas',ta);pg=Mi@Vector(h+F0*.082+N0*.03);ey=pg.y
+for s in(1,-1):
+    xs=np.linspace(-.225,.225,15);y=ey+s*.064;V=[[(x,y+dy,atras_(x,y)-.007-(.0045 if abs(dy)<.012 else 0)) for x in xs] for dy in(-.0135,-.011,.011,.0135)];fe.append(grelha('regua',V))
+    for x in(-.21,-.10,.03,.21):o=torno('prego',[(0,.0075),(.005,.006),(.0075,0)],8);move(o,Matrix.Translation((x,y,atras_(x,y)-.011))@Matrix.Rotation(math.pi,4,'X'));fe.append(o)
+zf=atras_(pg.x,ey+.064)-.008;pe_=[(pg.x,ey+s*.064,zf) if i==0 else (pg.x,ey+s*yy,pg.z+dz) for s,ls in((1,((.064,0),(.064,.030),(.060,.010),(.050,.001))),(-1,((.050,.001),(.060,.010),(.064,.030),(.064,0)))) for i,(yy,dz) in (enumerate(ls) if s>0 else ((3-j,q) for j,q in enumerate(ls)))]
+fe.append(tubo('pega',pe_,.0068,10));fe=junta_pecas('ferros',fe);tinge(fe,(.30,.27,.24));pu_=tubo('punho',[(pg.x,ey+y,pg.z) for y in(-.050,-.030,0,.030,.050)],[.0115,.013,.014,.013,.0115],14);tinge(pu_,(.20,.085,.035));uv_caixa(pu_,10)
+tr_=[arvore(tu),b.t_base];xc=-.085;eM=M.to_3x3();ei=Mi@Vector(e);hi=Mi@Vector(h);cor_=[]   # a correia mede o braço e a manga e passa-lhes por cima
+for x in np.linspace(xc-.019,xc+.019,5):
+    ce=ei.lerp(hi,(x-ei.x)/(hi.x-ei.x));li=[]
+    for a in np.linspace(math.radians(-8),math.radians(188),19):
+        d=Vector((0,math.cos(a),-math.sin(a)));r=.040
+        for t in tr_:
+            q=t.ray_cast(M@(ce+d*.13),eM@(-d),.13)
+            if q[0] is not None:r=max(r,.13-q[3])
+        li.append(ce+d*(r+.006))
+    li=[Vector((x,li[0].y+.010,atras_(x,li[0].y)-.004)),*li,Vector((x,li[-1].y-.010,atras_(x,li[-1].y)-.004))];cor_.append([tuple(q) for q in li])
+co_=grelha('correia',cor_);engrossa(co_,.004);tinge(co_,(.24,.10,.04));uv_caixa(co_,4)
+for o,m_ in((ta,obra('0',72,0,'madeira',1)),(fe,obra('0',48,85)),(pu_,obra('0',74,0,'couro',2)),(co_,obra('0',62,0,'couro',7))):arruma_normais(o);move(o,M);b.veste_osso(o,'lowerarm_l',.6,m_)
 for o,m_,lg in((es,obra('0',58,0,'madeira',1),.5),(aro,obra('0',36,90),.4),(um,obra('0',32,90),.6),(cr,obra('0',36,90),.5)):move(o,M);b.veste_osso(o,'lowerarm_l',lg,m_)
 acaba_pele(b,np.maximum(esc,bb*.75),[tu,ca,bo],[tu,ca,bo,ma]);acrescenta_ao(ma,b.sombra_propria(ma,[b.pele,tu,ma],raios=10));exporta(b,mov)

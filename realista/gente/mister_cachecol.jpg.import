@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://slvh3rlr7308"
-path.s3tc="res://.godot/imported/caravela_pedra_n.jpg-405a47ee7dc22284d7b83c435850ca72.s3tc.ctex"
+uid="uid://g1aapia7wc2b"
+path.s3tc="res://.godot/imported/mister_cachecol.jpg-fa34b82f3d8879e6214eb3cb8d85c3d1.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://realista/gente/caravela_pedra_n.jpg"
-dest_files=["res://.godot/imported/caravela_pedra_n.jpg-405a47ee7dc22284d7b83c435850ca72.s3tc.ctex"]
+source_file="res://realista/gente/mister_cachecol.jpg"
+dest_files=["res://.godot/imported/mister_cachecol.jpg-fa34b82f3d8879e6214eb3cb8d85c3d1.s3tc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

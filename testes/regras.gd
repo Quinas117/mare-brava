@@ -18,6 +18,19 @@ func _init() -> void:
 	_ver(p.jogar(0, 0, Vector2(12, 3)), "jogar no meu lado")
 	_ver(is_equal_approx(p.energia[0], 10.0 - Cartas.CARTAS[carta].custo), "a carta gasta energia")
 	_ver(p.mao[0][0] != carta, "a carta jogada sai da mão")
+	var voz := _nova()
+	var ditas := 0
+	for i in 3:  # a mesma carta três vezes, e a do outro lado uma
+		voz.mao[0][0] = "craque"
+		voz.energia[0] = 10.0
+		voz.jogar(0, 0, Vector2(12, 3))
+		ditas += voz.eventos.filter(func(e: Dictionary) -> bool: return e.tipo == "fala" and e.quem == "craque").size()
+		voz.eventos.clear()
+	_ver(ditas == 1, "cada carta só diz a fala na primeira vez que entra")
+	voz.mao[1][0] = "craque"
+	voz.energia[1] = 10.0
+	voz.jogar(1, 0, Vector2(18, 3))
+	_ver(voz.eventos.any(func(e: Dictionary) -> bool: return e.tipo == "fala"), "a mesma carta do adversário ainda diz a dela")
 	p.energia[0] = 10.0
 	_ver(not p.jogar(0, 0, Vector2(20, 3)), "recusa o lado inimigo")
 	_ver(not p.jogar(0, 0, Vector2(6, 2.5)), "recusa em cima de uma torre")

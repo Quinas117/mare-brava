@@ -2,12 +2,13 @@
 import sys,os;AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
 exec(open(AQUI+'/gente.py').read());exec(open(AQUI+'/coisas.py').read())
 from movimentos import *
+import maos
 from PIL import ImageDraw
 b=Boneco('sebastiao',dict(gender=1,age=.5,muscle=.62,weight=.48,race=dict(african=0,asian=0,caucasian=1)),dict(noseWidth=-.15,noseHump=.1,noseLength=.15,chinWidth=-.05,chinProminent=.2,headWidth=-.1,cheekbones=.35,lips=.3,eyeSize=.15),['eyebrow007','short02','toigo_ankle_boots_male'],.02,olhos='blue')
 pele_tex('sebastiao',.02,'young',tinta=(1.03,.965,.93))
 OURO=(.80,.47,.13);ACO=(.50,.52,.55)
 # ---------------- animações
-PAR=dict(tl=-13,cl=17,tr=9,cr=12,al=30,ar=34,bl=16,br=-30,el=-26,er=-46,dl=0,s1=3,tyl=5,tyr=8,pz=12,sz=-4,hz=-6,hx=-3,ml=1.35,mr=1.2)
+PAR=dict(tl=-13,cl=17,tr=9,cr=12,al=33,ar=34,bl=8,br=-30,el=-8,er=-46,dl=0,s1=3,tyl=5,tyr=8,pz=12,sz=-4,hz=-6,hx=-3,ml=.45,mr=1.2)
 def parado(t):
     g=dict(PAR);s=sen(t/2);g.update(s1=3+1.5*s,ar=30-2*s,er=-52-4*s,hz=-6+6*sen(t/2,.2));return g
 def correr(t):
@@ -15,7 +16,7 @@ def correr(t):
     return dict(PAR,px=7,s1=8,s2=5,pz=8*C(0),sz=-5*C(0),hx=-9,hz=0,tl=-14-32*C(0),tr=-14-32*C(.5),cl=22+56*max(0,C(.31))**1.2,cr=22+56*max(0,C(.81))**1.2,fl=10*C(.4),fr=10*C(.9),al=26,bl=30*C(.5),el=-70,ar=26,br=-10+24*C(.0),er=-70,salto=4*abs(sen(f,.05)),tyl=3,tyr=3)
 Z0={**PAR,'px':0,'salto':0,'dr':0}
 atacar=chaves([(0,Z0),(.22,dict(px=-6,pz=-22,sz=-14,hz=16,s1=0,ar=66,br=-118,er=-80,tl=-28,cl=34,tr=16,cr=24)),(.40,dict(px=8,pz=24,sz=14,hz=-16,s1=16,ar=30,br=-62,er=-12,tl=-34,cl=40,tr=24,cr=16)),(.54,dict(px=11,pz=34,sz=18,hz=-24,s1=20,ar=4,br=-14,er=-18,tl=-34,cl=42,tr=26,cr=18)),(.76,dict(px=4,pz=20,sz=4,ar=20,br=6,er=-36)),(1.0,Z0)])
-mov=Movimentos(b,fecha,dict(parado=(parado,2.0),correr=(correr,.74),atacar=(atacar,1.0),cair=(queda(PAR),1.1)))
+mov=Movimentos(b,maos.fecho({'r':.014}),dict(parado=(parado,2.0),correr=(correr,.74),atacar=(atacar,1.0),cair=(queda(PAR),1.1)))
 def cola(o,V):o.data.vertices.foreach_set('co',np.asarray(V,np.float32).ravel());o.data.update()
 def raio(osso,t,q=92,meia=.022):
     o=b.osso(osso);h,tl=np.array(o.head_local),np.array(o.tail_local);d=tl-h;L=np.linalg.norm(d);d/=L;P=b.v_base[b.W0[:,b.nomes.index(osso)]>.45];s=(P-h)@d;m=np.abs(s-t*L)<meia
