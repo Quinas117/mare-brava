@@ -142,6 +142,48 @@ func _init() -> void:
 		p.passo()
 	_ver(m.vida < m.d.vida and rei.salto > 0, "ataca-o logo e espera antes de sumir outra vez")
 	p = _nova()
+	var ze := p._nova("zepovinho", Cartas.CARTAS.zepovinho, 0, Vector2(10, 7))
+	var gigante := p._nova("adamastor", Cartas.CARTAS.adamastor, 1, Vector2(12.5, 7))
+	var longe := p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(24, 2.5))
+	p.passo()
+	p.passo()
+	_ver(gigante.alvo == ze and gigante.provocado > 0 and longe.alvo != ze, "o manguito chama quem está perto, até o Adamastor, e só esses")
+	var onde_ze := ze.pos
+	for i in 20:
+		p.passo()
+	_ver(ze.gesto > 0 and not ze.anda and ze.pos.distance_to(onde_ze) < 0.5, "o Zé Povinho pára enquanto faz o manguito")
+	for i in 100:
+		p.passo()
+	_ver(gigante.provocado <= 0 and gigante.alvo != ze and ze.vida < ze.d.vida, "passada a fúria, o Adamastor volta às torres")
+	ze.salto = 0.0
+	p.passo()
+	p.passo()
+	ze.vida = 0
+	p.passo()
+	p.passo()
+	_ver(gigante.provocado <= 0 and gigante.alvo != ze, "se o Zé Povinho cair, ninguém fica à procura dele")
+	p = _nova()
+	p.mao[0][0] = "forcados"
+	p.energia[0] = 10.0
+	_ver(p.jogar(0, 0, Vector2(9, 7)), "os Forcados entram em campo")
+	var grupo := p.tropas.filter(func(u): return u.tipo == "forcados")
+	v = p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(12, 7))
+	while v.preso <= 0 and p.t < 6:
+		p.passo()
+	var seguram := grupo.filter(func(u): return u.segura == v)
+	var preso_em := v.pos
+	var golpes := v.espera
+	for i in 45:
+		p.passo()
+	_ver(grupo.size() == 4 and seguram.size() == 1 and v.preso > 0 and v.espera == golpes and v.pos.distance_to(preso_em) < 1.0 and v.vida < v.d.vida, "o primeiro Forcado prende o inimigo e os outros batem-lhe")
+	seguram[0].vida = 0
+	p.passo()
+	p.passo()
+	_ver(v.preso <= 0, "se cair quem o agarra, o inimigo solta-se")
+	for i in 60:
+		p.passo()
+	_ver(v.preso <= 0 and v.vida > 0, "cada grupo só faz uma pega")
+	p = _nova()
 	var alvo_fixo := p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(5.5, 7))
 	alvo_fixo.chegada = 99.0
 	for u in p.tropas:

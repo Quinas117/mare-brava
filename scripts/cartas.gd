@@ -6,6 +6,7 @@ class_name Cartas
 ## voa: passa por cima do rio. ar: consegue acertar em quem voa.
 ## tipo: "tropa" (se faltar), "edificio", "linha" (atropela em frente) ou, nos feitiços, "cura" e "molho".
 ## nevoeiro: segundos entre dois sumiços; some e reaparece atrás de um inimigo.
+## manguito: segundos entre dois manguitos; provoca: até onde se veem. agarra: segundos que dura a pega, uma por grupo.
 
 const CARTAS := {
 	"craque": {"nome": "O Craque", "custo": 4, "quantos": 1, "vida": 480.0, "dano": 78.0, "ritmo": 1.4, "alcance": 4.5, "vel": 1.25, "raio": 0.42, "alvo": "chao", "balanco": true, "tiro": true, "ar": true, "cerco": true,
@@ -36,6 +37,10 @@ const CARTAS := {
 		"texto": "O molho a ferver cai na zona que escolheres: queima os inimigos e deixa-os lentos."},
 	"sebastiao": {"nome": "Dom Sebastião", "custo": 5, "quantos": 1, "vida": 900.0, "dano": 140.0, "ritmo": 1.2, "alcance": 0.8, "vel": 1.25, "raio": 0.46, "alvo": "chao", "nevoeiro": 8.0,
 		"texto": "Some no nevoeiro e reaparece atrás dos inimigos, de espada na mão."},
+	"zepovinho": {"nome": "Zé Povinho", "custo": 4, "quantos": 1, "vida": 1000.0, "dano": 55.0, "ritmo": 1.2, "alcance": 0.6, "vel": 1.1, "raio": 0.5, "alvo": "chao", "manguito": 7.0, "provoca": 4.0,
+		"texto": "Faz um manguito e os inimigos à volta largam tudo para irem atrás dele."},
+	"forcados": {"nome": "Forcados", "custo": 5, "quantos": 4, "vida": 260.0, "dano": 45.0, "ritmo": 1.1, "alcance": 0.45, "vel": 1.35, "raio": 0.36, "alvo": "chao", "agarra": 2.5,
+		"texto": "Quatro homens. O primeiro a chegar agarra o inimigo e os outros batem-lhe."},
 }
 
 const TORRES := {

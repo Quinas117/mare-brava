@@ -12,6 +12,8 @@ const QUEDA_MOLHO := 0.55  # segundos entre jogar a Francesinha e o molho cair
 const EM_EDIFICIOS := 0.4  # parte do dano do Elétrico e da Francesinha que passa para torres e caravelas
 const NEVOA := 0.9         # segundos sumido
 const ALCANCE_NEVOA := 5.5
+const GESTO := 1.1         # segundos que o Zé Povinho leva a fazer o manguito
+const FURIA := 3.0         # segundos que o manguito deixa os inimigos atrás dele
 const EXTRA := 90.0  # minuto e meio final, com energia a dobrar
 const MAX_ENERGIA := 10.0
 const MARE_BAIXA := 20.0
@@ -163,13 +165,16 @@ func jogar(lado: int, casa: int, p: Vector2) -> bool:
 			u.edificio = true
 			u.chegada = 1.0
 		_:
+			var grupo := {}
 			for i in d.quantos:
 				var desvio := Vector2.ZERO
 				if d.quantos > 1:
 					desvio = Vector2.from_angle(TAU * i / d.quantos) * (0.3 + d.quantos * 0.09)
 				var q := p + desvio
 				q.y = clampf(q.y, 0.3, A - 0.3)
-				_nova(carta, d, lado, q).chegada = 1.0
+				var u := _nova(carta, d, lado, q)
+				u.chegada = 1.0
+				u.grupo = grupo
 	_evento("entrada", p, {"lado": lado})
 	return true
 
@@ -226,12 +231,17 @@ func _agir(u: Tropa) -> void:
 				a.pressa = 0.2
 	u.lento = maxf(0, u.lento - PASSO)
 	u.pressa = maxf(0, u.pressa - PASSO)
-	if u.d.has("nevoeiro") and _no_nevoeiro(u):
+	if _preso(u) or _a_segurar(u) or u.d.has("manguito") and _no_manguito(u):
+		return
+	_acalmar(u)
+	if u.d.has("nevoeiro") and u.provocado <= 0 and _no_nevoeiro(u):
 		return
 	var ritmo := (0.6 if u.lento > 0 else 1.0) * (1.35 if u.pressa > 0 else 1.0)
 	u.espera -= PASSO * ritmo
 	u.procura -= PASSO
-	if u.procura <= 0 or u.alvo == null or u.alvo.vida <= 0 or u.alvo.nevoa > 0:
+	if u.provocado > 0:
+		u.alvo = u.provocador
+	elif u.procura <= 0 or u.alvo == null or u.alvo.vida <= 0 or u.alvo.nevoa > 0:
 		u.alvo = _procurar(u)
 		u.procura = 0.25
 	var g := u.alvo
@@ -250,6 +260,47 @@ func _agir(u: Tropa) -> void:
 		u.balanco = minf(1.0, u.balanco + PASSO * 0.4)
 	u.pos = u.pos.move_toward(destino, u.d.vel * ritmo * (1.0 + u.balanco * 1.1) * PASSO)
 	u.anda = true
+
+## Agarrado por um Forcado. Solta-se quando passa o tempo ou quando cai quem o agarra.
+func _preso(u: Tropa) -> bool:
+	if u.preso <= 0:
+		return false
+	u.preso -= PASSO
+	if u.preso > 0 and u.preso_por.vida > 0:
+		return true
+	u.preso = 0.0
+	u.preso_por = null
+	return false
+
+func _a_segurar(u: Tropa) -> bool:
+	if u.segura != null and (u.segura.vida <= 0 or u.segura.preso_por != u):
+		u.segura = null
+	return u.segura != null
+
+## Zé Povinho: faz o manguito a quem estiver à volta, e todos largam o que faziam para irem atrás dele. Devolve se está parado a fazê-lo.
+func _no_manguito(u: Tropa) -> bool:
+	u.salto -= PASSO
+	u.gesto = maxf(0, u.gesto - PASSO)
+	if u.salto <= 0:
+		for e in tropas:
+			if e.lado == u.lado or e.edificio or e.vida <= 0 or e.nevoa > 0 or e.chegada > 0 or e.pos.distance_to(u.pos) > u.d.provoca + e.raio:
+				continue
+			e.provocado = FURIA
+			e.provocador = u
+			u.gesto = GESTO
+		if u.gesto > 0:
+			u.salto = u.d.manguito
+			_evento("manguito", u.pos, {"lado": u.lado, "raio": u.d.provoca})
+	return u.gesto > 0
+
+func _acalmar(u: Tropa) -> void:
+	if u.provocado <= 0:
+		return
+	u.provocado -= PASSO
+	if u.provocado <= 0 or u.provocador.vida <= 0:
+		u.provocado = 0.0
+		u.provocador = null
+		u.alvo = null
 
 ## Dom Sebastião: some, e volta atrás do inimigo mais recuado que tiver à vista. Devolve se está sumido.
 func _no_nevoeiro(u: Tropa) -> bool:
@@ -361,6 +412,14 @@ func _caminho(u: Tropa, g: Tropa) -> Vector2:
 func _bater(u: Tropa, g: Tropa) -> void:
 	var dano: float = u.d.dano * (2.0 if u.balanco > 0.9 else 1.0)
 	u.balanco = 0
+	if u.d.has("agarra") and not u.grupo.has("pega") and not g.edificio and g.preso <= 0:
+		u.grupo.pega = true
+		u.segura = g
+		g.preso = u.d.agarra
+		g.preso_por = u
+		g.balanco = 0
+		_evento("pega", (u.pos + g.pos) / 2, {"lado": u.lado})
+		return
 	_evento("golpe", u.pos, {"quem": u.tipo, "forte": dano > 100})
 	if u.d.get("tiro", false):
 		tiros.append({"inicio": u.pos, "pos": u.pos, "antes": u.pos, "alvo": g, "dano": dano, "lado": u.lado, "de": u.tipo, "d": u.d, "forte": dano > 100, "fim": false})

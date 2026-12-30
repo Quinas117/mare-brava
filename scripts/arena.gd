@@ -426,6 +426,15 @@ func acontecer(e: Dictionary) -> void:
 			_por_nevoa(q + Vector3(0, 0.4, 0), Color("f3f7f9"), 3.2, 1.4, 0.9, 0.7)
 			if e.tipo == "aparece":
 				_abrir_anel(q, 1.6, Desenho.EQUIPA[e.lado], 0.6)
+		"manguito":
+			_abrir_anel(q, e.raio, Desenho.SOL, 0.6)
+			_estrela(q + Vector3(0, 3.6, 0), 0.6, Color("fff0b0"))
+		"pega":
+			_abrir_anel(q, 1.5, Desenho.EQUIPA[e.lado], 0.5)
+			for i in 10:
+				var a := TAU * i / 10
+				_nuvem(q + Vector3(cos(a), 0.2, sin(a)) * 0.5, PO, 0.28, Vector3(cos(a), .5, sin(a)) * 2.0, 0.6)
+			cenario.abalar(0.2)
 		"eletrico":
 			_abrir_anel(q, 1.8, Desenho.EQUIPA[e.lado], 0.5)
 		"renascer":

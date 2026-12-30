@@ -42,6 +42,8 @@ VOZES = {
     "caravela": ("Terra à vista! Daqui ninguém passa!", "A weathered sea captain, big hoarse salty male voice, shouting from the deck over the wind."),
     "pastel": ("Sai um pastel quentinho! Com canela, faz milagres!", "A jolly chubby pastry cook, warm round friendly male voice, smiling, calling out orders."),
     "francesinha": ("Sai uma francesinha! Cuidado, que o molho queima!", "A quick busy young waiter in a noisy tavern, bright energetic male voice, shouting orders."),
+    "zepovinho": ("Queres fiado? Toma! Eu pago, mas não me calo!", "A stout cheeky peasant man in his fifties, rough warm rustic voice, mocking, laughing, defiant, very expressive."),
+    "forcados": ("Eh, toiro! Anda cá! Esta é de caras, rapazes!", "A brave proud young man in his twenties, strong ringing chest voice, shouting a challenge across an arena."),
 }
 
 # Algumas palavras vão escritas como se dizem, para a voz as ler bem ("môlho", "nêvoeiro"). No jogo não aparecem escritas.
@@ -61,6 +63,8 @@ FALAS = {
     "caravela": ["Terra à vista!", "Daqui ninguém passa!"],
     "pastel": ["Sai um pastel quentinho!", "Com canela, faz milagres!"],
     "francesinha": ["Sai uma francesinha!", "Cuidado, que o moulho queima!"],
+    "zepovinho": ["Queres fiado? Toma!", "Quem paga sou sempre eu!"],
+    "forcados": ["Eh, toiro! Anda cá!", "Esta é de caras, rapazes!"],
 }
 
 

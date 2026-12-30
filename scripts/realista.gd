@@ -3,13 +3,14 @@ extends RefCounted
 ## Luz, materiais, arena e figuras. As figuras são vestidas em gente.gd.
 
 const PASTA := "res://realista/"
-const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao"]
+const FIGURAS := ["craque", "padeira", "viriato", "mister", "caretos", "fadista", "adamastor", "galo", "sardinhas", "eletrico", "caravela", "pastel", "francesinha", "sebastiao", "zepovinho", "forcados"]
 const TORRES := ["guarita", "castelo"]
 const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "porta_a", "porta_b", "porta_c", "festa", "chao_douro", "lajes", "terra", "uva", "xisto", "vinho"]
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
-const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45}  # por cima de TAMANHO
-const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75}  # raio do anel da equipa
+const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45, "forcados": 0.95}  # por cima de TAMANHO
+const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75, "forcados": 0.8}  # raio do anel da equipa
 const JANELAS := ["sebastiao"]
+const CICLOS := ["parado", "correr", "pega"]  # animações que se repetem
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 
 static var _feitos := {}
@@ -286,8 +287,9 @@ static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
 	Gente.vestir(malhas, tipo, lado, perto)
 	var ap: AnimationPlayer = f.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for a in ["parado", "correr"]:
-		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	for a in CICLOS:
+		if ap.has_animation(a):
+			ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	f.set_meta("anim", ap)
 	f.set_meta("malhas", malhas)
 	f.set_meta("chave", _chave(tipo, lado, perto))
@@ -328,12 +330,23 @@ static func animar(f: Node3D, u: Tropa, dt: float) -> void:
 			onde = CONTACTO + depois
 		if onde >= 0:
 			qual = "atacar"
+	if u.gesto > 0:
+		qual = "manguito"
+		onde = Partida.GESTO - u.gesto
+	elif u.segura != null:
+		qual = "pega"
+		onde = -1.0
+	elif u.preso > 0:
+		qual = "parado"
+		onde = -1.0
 	if u.a_renascer and u.chegada > 0.25:
 		qual = "cair"
 	if ap.current_animation != qual:
 		ap.play(qual, 0.14)
 		if onde > 0:
 			ap.seek(onde)
+		elif qual in CICLOS:  # cada um no seu tempo, para um grupo não andar a passo certo
+			ap.seek(fmod(u.id * 0.37, 1.0) * ap.current_animation_length)
 	elif onde >= 0 and absf(ap.current_animation_position - onde) > 0.09:
 		ap.seek(onde)
 	ap.advance(dt)

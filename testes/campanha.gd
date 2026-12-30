@@ -19,7 +19,7 @@ func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ONDE))
 	var c := Campanha.new(ONDE)
 	_ver(c.tacas == 0 and c.arena() == 0 and c.nivel() == "calmo", "começa do zero, na primeira arena, com o bot calmo")
-	_ver(c.trancadas().size() == 6 and c.baralho.all(c.tem) and Baralhos.valido(c.baralho), "começa com 8 cartas e 6 por ganhar")
+	_ver(c.trancadas().size() == 8 and c.baralho.all(c.tem) and Baralhos.valido(c.baralho), "começa com 8 cartas e 8 por ganhar")
 	_ver(Campanha.PREMIOS.values().all(func(id: String) -> bool: return Cartas.CARTAS.has(id) and not Cartas.BARALHO.has(id)), "os prémios são as cartas fora do baralho inicial")
 	_ver(c.acabar(1).depois == 0, "perder com zero taças não desce abaixo de zero")
 	_ver(c.acabar(-1).depois == 0, "empatar não mexe")
@@ -44,7 +44,7 @@ func _init() -> void:
 	_ver(r.depois == 250 and c.arena() == 1 and r.arena == -1, "da Arena 2 já não se desce")
 	c = _com(480)
 	r = c.acabar(0)
-	_ver(r.depois == 500 and r.meta and c.completa() and c.trancadas().is_empty(), "às 500 chega à meta, com as 14 cartas")
+	_ver(r.depois == 500 and r.meta and c.completa() and c.trancadas().is_empty(), "às 500 chega à meta, com as 16 cartas")
 	r = c.acabar(1)
 	_ver(r.depois == 500 and not r.meta, "depois das 500 as taças param, e o aviso só aparece uma vez")
 	c = _com(0)
@@ -59,7 +59,7 @@ func _init() -> void:
 	_ver(ate_arena == 9 and vitorias == 17, "9 vitórias até à Arena 2 e 17 até às 500")
 	var sorte := RandomNumberGenerator.new()
 	var bons := true
-	for t in [0, 60, 120, 180, 250, 340, 420, 500]:
+	for t in [0, 60, 120, 180, 250, 300, 340, 380, 420, 500]:
 		c = _com(t)
 		for i in 40:
 			var b := Adversario.baralho(sorte, c.cartas_do_bot())
