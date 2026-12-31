@@ -84,8 +84,11 @@ func escolher(qual: int) -> void:
 func _mudar() -> void:
 	_pedido += 1
 	var pedido := _pedido
-	if nivel == 2 and not _maximos_prontos and pode_preparar():
-		await preparar_maximos()
+	if pode_preparar():
+		if nivel == 2 and not _maximos_prontos:
+			await preparar_maximos()
+		else:
+			await preparar_contornos(nivel, passo)
 		await sossego(get_tree())
 		if pedido != _pedido:
 			return
@@ -129,11 +132,14 @@ func aplicar() -> void:
 	_contornos()
 	_escala()
 
+static func _amostras(n: int, p: int) -> Viewport.MSAA:
+	return [Viewport.MSAA_2X if p == 0 else Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
+
 ## Contornos: várias amostras por píxel e, nos níveis de cima, SMAA. O primeiro degrau tira o SMAA.
 func _contornos() -> void:
 	var v := get_viewport()
 	var cheio := passo == 0
-	v.msaa_3d = [Viewport.MSAA_2X if cheio else Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][nivel]
+	v.msaa_3d = _amostras(nivel, passo)
 	_pedir_amostras(v.msaa_3d)
 	v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if cheio and nivel > 0 else (Viewport.SCREEN_SPACE_AA_FXAA if v.msaa_3d == Viewport.MSAA_DISABLED else Viewport.SCREEN_SPACE_AA_DISABLED)
 
@@ -158,15 +164,25 @@ static func sossego(arvore: SceneTree) -> void:
 	WorkerThreadPool.wait_for_task_completion(fim)
 	await arvore.process_frame
 
-## Pede, por trás, tudo o que há em cena para os contornos de todos os níveis a que se pode descer. Chamar outra vez quando chegar uma arena.
-func preparar_descidas(quais := [Viewport.MSAA_2X, Viewport.MSAA_DISABLED]) -> void:
-	if not pode_preparar():
+## Pede, por trás, tudo o que há em cena para os contornos de um nível. Só se faz quando ele vem a caminho: cada um ocupa memória.
+func preparar_contornos(n: int, p: int) -> void:
+	if not pode_preparar() or _amostras(n, p) == get_viewport().msaa_3d:
 		return
-	for quantas in quais:
-		_pedir_amostras(quantas)
-		await get_tree().process_frame
-		await get_tree().process_frame
+	_pedir_amostras(_amostras(n, p))
+	await get_tree().process_frame
+	await get_tree().process_frame
 	_pedir_amostras(get_viewport().msaa_3d)
+
+## O degrau a seguir ao que está em uso: [nível, passo], ou vazio se já está no fundo.
+func _degrau() -> Array:
+	if passo < ESCALAS.size() - 1:
+		return [nivel, passo + 1]
+	return [nivel - 1, 2] if nivel > 0 else []
+
+func preparar_degrau() -> void:
+	var d := _degrau()
+	if not d.is_empty():
+		await preparar_contornos(d[0], d[1])
 
 ## O mesmo para os gráficos máximos, que além dos contornos têm luz que ricocheteia e reflexos.
 ## Uma cena mínima, fora do ecrã, liga isso tudo: basta para o motor preparar os materiais do jogo inteiro.
@@ -178,6 +194,15 @@ func preparar_maximos() -> void:
 		await get_tree().process_frame
 	e.queue_free()
 	_pedir_amostras(get_viewport().msaa_3d)
+
+## Mostra um nível sem o escolher nem guardar. Só para a primeira abertura; no fim, aplicar().
+func experimentar(n: int, p: int) -> void:
+	var antes := [nivel, passo]
+	nivel = n
+	passo = p
+	aplicar()
+	nivel = antes[0]
+	passo = antes[1]
 
 ## Uma cena mínima, fora do ecrã, com as mesmas luzes do nível em uso ou, se `tudo`, com as dos máximos.
 func estufa(tudo := false) -> SubViewport:
@@ -235,19 +260,19 @@ func _process(dt: float) -> void:
 		_lentas = _lentas + 1 if _conta / _soma < alvo() else 0
 		_soma = 0.0
 		_conta = 0
+		if _lentas == 1:  # se continuar assim desce daqui a segundo e meio: a placa que se vá preparando
+			preparar_degrau()
 		if _lentas >= 2:
 			_lentas = 0
 			baixar()
 
 ## Desce um degrau: primeiro a resolução do 3D, depois o nível.
 func baixar() -> bool:
-	if passo < ESCALAS.size() - 1:
-		passo += 1
-	elif nivel > 0:
-		nivel -= 1
-		passo = 2
-	else:
+	var d := _degrau()
+	if d.is_empty():
 		return false
+	nivel = d[0]
+	passo = d[1]
 	_desceu = true
 	aplicar()
 	guardar()

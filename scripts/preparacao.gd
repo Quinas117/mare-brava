@@ -23,7 +23,9 @@ var _preparados := -1
 var _ocupada := false    # à espera da placa
 var _estufa: SubViewport
 var _barra: Barra        # só da primeira vez
-const VEZES := 12        # imagens de cada arena, da primeira vez
+const VEZES := 6         # imagens de cada arena em cada nível, da primeira vez
+## Níveis e passos que se desenham da primeira vez. O que a placa prepara depois do reinício fica-lhe na memória até o jogo fechar.
+const NIVEIS := [[0, 2], [0, 0], [1, 0], [2, 0]]
 const LIMITE := 90.0     # segundos ao fim dos quais já não espera mais pela placa
 const RESERVA := {"sardinhas": 6, "caretos": 3, "forcados": 4}  # quantas entram de cada vez
 const INICIO := 0.42  # a água já tapa o sítio do título
@@ -154,8 +156,6 @@ static func trocar(arena: Arena, qual: int) -> void:
 		var e := Qualidade.atual.estufa()  # sem nada desenhado no ecrã, é ela que faz o motor preparar o que chegou
 		arena.add_child(e)
 		await Qualidade.sossego(arvore)
-		await Qualidade.atual.preparar_descidas()
-		await Qualidade.sossego(arvore)
 		e.queue_free()
 	v.disable_3d = antes
 	for i in 4:
@@ -177,6 +177,7 @@ func _acabar_primeira(dt: float) -> void:
 	f.load(Sons.FICHEIRO)  # mantém as outras opções
 	f.set_value("graficos", "preparado", _marca())
 	if f.save(Sons.FICHEIRO) != OK or _marca_guardada() != _marca():  # sem isto guardado, reiniciava-se para sempre
+		Qualidade.atual.aplicar()
 		_acabar()
 		return
 	OS.set_restart_on_exit(true, argumentos())
@@ -209,16 +210,23 @@ func _process(dt: float) -> void:
 	var feito := 1.0 - float(_tarefas.size()) / _total
 	_mare.cobertura = lerpf(INICIO, Mare.CHEIA, feito)
 	if _barra != null:
-		_barra.feito = 0.6 * feito + 0.4 * clampf(float(_imagens) / (_quais.size() * VEZES), 0, 1)
+		_barra.feito = 0.6 * feito + 0.4 * clampf(float(_imagens) / (_quais.size() * NIVEIS.size() * VEZES), 0, 1)
 	if _tarefas.is_empty() and not _ocupada:
 		_imagens += 1
 		if _imagens == 1:
 			await _esperar_pela_placa()
-		var vezes := VEZES if _primeira else 1
-		if _imagens <= _quais.size() * vezes:  # desenha cada arena, acabando na primeira
-			_arena.cenario.vestir(_quais[_quais.size() - 1 - (_imagens - 1) / vezes])
-		elif _primeira:
-			_acabar_primeira(dt)
+		if _primeira:  # cada arena em cada nível gráfico, uma de cada vez
+			var qual := (_imagens - 1) / VEZES
+			if qual >= _quais.size() * NIVEIS.size():
+				_acabar_primeira(dt)
+			elif (_imagens - 1) % VEZES == 0:
+				_arena.cenario.vestir(_quais[qual % _quais.size()])
+				var n: Array = NIVEIS[qual / _quais.size()]
+				if Qualidade.pode_preparar():
+					Qualidade.atual.experimentar(n[0], n[1])
+					_ocupada = true
+					await Qualidade.sossego(get_tree())
+					_ocupada = false
 		elif _imagens >= 6:
 			_acabar()
 
@@ -226,9 +234,6 @@ func _esperar_pela_placa() -> void:
 	_ocupada = true
 	if _estufa != null:
 		await Qualidade.sossego(get_tree())
-		if _primeira:
-			await Qualidade.atual.preparar_descidas([Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED])
-			await Qualidade.sossego(get_tree())
 		_estufa.queue_free()
 	get_viewport().disable_3d = false
 	_ocupada = false
@@ -246,7 +251,6 @@ func _acabar() -> void:
 			Realista.recolher(n)
 	_montra.queue_free()
 	set_process(false)
-	Qualidade.atual.preparar_descidas()
 	pronta.emit()
 	queue_free()
 

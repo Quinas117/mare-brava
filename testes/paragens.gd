@@ -39,6 +39,8 @@ func _process(_d: float) -> bool:
 	if n == 22:
 		a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+	if n > 40 and n % 20 == 12:  # no jogo isto acontece segundo e meio antes de descer
+		j.qualidade.preparar_degrau()
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
 		degraus += 1
 	for i in 6:
