@@ -1,5 +1,5 @@
 extends SceneTree
-## Confirma, sem ecrã, a aterragem, a reação à pancada e as animações de golpe de todas as tropas.
+## Confirma, sem ecrã, a aterragem, a reação à pancada, as animações de golpe e a queda de todas as tropas.
 ## Corre com: godot --headless --path . -s res://testes/reacao.gd
 const PESSOAS := ["craque", "padeira", "viriato", "sebastiao", "mister", "caretos", "fadista", "adamastor", "zepovinho", "forcados", "varina", "baleeiro"]
 const OUTROS := ["galo", "sardinhas", "caravela"]
@@ -40,6 +40,7 @@ func _correr() -> void:
 			_ver(is_equal_approx(ap.get_animation("atacar").length, 1.0), tipo + ": o golpe não dura um segundo")
 		var tamanho: Vector3 = Vector3.ONE * Realista.TAMANHO * Realista.ESCALA.get(tipo, 1.0)
 		var alto := 9.0
+		j.arena._nuvens.clear()
 		while u.chegada > 0:
 			u.chegada -= DT
 			j.arena._mostrar(u, DT)
@@ -47,6 +48,7 @@ func _correr() -> void:
 			alto = x.no.position.y
 			if u.chegada <= 1.0 - Realista.CHAO and tipo != "galo":
 				_ver(alto < 0.01, tipo + ": ainda no ar depois de tocar no chão")
+		_ver(j.arena._nuvens.is_empty() == u.voa(), tipo + ": pó errado ao aterrar")
 		for i in 20:
 			j.arena._mostrar(u, DT)
 		_ver(x.fig.scale.is_equal_approx(tamanho), tipo + ": ficou achatado")
@@ -92,5 +94,32 @@ func _correr() -> void:
 		print("visto: ", tipo)
 		for v in [u, e]:
 			j.p.tropas.erase(v)
+	for tipo in PESSOAS:
+		_queda(tipo)
 	print("falhas: ", falhas)
 	quit(1 if falhas > 0 else 0)
+
+## Ninguém entra no chão ao cair, os braços e o que levava acabam pousados, e a figura volta inteira quando é usada outra vez.
+func _queda(tipo: String) -> void:
+	var f := Realista.figura(tipo, 1)
+	f.scale = Vector3.ONE
+	root.add_child(f)
+	var sk: Skeleton3D = f.get_meta("ossos")
+	var ap: AnimationPlayer = f.get_meta("anim")
+	var alto := func(n: String) -> float: return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin.y
+	ap.play("cair")
+	for i in 34:
+		ap.seek(i / 30.0, true)
+		for n in ["foot_l", "foot_r", "calf_l", "calf_r", "hand_l", "hand_r", "lowerarm_l", "lowerarm_r", "head", "pelvis"]:
+			_ver(alto.call(n) > 0.0, "%s: %s abaixo do chão aos %.2f s" % [tipo, n, i / 30.0])
+	var limite := 0.4 if tipo == "adamastor" else 0.2
+	for n in ["hand_l", "hand_r", "lowerarm_l", "lowerarm_r", "foot_l", "foot_r"]:
+		_ver(alto.call(n) < limite, "%s: %s fica no ar" % [tipo, n])
+	root.remove_child(f)
+	Realista.recolher(f)
+	f = Realista.figura(tipo, 1)
+	sk = f.get_meta("ossos")
+	for i in sk.get_bone_count():
+		if sk.get_bone_name(i).begins_with("solta_"):
+			_ver(sk.get_bone_pose(i).is_equal_approx(sk.get_bone_rest(i)), tipo + ": não voltou a pegar em " + sk.get_bone_name(i))
+	Realista.recolher(f)

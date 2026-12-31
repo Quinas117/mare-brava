@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform sampler2D couro : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 centros[32];
+uniform vec3 equipa = vec3(0.018, 0.055, 0.28); // cor dos pentágonos
 varying vec3 o; varying vec3 on;
 #include "ruido.gdshaderinc"
 
@@ -28,7 +29,7 @@ void fragment(){
 	vec3 ck = texture(couro, vec2(atan(d.x, d.z) * 1.6, d.y * 5.0)).xyz * 2.0 - 1.0;
 	n = normalize(n + (t1 * ck.x + t2 * ck.y) * 0.22);
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
-	vec3 c = pt ? vec3(0.018, 0.055, 0.28) : vec3(0.74, 0.735, 0.71);
+	vec3 c = pt ? equipa : vec3(0.74, 0.735, 0.71);
 	float suj = fbm(d.xy * 9.0 + d.z * 6.0);
 	c = mix(c, vec3(0.42, 0.34, 0.24), smoothstep(0.50, 0.80, suj) * 0.22);
 	c *= mix(0.35, 1.0, smoothstep(0.0, 0.010, j));

@@ -1,10 +1,12 @@
 """Andar com os pés presos ao chão, à velocidade a que cada carta anda no jogo (VEL tem de ser igual a scripts/cartas.gd).
 Uso: andar.py <carta>, depois de gerar a figura. Troca a animação "correr" de realista/gente/<carta>.glb e <carta>_perto.glb, sem tocar no resto do ficheiro.
 Braços e mãos partem da corrida feita por <carta>.py, por isso não correr duas vezes sobre o mesmo modelo: a corrida de origem fica em ferramentas/gente/dados/corrida_<carta>.glb. Depois de refazer uma figura, apagar daí corrida_ e golpe_ dela, para se fazerem de novo."""
-import bpy,sys,math,os,json,struct
+import bpy,sys,math,os
 from mathutils import Vector,Matrix,Quaternion
-Q=sys.argv[1];AQUI=os.path.dirname(os.path.abspath(__file__));GENTE=AQUI+'/../../realista/gente/';BASE=AQUI+('/dados/ossos_adamastor.glb' if Q=='adamastor' else f'/dados/corrida_{Q}.glb');SAI=os.environ.get('MB_TRABALHO','/tmp/')
-VEL=dict(craque=1.25,padeira=1.1,viriato=1.1,mister=1.1,caretos=1.7,fadista=1.05,sebastiao=1.25,adamastor=.75,varina=1.05,baleeiro=1.1);ESC=dict(adamastor=1.28,caretos=.9)
+Q=sys.argv[1];AQUI=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQUI)
+from glb import le_glb,troca
+GENTE=AQUI+'/../../realista/gente/';BASE=AQUI+('/dados/ossos_adamastor.glb' if Q=='adamastor' else f'/dados/corrida_{Q}.glb');SAI=os.environ.get('MB_TRABALHO','/tmp/')
+VEL=dict(craque=1.25,padeira=1.1,viriato=1.1,mister=1.1,caretos=1.7,fadista=1.05,sebastiao=1.25,adamastor=.85,varina=1.05,baleeiro=1.1);ESC=dict(adamastor=1.28,caretos=.9)
 # T duração de dois passos, d parte do tempo com o pé no chão, desce bacia (m), bal sobe e desce, lado anca para o lado, roda bacia, incl tronco para a frente, alto pé no ar, br quanto balançam os braços, larg afastamento dos pés
 base=dict(T=.84,d=.60,desce=.022,bal=.018,lado=.022,roda=7,rol=3,incl=3,alto=.10,br=.55,larg=0,joelho=0,cab=0)
 P={**base,**dict(
@@ -92,20 +94,6 @@ for x in list(bpy.data.actions):
     if x!=A:bpy.data.actions.remove(x)
 bpy.ops.object.select_all(action='DESELECT');arm.select_set(True);C.view_layer.objects.active=arm
 bpy.ops.export_scene.gltf(filepath=f'{SAI}/andar_{Q}.glb',use_selection=True,export_yup=True,export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=False,export_rest_position_armature=True)
-def le_glb(f):
-    d=open(f,'rb').read();n=struct.unpack('<I',d[12:16])[0];return json.loads(d[20:20+n]),d[20+n+8:]
-def grava_glb(f,j,b):
-    b+=b'\0'*(-len(b)%4);j['buffers'][0]['byteLength']=len(b);t=json.dumps(j,separators=(',',':')).encode();t+=b' '*(-len(t)%4)
-    open(f,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(t)+len(b))+struct.pack('<I4s',len(t),b'JSON')+t+struct.pack('<I4s',len(b),b'BIN\0')+b)
-def troca(f,novo,nb,nome='correr'):
-    """põe a animação do ficheiro novo no lugar da que tem este nome"""
-    j,b=le_glb(f);b=bytearray(b[:j['buffers'][0]['byteLength']]);nos={n.get('name'):i for i,n in enumerate(j['nodes'])};an=novo['animations'][0];mapa={}
-    def acc(i):
-        if i not in mapa:
-            a=dict(novo['accessors'][i]);v=novo['bufferViews'][a['bufferView']];b.extend(b'\0'*(-len(b)%4));o=v.get('byteOffset',0);j['bufferViews'].append(dict(buffer=0,byteOffset=len(b),byteLength=v['byteLength']));b.extend(nb[o:o+v['byteLength']]);a['bufferView']=len(j['bufferViews'])-1;j['accessors'].append(a);mapa[i]=len(j['accessors'])-1
-        return mapa[i]
-    A=dict(name=nome,samplers=[dict(s,input=acc(s['input']),output=acc(s['output'])) for s in an['samplers']],channels=[dict(sampler=c['sampler'],target=dict(c['target'],node=nos[novo['nodes'][c['target']['node']]['name']])) for c in an['channels'] if novo['nodes'][c['target']['node']].get('name') in nos])
-    k=[i for i,x in enumerate(j['animations']) if x['name']==nome][0];j['animations'][k]=A;grava_glb(f,j,bytes(b))
 nj,nb=le_glb(f'{SAI}/andar_{Q}.glb')
-for su in('','_perto'):troca(GENTE+Q+su+'.glb',nj,nb)
+for su in('','_perto'):troca(GENTE+Q+su+'.glb',nj,nb,'correr')
 print('guardado',Q,'T',T,'passo',round(v*T/2*1.85*ESC.get(Q,1),2))
