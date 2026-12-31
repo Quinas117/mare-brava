@@ -77,10 +77,12 @@ func _correr() -> void:
 	_calar_todas(s)
 	var minha := _falar(s, "padeira", false)  # uma fala comprida
 	await create_timer(0.3).timeout
+	var ia_em := minha.get_playback_position()
 	var dele := _falar(s, "mister", true)  # uma curta por cima
 	_ver(is_equal_approx(dele.volume_db, Sons.FALA_INIMIGA), "a carta que entra por cima fala logo com o volume dela")
 	await create_timer(0.3).timeout
-	_ver(minha.playing and minha.get_playback_position() > 0.4 and dele.playing, "a carta do adversário não corta a que já estava a falar")
+	# a posição anda aos saltos de quase 0,1 s, com o tamanho do bloco de som: compara-se com a de antes, não com um tempo certo
+	_ver(minha != dele and minha.playing and minha.stream == s._falas["padeira2"] and minha.get_playback_position() > ia_em and dele.playing, "a carta do adversário não corta a que já estava a falar")
 	_ver(minha.volume_db < -3.0 and minha.volume_db > -12.0, "a que já falava baixa um pouco, mas continua a ouvir-se")
 	await _esperar_que_acabe(dele)
 	_ver(minha.playing and is_zero_approx(minha.volume_db), "quando a outra se cala, a primeira volta a subir")
