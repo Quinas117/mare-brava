@@ -60,7 +60,7 @@ static func _novo(n: String, tipo: String, lado: int, perto: bool) -> Material:
 				"barba": _tex("barba.png")}.merged(PELES.get(tipo, {})))
 		"olho": return _sombreador("olho" if perto else "olho_leve", OLHOS.get(tipo, {}))
 		"pestana": return _sombreador("pestana", {"cor": _tex("pestanas.png")})
-		"fio": return _sombreador("fio", {"tingir": true, "equipa": equipa})
+		"fio": return _sombreador("fio", {"tingir": true, "equipa": equipa, "alarga": 2.2 if perto else 1.0})
 		"meias": return _sombreador("meias", {"equipa": equipa})
 		"chuteiras": return _sombreador("calcado", {"cor": _tex("chuteiras.jpg"), "rel": _tex("chuteiras_n.jpg")})
 		"pano_cam", "pano_cal":

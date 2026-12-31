@@ -2,8 +2,10 @@ class_name Preparacao
 extends CanvasLayer
 ## Antes do menu, constrói todas as figuras e desenha uma vez cada material, atrás de uma cortina.
 ## Assim a placa gráfica já conhece tudo quando a partida começa.
+## Enquanto constrói, o 3D está desligado: a placa prepara os materiais por trás e a água nunca pára. Só depois se desenha.
 ## Na primeira vez que uma versão corre, a placa tem de preparar os efeitos todos e fica com muita memória ocupada até o jogo fechar.
-## Por isso, dessa vez, desenha as arenas todas, espera que a placa acabe e reinicia-se. Daí em diante só constrói o cais; as outras vêm quando fazem falta.
+## Por isso, dessa vez, prepara as arenas todas e os três níveis gráficos, espera que a placa acabe e reinicia-se.
+## Daí em diante só constrói o cais; as outras vêm quando fazem falta.
 
 signal pronta
 static var imediata := false  # os testes não esperam pela cortina
@@ -18,6 +20,9 @@ var _primeira := false   # se esta versão nunca correu neste computador
 var _sossego := 0.0      # segundos desde que a placa preparou alguma coisa
 var _espera := 0.0
 var _preparados := -1
+var _ocupada := false    # à espera da placa
+var _estufa: SubViewport
+var _barra: Barra        # só da primeira vez
 const VEZES := 12        # imagens de cada arena, da primeira vez
 const LIMITE := 90.0     # segundos ao fim dos quais já não espera mais pela placa
 const RESERVA := {"sardinhas": 6, "caretos": 3, "forcados": 4}  # quantas entram de cada vez
@@ -36,17 +41,29 @@ func montar(arena: Arena, letra: Font) -> void:
 	add_child(areia)
 	_mare.cobertura = INICIO
 	add_child(_mare)
-	for x in [["Maré\nBrava", preload("res://fontes/titulo.woff2"), 116, 23.0], ["A preparar o jogo pela primeira vez. No fim, reinicia-se sozinho." if _primeira else "A preparar a arena", letra, 24, 640.0]]:
+	for x in [["Maré\nBrava", preload("res://fontes/titulo.woff2"), 116, 23.0], ["A preparar o jogo, só desta vez.\nNo fim, reinicia-se sozinho." if _primeira else "A preparar a arena", letra, 24, 598.0 if _primeira else 640.0]]:
 		var l := Label.new()
 		l.text = x[0]
 		l.add_theme_font_override("font", x[1])
 		l.add_theme_font_size_override("font_size", x[2])
-		l.add_theme_constant_override("line_spacing", -44)
+		l.add_theme_constant_override("line_spacing", -44 if x[2] > 100 else 0)
 		l.add_theme_color_override("font_color", Desenho.CARTA)
 		l.position = Vector2(Menus.X, x[3])
 		add_child(l)
+	if _primeira:
+		_barra = Barra.new()
+		_barra.position = Vector2(Menus.X, 680)
+		_barra.size = Vector2(Menus.LARGURA, 10)
+		add_child(_barra)
 	_montra.position = Vector3(18.4, 1.0, 10.0)
 	arena.add_child(_montra)
+	if not imediata:
+		get_viewport().disable_3d = true
+		if Qualidade.pode_preparar():
+			_estufa = Qualidade.atual.estufa(_primeira)
+			add_child(_estufa)
+	for id in Cartas.CARTAS:  # para o ecrã do baralho abrir sem soluço
+		_tarefas.append(_retrato.bind(id))
 	for lado in 2:
 		for tipo in Realista.FIGURAS:
 			for i in RESERVA.get(tipo, 2):
@@ -63,6 +80,12 @@ func montar(arena: Arena, letra: Font) -> void:
 	_total = _tarefas.size()
 	if imediata:
 		ja()
+
+func _retrato(id: String) -> void:
+	CartaMenu.corte(Realista.retrato(id))
+	Realista.janela(id)
+	if Cartas.feitico(id):
+		Realista.azulejo(id)
 
 func _por(n: Node3D) -> void:
 	n.scale *= 0.25
@@ -103,8 +126,12 @@ static func _marca_guardada() -> String:
 	f.load(Sons.FICHEIRO)
 	return str(f.get_value("graficos", "preparado", ""))
 
-## Desenha uma vez o que uma arena acabada de chegar só mostraria a meio da partida: as ruínas. Chamar com o ecrã tapado.
-static func mostrar(arena: Arena, qual: int) -> void:
+## Troca de arena aos poucos, com o ecrã tapado e o 3D desligado, para a água não dar soluços. O modelo já tem de estar lido.
+static func trocar(arena: Arena, qual: int) -> void:
+	var arvore := arena.get_tree()
+	var v := arena.get_viewport()
+	var antes := v.disable_3d
+	v.disable_3d = true
 	var montra := Node3D.new()
 	montra.position = Vector3(18.4, 1.0, 10.0)
 	arena.add_child(montra)
@@ -113,8 +140,26 @@ static func mostrar(arena: Arena, qual: int) -> void:
 		r.scale *= 0.25
 		r.position.x = lado
 		montra.add_child(r)
+		await arvore.process_frame
+	var t := Time.get_ticks_msec()
+	for m in Realista._arenas[qual].find_children("*", "MeshInstance3D", true, false):  # o que demora são as texturas
+		Realista.material(String(m.name).get_slice("__", 1))
+		if Time.get_ticks_msec() - t > 6:
+			await arvore.process_frame
+			t = Time.get_ticks_msec()
+	arena.cenario.construir(qual)
+	await arvore.process_frame
+	arena.cenario.vestir(qual)
+	if Qualidade.pode_preparar():
+		var e := Qualidade.atual.estufa()  # sem nada desenhado no ecrã, é ela que faz o motor preparar o que chegou
+		arena.add_child(e)
+		await Qualidade.sossego(arvore)
+		await Qualidade.atual.preparar_descidas()
+		await Qualidade.sossego(arvore)
+		e.queue_free()
+	v.disable_3d = antes
 	for i in 4:
-		await arena.get_tree().process_frame
+		await arvore.process_frame
 	montra.queue_free()
 
 ## Reinicia quando a placa está há um segundo e meio sem preparar nada.
@@ -134,17 +179,41 @@ func _acabar_primeira(dt: float) -> void:
 	if f.save(Sons.FICHEIRO) != OK or _marca_guardada() != _marca():  # sem isto guardado, reiniciava-se para sempre
 		_acabar()
 		return
-	OS.set_restart_on_exit(true, OS.get_cmdline_args())
+	OS.set_restart_on_exit(true, argumentos())
 	get_tree().quit()
+
+## Com que opções se abriu o jogo, para o reinício as manter. O motor não diz as que ele próprio leu (som, ecrã): essas veem-se pelo efeito.
+static func argumentos() -> PackedStringArray:
+	var a := PackedStringArray()
+	if AudioServer.get_driver_name() == "Dummy":
+		a.append_array(["--audio-driver", "Dummy"])
+	var placa := RenderingServer.get_current_rendering_driver_name()
+	if RenderingServer.get_current_rendering_method() != ProjectSettings.get_setting_with_override("rendering/renderer/rendering_method"):
+		a.append_array(["--rendering-method", RenderingServer.get_current_rendering_method()])
+	if placa != "" and placa != ProjectSettings.get_setting_with_override("rendering/rendering_device/driver"):
+		a.append_array(["--rendering-driver", placa])
+	var w := (Engine.get_main_loop() as SceneTree).root
+	var normal := Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width"), ProjectSettings.get_setting("display/window/size/viewport_height"))
+	if w.mode == Window.MODE_WINDOWED and w.size != normal:
+		a.append_array(["--resolution", "%dx%d" % [w.size.x, w.size.y]])
+	a.append_array(OS.get_cmdline_args())
+	if not OS.get_cmdline_user_args().is_empty():
+		a.append("--")
+		a.append_array(OS.get_cmdline_user_args())
+	return a
 
 func _process(dt: float) -> void:
 	var t := Time.get_ticks_msec()
-	while not _tarefas.is_empty() and Time.get_ticks_msec() - t < 25:
+	while not _tarefas.is_empty() and Time.get_ticks_msec() - t < (8 if _primeira else 25):
 		_tarefas.pop_front().call()
 	var feito := 1.0 - float(_tarefas.size()) / _total
 	_mare.cobertura = lerpf(INICIO, Mare.CHEIA, feito)
-	if _tarefas.is_empty():
+	if _barra != null:
+		_barra.feito = 0.6 * feito + 0.4 * clampf(float(_imagens) / (_quais.size() * VEZES), 0, 1)
+	if _tarefas.is_empty() and not _ocupada:
 		_imagens += 1
+		if _imagens == 1:
+			await _esperar_pela_placa()
 		var vezes := VEZES if _primeira else 1
 		if _imagens <= _quais.size() * vezes:  # desenha cada arena, acabando na primeira
 			_arena.cenario.vestir(_quais[_quais.size() - 1 - (_imagens - 1) / vezes])
@@ -152,6 +221,17 @@ func _process(dt: float) -> void:
 			_acabar_primeira(dt)
 		elif _imagens >= 6:
 			_acabar()
+
+func _esperar_pela_placa() -> void:
+	_ocupada = true
+	if _estufa != null:
+		await Qualidade.sossego(get_tree())
+		if _primeira:
+			await Qualidade.atual.preparar_descidas([Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED])
+			await Qualidade.sossego(get_tree())
+		_estufa.queue_free()
+	get_viewport().disable_3d = false
+	_ocupada = false
 
 ## Faz tudo de uma vez, para os testes.
 func ja() -> void:
@@ -166,5 +246,16 @@ func _acabar() -> void:
 			Realista.recolher(n)
 	_montra.queue_free()
 	set_process(false)
+	Qualidade.atual.preparar_descidas()
 	pronta.emit()
 	queue_free()
+
+class Barra extends Control:
+	var feito := 0.0:
+		set(v):
+			feito = maxf(feito, v)  # nunca anda para trás
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.16), 5), Rect2(Vector2.ZERO, size))
+		draw_style_box(Desenho.placa(Desenho.SOL, 5), Rect2(Vector2.ZERO, Vector2(maxf(size.y, size.x * feito), size.y)))

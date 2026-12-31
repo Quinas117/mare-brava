@@ -32,8 +32,7 @@ func _process(_d: float) -> bool:
 		j.arena.p = j.p
 		j.mao.p = j.p
 		if _arena() > 0:  # como no jogo: a arena nova chega com o ecrã tapado, e só depois se conta
-			j.arena.cenario.vestir(_arena())
-			Preparacao.mostrar(j.arena, _arena())
+			Preparacao.trocar(j.arena, _arena())
 	if n < 22:
 		j.arena.avancar(0.0)
 		return false

@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 uniform bool tingir = false;
 uniform vec3 equipa : source_color = vec3(0.0);
+uniform float alarga = 1.0; // quanto engrossa cada fio visto de longe
 varying float brilho;
 varying vec3 tg; varying vec3 cf; varying float tt;
 void vertex(){ // UV2: x largura em milímetros, y brilho (mais 2 nos fios com a cor da equipa)
@@ -10,9 +11,10 @@ void vertex(){ // UV2: x largura em milímetros, y brilho (mais 2 nos fios com a
 	vec3 olho = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	vec3 V = normalize(olho - VERTEX);
 	vec3 S = normalize(cross(T, V));
+	float longe = smoothstep(7.0, 12.0, length(olho - VERTEX)); // ao longe há menos fios: ver ferramentas/gente/aliviar_perto.gd
 	tt = 1.0 - UV.y; // o Blender guarda o V ao contrário
 	float b = 1.0 - UV2.y;
-	VERTEX += S * (UV.x * 2.0 - 1.0) * UV2.x * 0.001 * mix(1.0, 0.25, tt * tt);
+	VERTEX += S * (UV.x * 2.0 - 1.0) * UV2.x * 0.001 * mix(1.0, alarga, longe) * mix(1.0, 0.25, tt * tt);
 	tg = (VIEW_MATRIX * MODEL_MATRIX * vec4(T, 0.0)).xyz;
 	NORMAL = V;
 	cf = COLOR.rgb * 0.25;
