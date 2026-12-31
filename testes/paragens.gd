@@ -32,14 +32,15 @@ func _process(_d: float) -> bool:
 		j.arena.p = j.p
 		j.mao.p = j.p
 		if _arena() > 0:  # como no jogo: a arena nova chega com o ecrã tapado, e só depois se conta
-			j.arena.cenario.vestir(_arena())
-			Preparacao.mostrar(j.arena, _arena())
+			Preparacao.trocar(j.arena, _arena())
 	if n < 22:
 		j.arena.avancar(0.0)
 		return false
 	if n == 22:
 		a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+	if n > 40 and n % 20 == 12:  # no jogo isto acontece segundo e meio antes de descer
+		j.qualidade.preparar_degrau()
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
 		degraus += 1
 	for i in 6:

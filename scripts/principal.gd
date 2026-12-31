@@ -103,8 +103,7 @@ func _na_arena(qual: int, menu: Callable) -> void:
 				await get_tree().process_frame
 			if pedido != _pedido:  # entretanto pediu-se outra
 				return
-			arena.cenario.vestir(qual)
-			await Preparacao.mostrar(arena, qual)
+			await Preparacao.trocar(arena, qual)
 			if pedido != _pedido:
 				return
 		arena.cenario.largar_outras()
