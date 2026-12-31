@@ -11,6 +11,7 @@ class Nuvem:
 	var tam: float
 	var t: float
 	var dura: float
+	var gira := randf() * TAU
 
 class Caco:
 	var pos: Vector3
@@ -71,10 +72,9 @@ func _ready() -> void:
 	lasca.size = Vector3(0.22, 0.26, 0.07)
 	_monte = Enxame.new(lasca, barro, 600)
 	add_child(_monte)
-	var baco := _baco(Color.WHITE)
-	baco.vertex_color_use_as_albedo = true
-	baco.vertex_color_is_srgb = true
-	_ar = Enxame.new(Bonecos.bola(1.0, 10), baco, 161)
+	var folha := QuadMesh.new()
+	folha.size = Vector2.ONE * 2.0
+	_ar = Enxame.new(folha, Realista.sombreador("po.gdshader", {"ruido": Realista.ruido()}), 161)
 	_ar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ar)
 	_argola = _anel(0.86, 1.0)
@@ -214,6 +214,9 @@ func _mover_caidos(dt: float) -> void:
 	for c in _caidos:
 		c.t += dt
 		c.fig.get_meta("anim").advance(dt)
+		var b: Node3D = c.fig.get_node_or_null("Bola")
+		if b != null and b.visible:
+			Realista.fugir(b, dt, c.t)
 		if c.has("a_cair"):  # a Francesinha cai do céu, bate no chão e o molho espalha-se
 			c.fig.rotation.y = c.t * 1.5
 			c.no.position.y = 9.0 * maxf(0.0, 1.0 - pow(c.t / Partida.QUEDA_MOLHO, 2.0))
@@ -306,7 +309,8 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		x.marca.position.y = 0.03 - x.no.position.y
 	if u.chegada > 0 and not u.a_renascer:  # cai do alto, bate no chão e amortece
 		x.no.position.y += Realista.altura(u.chegada)
-		x.no_ar = u.chegada > 1.0 - Realista.CHAO
+		if u.chegada > 1.0 - Realista.CHAO:  # só volta a falso depois de levantar o pó, mais abaixo
+			x.no_ar = true
 		if u.salta_de != Vector2.INF:  # em arco, da canastra para o chão
 			var k := clampf((0.7 - u.chegada) / (Realista.CHAO - 0.3), 0, 1)
 			var r := u.salta_de.lerp(u.pos, k)
@@ -383,7 +387,7 @@ func _mostrar_tiros() -> void:
 		var bola: bool = s.de == "craque"
 		var arco := sin(k * PI) * (0.9 if bola else 0.4)
 		var de_cima: float = {"craque": 0.3, "guarita": 2.5, "castelo": 4.2}.get(s.de, 1.3)
-		n.mesh = _malha_bola() if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
+		n.mesh = _malha_bola(s.lado) if bola else (_malha_nota(s.lado) if s.de == "fadista" else _malha_tiro(s.lado))
 		n.material_override = Realista.material("ferro") if s.de in ["guarita", "castelo", "caravela"] else null
 		if bola:  # parte do sítio onde estava, à frente do pé direito
 			var rumo: Vector2 = s.inicio.direction_to(s.alvo.pos)
@@ -474,10 +478,8 @@ func _na_mao(x: Dictionary) -> Vector3:
 
 static var _feitas := {}
 
-func _malha_bola() -> Mesh:
-	if not _feitas.has("bola"):
-		_feitas.bola = Gente.bola()
-	return _feitas.bola
+func _malha_bola(lado := 0) -> Mesh:
+	return Realista.malha_bola(lado)
 
 func _malha_nota(lado: int) -> Mesh:
 	var k := "nota%d" % lado
@@ -623,20 +625,15 @@ func _partir(q: Vector3, quantos: int, cores: Array, tam: float, forca: float) -
 		_cacos.append(c)
 
 static var _forma_estrela: ArrayMesh
-const PO := Color("d8cdb8")
-const CINZA := Color("7d8590")
+# o que não é opaco é pó ou fumo: cresce, tem as bordas esbatidas e some-se aos poucos
+const PO := Color("c2b08f", 0.85)
+const CINZA := Color("7d8590", 0.85)
 const ESPUMA := Color("ffffff")
 const MOLHO := Color("e2560f")
 const QUEIJO := Color("e9b04a")
 const FOGO := Color("ffc23a")
 
-func _baco(cor: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = cor
-	return m
-
-## Bolinha que cresce e encolhe: serve de pó, fumo, espuma e rasto.
+## Folha redonda virada para a câmara: serve de pó, fumo, espuma e rasto.
 func _nuvem(q: Vector3, cor: Color, tam: float, v: Vector3, dura: float, atraso := 0.0) -> void:
 	if _nuvens.size() > 160:
 		return
@@ -766,7 +763,12 @@ func _mover_efeitos(dt: float) -> void:
 			continue
 		var k := c.t / c.dura
 		c.pos += c.v * dt * (1 - k * 0.7)
-		_ar.juntar(Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.01, c.tam * sin(pow(k, 0.5) * PI))), c.pos), c.cor)
+		var tam: float = c.tam * sin(pow(k, 0.5) * PI)
+		var cor := c.cor
+		if cor.a < 1.0:
+			tam = c.tam * (0.9 + 0.9 * sqrt(k))
+			cor.a *= smoothstep(0.0, 0.08, k) * (1.0 - k * k)
+		_ar.juntar(Transform3D(Basis(Vector3.BACK, c.gira).scaled(Vector3.ONE * maxf(0.01, tam)), c.pos), cor)
 	_ar.acabar()
 	_nuvens.resize(ficam)
 	for e in _estrelas:

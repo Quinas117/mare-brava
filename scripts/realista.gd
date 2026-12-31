@@ -12,6 +12,7 @@ const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0
 const JANELAS := ["sebastiao"]
 const DE_TERESA := -1      # número de "arena" do modelo que só traz o castelo de D. Teresa
 const CICLOS := ["parado", "correr", "pega", "ralhar"]  # animações que se repetem
+const BOLA := Vector3(-0.26, 0.115, 0.32)  # onde está a bola quando o Craque está parado
 const TOQUE := 0.45        # altura do passo do Craque em que o pé direito toca na bola
 const CONTACTO := 0.4      # segundo da animação "atacar" em que o golpe acerta
 const LARGA := 0.26        # segundo da animação "arpao" em que ele abre a mão
@@ -321,6 +322,13 @@ static func figura(tipo: String, lado: int, perto := false) -> Node3D:
 	f.scale = Vector3.ONE * TAMANHO * ESCALA.get(tipo, 1.0)
 	var ap: AnimationPlayer = f.get_meta("anim")
 	ap.stop()
+	if f.get_meta("ossos") != null:  # o que se soltou na queda (chapéu, espada) volta ao sítio
+		f.get_meta("ossos").reset_bone_poses()
+	var b: Node3D = f.get_node_or_null("Bola")
+	if b != null:
+		b.position = BOLA
+		b.scale = Vector3.ONE
+		b.show()
 	ap.play("parado")
 	return f
 
@@ -356,18 +364,38 @@ static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
 	f.set_meta("ossos", ossos[0] if not ossos.is_empty() else null)
 	f.set_meta("chave", _chave(tipo, lado, perto))
 	if tipo == "craque":
-		var b := bola()
+		var b := bola(lado)
 		b.name = "Bola"
-		b.position = Vector3(-0.26, 0.115, 0.32)
+		b.position = BOLA
 		f.add_child(b)
 	return f
 
-static func bola() -> Node3D:
+static func bola(lado: int) -> Node3D:
 	var b := Node3D.new()
 	var m := MeshInstance3D.new()
-	m.mesh = Gente.bola()
+	m.mesh = malha_bola(lado)
 	b.add_child(m)
 	return b
+
+## A bola com os pentágonos da cor da equipa.
+static func malha_bola(lado: int) -> Mesh:
+	var chave := "bola%d" % lado
+	if not _feitos.has(chave):
+		var m: Mesh = Gente.bola()
+		if lado == 1:
+			m = m.duplicate()
+			m.material = m.material.duplicate()
+			var c: Color = Gente.EQUIPA[1]
+			m.material.set_shader_parameter("equipa", Vector3(c.r, c.g, c.b))
+		_feitos[chave] = m
+	return _feitos[chave]
+
+## Quando o Craque cai, a bola foge-lhe do pé e pára ao lado das pernas. t: segundos desde a queda.
+static func fugir(b: Node3D, dt: float, t: float) -> void:
+	var antes := b.position
+	b.position = b.position.lerp(Vector3(-0.85, 0.115, 1.05), 1.0 - exp(-dt * 3.2)) if t < 1.6 else antes
+	b.rotation.x += (b.position.z - antes.z) / 0.112
+	b.rotation.z -= (b.position.x - antes.x) / 0.112
 
 ## Anel no chão com a cor da equipa, para se saber de quem é cada figura.
 static func marca(lado: int, raio: float) -> MeshInstance3D:
