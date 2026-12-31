@@ -56,11 +56,25 @@ Projeto em Godot 4.8. Abre o Godot, escolhe Importar e aponta para `project.godo
 
 Da primeira vez que uma versão corre num computador, a placa prepara os efeitos todos e o jogo fica com uns 400 a 600 MB de RAM a mais até fechar. Por isso `scripts/preparacao.gd` prepara tudo, guarda `preparado` em `user://opcoes.cfg` e reinicia o jogo uma vez, com as mesmas opções com que foi aberto (som desligado, tamanho da janela, o que vem depois de `--`). Só acontece no jogo exportado. Para o repetir, muda-se a versão ou apaga-se essa linha.
 
+Nos gráficos máximos, os menus desligam os reflexos e o ricochete miúdo (`Qualidade._reflexos()`); voltam quando a partida começa.
+
 ## Fazer o ficheiro para Windows
 
 O jogo leva os sombreadores já preparados, para o primeiro arranque ser mais rápido. Isso só funciona a exportar com ecrã; num computador sem ele: `xvfb-run -a godot --rendering-method forward_plus --editor --path . --export-release Windows ficheiro.exe`. Com `--headless` o jogo também sai, mas sem eles.
 
-No Windows o jogo desenha com DirectX 12 (`rendering_device/driver.windows` em `project.godot`), porque em Vulkan o controlador da NVIDIA gastava mais 1,2 GB de RAM no mesmo menu. Os sombreadores preparados para DirectX 12 só saem ao exportar num Windows; a partir do Linux o jogo sai sem eles, e o primeiro arranque de cada versão demora mais. Para comparar com Vulkan sem exportar outra vez: `MareBrava.exe --rendering-driver vulkan`.
+No Windows o jogo desenha com DirectX 12 (`rendering_device/driver.windows` em `project.godot`), porque em Vulkan o controlador da NVIDIA gastava mais 1,2 GB de RAM no mesmo menu. Os sombreadores preparados para DirectX 12 só saem ao exportar num Windows; a partir do Linux o jogo sai sem eles, e o primeiro arranque de cada versão demora mais. Para os juntar depois de exportar, ver a secção seguinte. Para comparar com Vulkan sem exportar outra vez: `MareBrava.exe --rendering-driver vulkan`.
+
+## Juntar os efeitos já compilados para DirectX 12
+
+Corta a primeira abertura de cada versão para cerca de metade (75 para 36 s no PC-VEGAS, com a maior paragem de 37 para 14 s) e soma uns 58 MB ao jogo.
+
+1. Exportar uma cópia com outro nome de projeto (`application/config/name`, por exemplo "MB Medidas novo"), para ter dados à parte, e abri-la uma vez no Windows.
+2. Copiar de `%APPDATA%\Godot\app_userdata\<nome>\` a pasta `shader_cache`.
+3. `python3 ferramentas/entrega/juntar_efeitos.py JOGO.exe SAIDA.exe shader_cache=.godot/shader_cache`
+
+Os efeitos dependem do código dos `.gdshader`, dos materiais e da versão do Godot. Os que mudaram desde então são compilados outra vez pelo jogo, sem erro: uma pasta antiga ainda serve, só ajuda menos.
+
+Para medir no PC: `testes/medidor.gd` como autoload numa cópia dessas e `ferramentas/entrega/medir.ps1`.
 
 ## Pôr uma versão nova no PC do Quinas
 

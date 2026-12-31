@@ -251,6 +251,7 @@ func _acabar() -> void:
 			Realista.recolher(n)
 	_montra.queue_free()
 	set_process(false)
+	Qualidade.atual.poupar_menu = true
 	pronta.emit()
 	queue_free()
 
