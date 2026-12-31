@@ -41,7 +41,7 @@ def penedo(m,x,y,z,e,achat=.8,N=None):
         k*=1+.13*NO.noise(v*1.7+o)+.07*NO.noise(v*4+o)+.035*NO.noise(v*9+o);C[i,j]=(x+v.x*e*k*sx,y+v.y*e*k*sy,z+v.z*e*achat*k);return C[i,j]
     for i in range(N):
         for j in range(F_):
-            p=[P(i,j+1),P(i+1,j+1),P(i+1,j),P(i,j)];p=p[:3] if j==0 else p;q1(m,p,[(0,0)]*len(p),BR,True)
+            p=[P(i,j+1),P(i+1,j+1),P(i+1,j),P(i,j)];p=p[:3] if j==0 else p;q1(m,p,[(0,0)]*len(p) if m.startswith('penedo') else plano(p),BR,True)
 def trocar(a,b):
     """passa um material de uma peça para outro"""
     m=ms.pop((G,a),None)

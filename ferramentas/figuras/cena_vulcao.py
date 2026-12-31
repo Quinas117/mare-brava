@@ -4,19 +4,57 @@ def torre_b(t,x,y,z0,h,r):
     """torre de basalto debruada a branco, com brasas nas juntas do pé"""
     torno('basalto',x,y,[(r*1.22,z0),(r*1.12,z0+.28),(r*1.0,z0+.55)],36);torno('basalto',x,y,[(r,z0+.5),(r*.93,z0+h)],36);torno('caia',x,y,[(r*1.04,z0+.50),(r*1.05,z0+.56),(r*1.04,z0+.64),(r*.98,z0+.66)],36,BR)
     torno('cupula_'+t,x,y,[(r*.985,z0+h*.66),(r*.970,z0+h*.66+.24)],36,CC[t]);torno('caia',x,y,[(r*.92,z0+h-.08),(r*1.16,z0+h+.06),(r*1.16,z0+h+.18),(r*.7,z0+h+.2)],36,BR)
-def brasas(x,y,r,n,z=0.):
-    """rachas de lava à volta da base"""
-    for k in range(n):
-        a=tau*k/n+R.uniform(-.2,.2);p=(x+r*math.cos(a),y+r*math.sin(a));l=R.uniform(.35,.65)
-        for i in range(3):b=a+R.uniform(-.7,.7);w=(p[0]+l/3*math.cos(b),p[1]+l/3*math.sin(b));d=V((p[1]-w[1],w[0]-p[0],0)).normalized()*(.055-.014*i);u=V((*p,z+.014));v=V((*w,z+.014));q1('brasa',[u-d,v-d*.7,v+d*.7,u+d] if True else 0,[(0,0)]*4);p=w
+import heapq,numpy as np
+def juntas(passo=.0125,c=.155):
+    """distância de cada ponto do chão à junta mais perto entre duas pedras: as mesmas pedras que celulas() pinta em chao_3_4.py"""
+    nx,ny=int(15/c)+6,int(14/c)+6;jit=np.random.default_rng(6).uniform(.22,.78,(ny,nx,2));x,z=np.meshgrid(np.arange(0,15,passo),np.arange(0,14,passo));u,v=x/c+2,z/c+2;ix,iy=u.astype(int),v.astype(int);m1=np.full(x.shape,1e9);m2=m1.copy()
+    for dx in(-1,0,1):
+        for dy in(-1,0,1):a,b=np.clip(ix+dx,0,nx-1),np.clip(iy+dy,0,ny-1);D=np.cbrt(np.abs(u-a-jit[b,a,0])**3+np.abs(v-b-jit[b,a,1])**3);m2=np.minimum(m2,np.maximum(m1,D));m1=np.minimum(m1,D)
+    return m2-m1
+def rachas():
+    """rachas de lava que saem de baixo das torres e seguem as juntas da calçada. São do chão: ficam quando a torre cai"""
+    e=.0125;J=juntas(e);S=random.Random(3);H,L_=J.shape
+    def junto(x,z):
+        i,j=int(z/e),int(x/e);k=8;a,b=max(0,i-k),max(0,j-k);w=J[a:i+k,b:j+k];p=np.unravel_index(w.argmin(),w.shape);return a+int(p[0]),b+int(p[1])
+    def caminho(A,B):
+        fila=[(0.,A)];g_={A:0.};de={}
+        while fila:
+            d,p=heapq.heappop(fila)
+            if p==B:break
+            if d>g_[p]:continue
+            for di,dj in((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1)):
+                n=(p[0]+di,p[1]+dj)
+                if not(0<=n[0]<H and 0<=n[1]<L_):continue
+                k=d+math.hypot(di,dj)*(.05+float(J[n]))
+                if k<g_.get(n,1e9):g_[n]=k;de[n]=p;heapq.heappush(fila,(k,n))
+        r=[B]
+        while r[-1]!=A:r.append(de[r[-1]])
+        r=[(j*e,i*e) for i,j in r[::-1]];r=r[::4]+[r[-1]];return [r[0]]+[tuple((a+2*b+c)/4 for a,b,c in zip(*t)) for t in zip(r,r[1:],r[2:])]+[r[-1]]
+    def fita(pt,larg):
+        n=len(pt)-1;B=[]
+        for i,(x,z) in enumerate(pt):
+            (a,b),(c,d)=pt[max(0,i-1)],pt[min(n,i+1)];l=math.hypot(c-a,d-b) or 1;w=larg*min(1,1.6*(1-i/n))*(1+.22*math.sin(i*1.7+x*9));B.append(((x-(d-b)/l*w,z+(c-a)/l*w),(x+(d-b)/l*w,z-(c-a)/l*w)))
+        for (a,b),(c,d) in zip(B,B[1:]):
+            for X in(lambda x:x,lambda x:32-x):
+                p=[(X(x),Y(z),.010) for x,z in(a,c,d,b)];uv=[(0,0),(0,1),(1,1),(1,0)];up=(V(p[1])-V(p[0])).cross(V(p[2])-V(p[0])).z+(V(p[2])-V(p[0])).cross(V(p[3])-V(p[0])).z>0;q1('lava_rio',p if up else p[::-1],uv if up else uv[::-1],BR)
+    def racha(cx,cz,a,r0,r1,larg):
+        P=lambda r,a:(cx+r*math.cos(a),cz+r*math.sin(a));x,z=P(r1,a+S.uniform(-.16,.16))
+        if not(.15<x<14.8 and .15<z<13.8):return
+        p=caminho(junto(*P(r0,a)),junto(x,z));fita(p,larg)
+        if len(p)>12:   # um ramo a meio
+            i=len(p)*3//5;x,z=p[i];b=a+S.choice((-1,1))*S.uniform(.7,1.1);l=S.uniform(.22,.38);fita(caminho(junto(x,z),junto(x+l*math.cos(b),z+l*math.sin(b))),larg*.62)
+    for z in(2.5,11.5):
+        for k in range(9):racha(6,z,tau*k/9+S.uniform(-.2,.2),.95,S.uniform(1.6,2.05),.046)
+    for k in range(4):   # no castelo, entre os degraus e os torreões
+        for d in(-.42,.42,.785):racha(2.5,7,tau*k/4+d+S.uniform(-.05,.05),1.5,S.uniform(2.45,2.8)+.45*(d>.7),.05)
 def guarita_(t):
-    torre_b(t,0,0,0,2.0,.96);brasas(0,0,1.15,9)
+    torre_b(t,0,0,0,2.0,.96)
     for w in(-math.pi/2,0,math.pi/2,math.pi):janela(.95*math.cos(w),.95*math.sin(w),.82,w,.24,.44,'luzquente')
     for k in range(8):a=tau*(k+.5)/8;caixa('basalto',1.0*math.cos(a),1.0*math.sin(a),2.14,.2,.40,.28,a,.03,BA);caixa('caia',1.0*math.cos(a),1.0*math.sin(a),2.41,.25,.45,.08,a,.02,BR)
     torno('caia',0,0,[(.66,2.18),(.64,2.55)],30,BR);torno('basalto',0,0,[(.64,2.52),(.74,2.58),(.74,2.66),(.5,2.67)],30);cupula(t,0,0,2.64,.70,.78,8);remate(0,0,3.42,.9)
     for k in range(8):a=tau*k/8+.2;penedo('penedo_b',1.30*math.cos(a),1.30*math.sin(a),.0,R.uniform(.14,.26),.8,9)
 def castelo_(t):
-    a=1.46;quadrado('basalto',a+.24,0,.42,BA,.06);quadrado('caia',a,.4,1.65,CAL);cunhais(0,0,a,.42,2.0,'basalto_l');quadrado('cupula_'+t,a+.012,1.42,.24,CC[t],.004);quadrado('basalto_l',a+.13,2.02,.15,BA,.04);brasas(0,0,2.0,14)
+    a=1.46;quadrado('basalto',a+.24,0,.42,BA,.06);quadrado('caia',a,.4,1.65,CAL);cunhais(0,0,a,.42,2.0,'basalto_l');quadrado('cupula_'+t,a+.012,1.42,.24,CC[t],.004);quadrado('basalto_l',a+.13,2.02,.15,BA,.04)
     for w,P in faces(0,0,a):
         for u in(-.62,0,.62):caixa('basalto_l',*P(u),2.15,.2,.34,.30,w,.02,BA);caixa('caia',*P(u),2.44,.24,.38,.07,w,.02,BR)
         for r,h,m in((.62,1.12,'basalto_l'),):caixa(m,*P(0,.02),.42,.10,1.0,1.02,w,.02,BA)
@@ -31,7 +69,7 @@ def castelo_(t):
     for k in range(8):w=tau*(k+.5)/8;caixa('basalto_l',.93*math.cos(w),.93*math.sin(w),2.45,.05,.44,.95,w,.01,BA);janela(.96*math.cos(w),.96*math.sin(w),2.62,w,.24,.6,'luzquente');b=tau*k/8;fio('basalto_l',(.98*math.cos(b),.98*math.sin(b),2.2),(.97*math.cos(b),.97*math.sin(b),3.8),.07)
     torno('cupula_'+t,0,0,[(1.09,3.52),(1.08,3.70)],40,CC[t]);cupula(t,0,0,4.0,1.04,1.05,12,1.2);coroa(t,0,0,4.92,.46)
 def ruina_(t):
-    ruina(t);trocar('pedra','basalto');trocar('cal','caia');trocar('pedra_lisa','basalto_l');brasas(0,0,.95,14);brasas(0,0,1.5,9)
+    ruina(t);trocar('pedra','basalto');trocar('cal','caia');trocar('pedra_lisa','basalto_l')
     n=20;q1('lava_rio',[(.74*math.cos(tau*k/n),.74*math.sin(tau*k/n),.13) for k in range(n)],[(.5,.1*k) for k in range(n)],BR)
     for k in range(14):a=R.uniform(0,tau);r=R.uniform(1.2,1.8);penedo('penedo_b',r*math.cos(a),r*math.sin(a),.02,R.uniform(.12,.26),.8,9)
 def hortensia(x,z,h,r=.42,cor=None):
@@ -57,7 +95,7 @@ def cena():
         d=math.hypot(x-vc[0],(z-vc[1])*1.05);return .05+max(0,-z-3.4)*.11+.35*math.sin(x*.3+z*.22)*min(1,max(0,-z-4)/5)+(max(0,1-d/24)**1.7*25-(max(0,1-d/3.4)*3.5)+(1.3*NO.noise(V((x*.22,z*.22,1)))+.6*NO.noise(V((x*.6,z*.6,5))))*min(1,max(0,1-d/20)*2.2))*(1 if z<-14 else 0)
     def cor(x,z):
         h=alt(x,z);k=R.uniform(.85,1.12);r=min(1,max(0,(h-7+1.6*math.sin(x*.9)+1.2*math.sin(z*.7))/4));return tuple((a*(1-r)+b*r)*k for a,b in zip((.42,.80,.22),(.30,.24,.24)))
-    ilhas('basalto',bloco('basalto_l',BA),lambda x,y,l,w,k:caixa('caia',x,y,.085,l-.02,.20,.05,w,.012,BR));ponte_pedra('basalto_l','basalto',False,BA);margem('basalto','basalto_l','areia_p',BA,-2.1)
+    rachas();ilhas('basalto',bloco('basalto_l',BA),lambda x,y,l,w,k:caixa('caia',x,y,.085,l-.02,.20,.05,w,.012,BR));ponte_pedra('basalto_l','basalto',False,BA);margem('basalto','basalto_l','areia_p',BA,-2.1)
     for x0,x1 in((-9,14.1),(17.9,41)):manta('monte',x0,x1,-2.1,-8,alt,cor,.45);manta('monte',x0-26*(x0<0),x1+38*(x0>0),-8,-24,alt,cor,1.);muro_b(x0+.2,x1-.2,-2.25,.03)
     manta('monte',-35,79,-24,-78,alt,cor,1.)
     for k in range(42):z=-2.4-k*.52;[penedo('penedo_b',x+R.uniform(-.12,.12),Y(z),.0,R.uniform(.26,.46),.8,12) for x in(14.0,18.0)]
@@ -83,14 +121,22 @@ def cena():
         janela(x,y-.01,h+.05,-math.pi/2,.7,1.5,'porta_b' if c[0]>.3 else 'porta_c');[janela(x+s*.78,y-.01,h+.7,-math.pi/2,.34,.8,'vidro') for s in(-1,1)];torno('ouro',x,y+.1,[(.20,h+3.4),(.24,h+3.55),(.10,h+3.75),(.0,h+3.8)],12);bola('ouro',x,y+.1,h+3.88,.08)
     for k in range(40):x,z=R.choice([R.uniform(-22,12),R.uniform(20,50)]),R.uniform(-24,-13);x and copa(x,Y(z),alt(x,z)+.5,1.1,110,(.035,.11,.035),.16,.28,1.0)
     for x,z,e in((-1.2,11.6,.55),(33.3,11.6,.6),(-1.9,4,.45),(34,3.4,.5),(4.6,15.6,.4),(28.4,15.7,.45),(10.5,16.2,.5),(21.5,16.4,.5)):
-        for k in range(3):penedo('penedo_b',x+R.uniform(-.6,.6),Y(z)+R.uniform(-.6,.6),-.7,e*R.uniform(.7,1.2))
-    # rios de lava a descer do cone, abertos em dois; as beiras são o sombreador que as recorta
-    def rio(a0,r0,n,w0,gira,fase):
-        pt=[]
-        for i in range(n+1):r=r0+i*.42;a=a0+gira*i/n+.13*math.sin(i*.33+fase)*min(1,i/8);pt.append((vc[0]+r*math.cos(a),vc[1]-r*math.sin(a),a))
-        for i in range(n):
-            w=lambda i:w0*(1-.55*i/n)*(1+.25*math.sin(i*.9+fase))
+        for k in range(3):penedo('basalto',x+R.uniform(-.6,.6),Y(z)+R.uniform(-.6,.6),-.42,e*R.uniform(.7,1.2),1.05,14)   # rocha nua: na lava não há musgo
+    # rios de lava a descer do cone: cada um no seu setor, sem se cruzarem; os braços saem de dentro do rio e as pontas afinam até desaparecer
+    def solo(x,z):
+        """altura da encosta tal como a manta a desenha, de metro a metro; das duas diagonais possíveis, a mais alta"""
+        i,j=math.floor(x),math.floor(z);u,v=x-i,z-j;a,b,c,d=alt(i,j),alt(i+1,j),alt(i,j+1),alt(i+1,j+1)
+        return max(a+(b-a)*u+(d-b)*v if u>v else a+(d-c)*u+(c-a)*v,a+(b-a)*u+(c-a)*v if u+v<1 else d+(c-d)*(1-u)+(b-d)*(1-v))
+    def rio(ang,r0,r1,larg,alto=.13):
+        """fita de lava de r0 a r1; ang(r) é a direção a que vai a cada distância da cratera"""
+        n=round((r1-r0)/.3);C=[(vc[0]+r*math.cos(ang(r)),vc[1]-r*math.sin(ang(r))) for r in(r0+(r1-r0)*i/n for i in range(n+1))];L=[]
+        for i,(x,z) in enumerate(C):
+            (a,b),(c,d)=C[max(0,i-1)],C[min(n,i+1)];l=math.hypot(c-a,d-b);f=i/n;w=larg*(1+.22*math.sin(i*.55+r0+larg*9))*(1-max(0,(f-.55)/.45)**1.6);L.append([(x-(d-b)/l*w*m,z+(c-a)/l*w*m) for m in(-1,-.5,0,.5,1)])
+        for A,B in zip(L,L[1:]):
             for m in range(4):
-                u=lambda i,m:(lambda x,z,a:(x-math.sin(a)*w(i)*(m/2-1),z-math.cos(a)*w(i)*(m/2-1)))(*pt[i]);c=[u(i,m),u(i,m+1),u(i+1,m+1),u(i+1,m)];f=[(x,Y(z),alt(x,z)+.16) for x,z in c];no=(V(f[1])-V(f[0])).cross(V(f[3])-V(f[0]));uv=[(m/4,i*.4),((m+1)/4,i*.4),((m+1)/4,i*.4+.4),(m/4,i*.4+.4)];q1('lava_rio',f if no.z>0 else f[::-1],uv if no.z>0 else uv[::-1],BR,True)
-        return pt[n//2]
-    for a0,n,w0,g_,f in((-1.95,46,1.0,.25,0.),(-1.35,40,.85,-.2,2.),(-2.5,34,.8,-.15,4.),(-.8,30,.7,.2,1.)):rio(a0,2.6,n,w0,g_,f);rio(a0+g_*.4,2.6+n*.42*.45,n//2,w0*.55,g_*2.2+.2,f+1)
+                p=[(x,Y(z),solo(x,z)+alto) for x,z in(A[m],B[m],B[m+1],A[m+1])];uv=[(m/4,0),(m/4,1),((m+1)/4,1),((m+1)/4,0)];cima=(V(p[2])-V(p[0])).cross(V(p[3])-V(p[1])).z>0;q1('lava_rio',p if cima else p[::-1],uv if cima else uv[::-1],BR,True)
+    def curso(a0,fase,amp):return lambda r:a0+amp*min(1,(r-2.6)/5)*(math.sin(r*.62+fase)*.75+math.sin(r*1.35+fase*2)*.25)/max(4,r)
+    for a0,r1,w,fase,amp,braco in((-2.62,14.5,.62,4.,.75,None),(-2.12,18.5,.88,0.,1.0,(8.0,15.5,-.21)),(-1.50,20.5,1.0,2.2,1.1,(9.5,17.5,.20)),(-.92,15.5,.70,1.,.8,None)):
+        c=curso(a0,fase,amp);rio(c,2.4,r1,w)
+        if braco:   # sai do meio do rio e afasta-se devagar
+            s0,s1,g_=braco;rio(lambda r:c(r)+g_*(lambda t:t*t*(3-2*t))(min(1,(r-s0)/5)),s0,s1,w*.55,.10)

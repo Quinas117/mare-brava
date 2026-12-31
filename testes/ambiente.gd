@@ -1,6 +1,7 @@
 extends SceneTree
 ## Fotografa só o ambiente, sem partida: godot --path . -s res://testes/ambiente.gd -- pasta [jogo] [menu] [canto] [cais] [canal] [margem] [--maximos] [--arena=1]
-const VISTAS := {
+## Para outro sítio qualquer: nome=x,y,z,x,y,z,abertura (onde está a câmara, para onde olha e o ângulo).
+var vistas := {
 	"jogo": [Cenario.CAMARA, Cenario.OLHAR, 24.0],
 	"menu": [Vector3(), Vector3(), 30.0],  # a de cada arena
 	"canto": [Vector3(-3, 11, 13), Vector3(-0.5, 0, 4.0), 40.0],
@@ -17,7 +18,11 @@ var pasta := "/tmp"
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
-		if VISTAS.has(a):
+		var livre := a.get_slice("=", 1).split_floats(",")
+		if livre.size() == 7:
+			a = a.get_slice("=", 0)
+			vistas[a] = [Vector3(livre[0], livre[1], livre[2]), Vector3(livre[3], livre[4], livre[5]), livre[6]]
+		if vistas.has(a):
 			pedidas.append(a)
 		elif not a.begins_with("--"):
 			pasta = a
@@ -44,7 +49,7 @@ func _process(_dt: float) -> bool:
 		cenario.avancar(0.5, 1.0)
 		OS.delay_msec(700)
 		return false
-	var v: Array = VISTAS[pedidas[(n - 3) / 2]]
+	var v: Array = vistas[pedidas[(n - 3) / 2]]
 	if pedidas[(n - 3) / 2] == "menu":
 		v = [Arenas.DADOS[cenario.arena].camara, Arenas.DADOS[cenario.arena].olhar, Arenas.DADOS[cenario.arena].get("abertura", 30.0)]
 	cenario.camara.fov = v[2]

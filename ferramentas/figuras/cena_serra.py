@@ -55,12 +55,30 @@ def pinheiro(x,z,h,alt):
             q1('folha',[p0,p0.lerp(p1,.6)-l*w,p1,p0.lerp(p1,.6)+l*w][::-1],[(0,0)]*4,(.030*e,.085*e,.055*e))
             if (k+i)%4:u=V((0,0,.045));q1('neve_chao',[p0+u,p0.lerp(p1,.62)-l*w*.72+u,p0.lerp(p1,.9)+u,p0.lerp(p1,.62)+l*w*.72+u][::-1],[(0,0)]*4,tuple(c*R.uniform(.88,1) for c in NEVE))
 def queijo(x,y,z,r=.2):torno('pintada',x,y,[(r*.94,z),(r,z+.04),(r,z+.12),(r*.94,z+.16),(0,z+.165)],18,(.80,.52,.16));torno('vela',x,y,[(r*1.015,z+.03),(r*1.015,z+.13)],18,(.85,.82,.74))
+def beira(alt):
+    """a neve arredonda-se sobre o canal, dos dois lados e ao fundo, em vez de acabar a direito"""
+    r=.95;x0,x1,z0,zf=14.1,17.9,-1.25,-7.;C=[]   # contorno do canal com os cantos do fundo redondos: ponto e direção para a água
+    n=22;C+=[(x0,z0+(zf+r-z0)*k/n,1,0) for k in range(n)]
+    for k in range(11):a=math.pi/2*k/10;C.append((x0+r-r*math.cos(a),zf+r-r*math.sin(a),math.cos(a),math.sin(a)))
+    C+=[(x0+r+(x1-x0-2*r)*k/10,zf,0,1) for k in range(1,10)];C+=[(x0+x1-x,z,-nx,nz) for x,z,nx,nz in C[:n+11][::-1]]
+    def solo(x,z):   # altura da neve em terra; sobre a água, a da margem mais perto
+        if x0<x<x1 and z>zf:x,z=min(((x0,z),(x1,z),(x,zf)),key=lambda p:abs(p[0]-x)+abs(p[1]-z))
+        return max(.12,alt(x,z)+.03)
+    PF=((-1.15,-.05),(-.7,.025),(-.3,.05),(.02,.055),(.17,.02),(.25,-.10),(.22,-.24),(.08,-.36),(-.25,-.40));M_=[]
+    for k,(x,z,nx,nz) in enumerate(C):
+        f=min(1,.35+min(k,len(C)-1-k)*.12);on=1+.30*math.sin(k*.83)+.16*math.sin(k*1.61+1);h=solo(x,z);M_.append([(x+nx*d*(on*f if d>0 else 1),Y(z+nz*d*(on*f if d>0 else 1)),(solo(x+nx*d,z+nz*d) if d<0 and j<4 else h)+a*(1 if a>0 else on*f if j>3 else 1)) for j,(d,a) in enumerate(PF)])
+    for A,B in zip(M_,M_[1:]):
+        for j in range(len(PF)-1):p=[A[j],A[j+1],B[j+1],B[j]];q1('neve',p,[(v[0],v[1]+v[2]) for v in p],BR,True)
+    q('pedra_fria',[(x0,Y(zf),-3),(x1,Y(zf),-3),(x1,Y(zf),alt(16,zf)-.2),(x0,Y(zf),alt(16,zf)-.2)],None,(.8,.8,.8))
 def cena():
     alt=lambda x,z:max(.05,(-z-3.0)*.30)+.28*math.sin(x*.55+z*.4)*min(1,max(0,-z-3)/3)+(max(0,-z-15)*.24)*(1+.35*math.sin(x*.21+1))
     sn=lambda x,y,l,w,k:caixa('neve',x,y,.08,l*R.uniform(.75,.98),R.uniform(.28,.40),R.uniform(.09,.17),w,.055,BR) if k%7 else None
     ilhas('pedra_fria',bloco('granito_f',GR),sn);ponte_pedra('granito_f','pedra_fria',True,GR);margem('pedra_fria','granito_f',None,GR)
     for x0,x1 in((-9,14.1),(17.9,41)):
-        manta('neve',x0,x1,-1.05,-7,lambda x,z:max(.12,alt(x,z)+.06*math.sin(x*2.1)*math.sin(z*2.7)),lambda x,z:BR,.4)
+        # a manta fina acaba à altura da grossa e mergulha nela, para a junta não se ver
+        reta=lambda x,z:(lambda i,u:alt(i,z)*(1-u)+alt(i+1,z)*u)(math.floor(x),x-math.floor(x))
+        fina=lambda x,z:(lambda t:max(.12,alt(x,z)+.06*math.sin(x*2.1)*math.sin(z*2.7))*(1-t)+(reta(x,z)+.03)*t)(min(1,max(0,(-z-4.6)/2.4)))
+        manta('neve',x0,x1,-1.05,-7,fina,lambda x,z:BR,.4);manta('neve',x0,x1,-7,-7.8,lambda x,z:reta(x,z)+.03-.2*(-7-z),lambda x,z:BR,.4)
         n=int((x1-x0)/1.3)
         for k in range(n):x=x0+(x1-x0)*(k+.5)/n;caixa('neve',x,Y(-.98),.08,1.25,.42,.12+.05*math.sin(k*2.),0,.055,BR)
     manta('neve',-23,55,-7,-46,alt,lambda x,z:BR,1.)
@@ -68,6 +86,7 @@ def cena():
     for k in range(14):penedo('penedo',R.uniform(14.2,17.8),Y(-7.2)+R.uniform(-.4,.4),.1,R.uniform(.5,.9))
     for X,f in((14.1,1),(17.9,-1)):   # terra que se vê por baixo da beira, do lado do canal
         for k in range(6):a,b=-1.-k,-2.-k;p=[(X,Y(a),-3),(X,Y(b),-3),(X,Y(b),alt(X,b)+.02),(X,Y(a),alt(X,a)+.02)];q('pedra_fria',p if f>0 else p[::-1],None,(.8,.8,.8))
+    beira(alt)
     for lado in(-1,1):
         canto(lado,'neve','pedra_fria');X=lambda x:x if lado<0 else 32-x
         pinheiro(X(-1.5),19.3,.2,2.6);pinheiro(X(.6),20.4,.2,2.1);pinheiro(X(-3.4),18.2,.2,2.2)
