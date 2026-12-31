@@ -55,6 +55,17 @@ func _process(_d: float) -> bool:
 		for i in 6:
 			_partida(q)
 		_ver(q.nivel == 1, "nunca sobe acima do que se escolheu")
+		q.poupar_menu = true
+		q.nivel = 2
+		q._cenario._vista_alvo = 1.0
+		q._reflexos()
+		_ver(not q._mundo.ssr_enabled and not q._mundo.ssil_enabled, "nos menus poupa os reflexos")
+		q._cenario._vista_alvo = 0.0
+		q._reflexos()
+		_ver(q._mundo.ssr_enabled and q._mundo.ssil_enabled, "na partida voltam")
+		q.nivel = 0
+		q._reflexos()
+		_ver(not q._mundo.ssr_enabled, "nos leves nunca há")
 		var a := Preparacao.argumentos()
 		if AudioServer.get_driver_name() == "Dummy":
 			_ver("Dummy" in a, "o reinício mantém o som desligado: %s" % [a])

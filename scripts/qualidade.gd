@@ -34,6 +34,7 @@ var _desceu := false       # nesta partida
 var _subiu := false        # antes desta partida, à experiência
 var _maximos_prontos := false
 var _pedido := 0
+var poupar_menu := false    # desde que a cortina abre
 var _todas := {"tempo": 0.0, "imagens": 0, "pior": 0.0, "paragens": 0}
 
 func montar(cenario: Cenario) -> void:
@@ -117,8 +118,7 @@ func aplicar() -> void:
 	var alto := nivel == 2
 	_maximos_prontos = _maximos_prontos or alto
 	_mundo.sdfgi_enabled = alto
-	_mundo.ssil_enabled = alto
-	_mundo.ssr_enabled = alto
+	_reflexos()
 	_mundo.glow_enabled = alto
 	_mundo.ssao_enabled = alto
 	# o ricochete tapa parte do céu; sem ele, a luz do céu tem de ser mais fraca para as sombras se verem
@@ -131,6 +131,13 @@ func aplicar() -> void:
 	_nuvens.visible = nivel > 0
 	_contornos()
 	_escala()
+
+## Os reflexos e o ricochete miúdo não se notam atrás dos menus, com as figuras ao perto a encher o ecrã, e pesam uns 20 %.
+func _reflexos() -> void:
+	var sim := nivel == 2 and not (poupar_menu and _cenario._vista_alvo > 0.5 and _cenario.plano.is_empty())
+	if _mundo.ssr_enabled != sim or _mundo.ssil_enabled != sim:
+		_mundo.ssil_enabled = sim
+		_mundo.ssr_enabled = sim
 
 static func _amostras(n: int, p: int) -> Viewport.MSAA:
 	return [Viewport.MSAA_2X if p == 0 else Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
@@ -244,6 +251,7 @@ func alvo() -> float:
 	return minf(60.0, hz if hz > 20 else 60.0) * 0.9
 
 func _process(dt: float) -> void:
+	_reflexos()
 	if mostrar:
 		rotulo.text = "%d imagens/s" % roundi(Engine.get_frames_per_second())
 	if not a_medir or Preparacao.imediata and not testar:

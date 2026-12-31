@@ -39,6 +39,9 @@ func _process(_d: float) -> bool:
 	if n == 22:
 		a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+	if n == 24 or n == 30:  # ida e volta ao menu, que nos máximos desliga e liga os reflexos
+		j.qualidade.poupar_menu = true
+		j.arena.cenario._vista_alvo = 1.0 if n == 24 else 0.0
 	if n > 40 and n % 20 == 12:  # no jogo isto acontece segundo e meio antes de descer
 		j.qualidade.preparar_degrau()
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
