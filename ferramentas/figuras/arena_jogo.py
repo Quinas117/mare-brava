@@ -166,7 +166,7 @@ def castelo(t,x,y,f=1):
     caixa('madeira_escura',x-a,y+a,3.7,.06,.06,2.1,0,.01);bola('ouro',x-a,y+a,5.85,.08,10);G='bandeira_'+t
     for i in range(12):
         for j in range(4):
-            P=lambda i,j:(x+(.03+i*.095),y+.09*math.sin(i*.75+j*.15)*min(1,i/3),j*.17-.0035*i*i);u=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)];q('bandeira_'+t,u,[(i/12,j/4)]*4,(1,1,1),True)
+            P=lambda i,j:(x+(.03+i*.095),y+.09*math.sin(i*.75+j*.15)*min(1,i/3),j*.17-.0035*i*i);u=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)];q('bandeira_'+t,u,[(i/12,j/4),((i+1)/12,j/4),((i+1)/12,(j+1)/4),(i/12,(j+1)/4)],(1,1,1),True)   # cada ponto com o seu UV: os quadrados que se tocam mexem-se juntos
 Y=lambda z:-z   # z do jogo (para a frente) -> y do Blender
 def ruina(t):
     n=40;H=[.5+.55*abs(math.sin(k*.37+1))+.35*R.random() for k in range(n+1)];H[n]=H[0]
