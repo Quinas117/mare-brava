@@ -70,7 +70,7 @@ func _init() -> void:
 	var c := p._nova("craque", Cartas.CARTAS.craque, 0, Vector2(20, 2.5))
 	var torre: Tropa = p.torres(1).filter(func(u): return u.tipo == "guarita" and u.pos.y < 7)[0]
 	while torre.vida == torre.d.vida and p.t < 20:
-		c.vida = 480.0
+		c.vida = c.d.vida
 		p.passo()
 	_ver(torre.vida < torre.d.vida and c.pos.distance_to(torre.pos) > 4.5, "o Craque remata à torre de longe")
 	p = _nova()
@@ -87,7 +87,7 @@ func _init() -> void:
 	_ver(galo.vida == galo.d.vida and padeira.alvo != galo, "quem não acerta no ar ignora o Galo")
 	galo.vida = 0
 	p.passo()
-	_ver(galo.vida == 200.0 and galo.a_renascer, "o Galo levanta-se uma vez")
+	_ver(is_equal_approx(galo.vida, galo.d.vida * galo.d.renasce) and galo.a_renascer, "o Galo levanta-se uma vez")
 	for i in 40:
 		p.passo()
 	galo.vida = 0
@@ -110,9 +110,9 @@ func _init() -> void:
 	p.mao[0][0] = "caravela"
 	p.energia[0] = 10.0
 	_ver(p.jogar(0, 0, Vector2(11, 7)) and p.pontos(1) == 0, "a caravela entra em campo")
-	for i in 31 * 30 + 5:
+	for i in (int(Cartas.CARTAS.caravela.dura) + 1) * 30 + 5:
 		p.passo()
-	_ver(p.pontos(1) == 0 and not p.tropas.any(func(u): return u.tipo == "caravela"), "a caravela dura 30 segundos e não conta como torre")
+	_ver(p.pontos(1) == 0 and not p.tropas.any(func(u): return u.tipo == "caravela"), "a caravela dura o tempo da ficha e não conta como torre")
 	p = _nova()
 	var m := p._nova("mister", Cartas.CARTAS.mister, 0, Vector2(9, 7))
 	var v := p._nova("viriato", Cartas.CARTAS.viriato, 0, Vector2(10, 7))
@@ -136,10 +136,10 @@ func _init() -> void:
 	_ver(p.jogar(0, 0, Vector2(24, 7)) and v.vida == v.d.vida, "a Francesinha cai em qualquer lado, mas demora a cair")
 	for i in 20:
 		p.passo()
-	_ver(v.vida < 1350 - 175 and galo.vida < 400 - 175 and meu.vida == meu.d.vida and v.lento > 0 and v.queima > 0, "o molho queima e abranda inimigos no chão e no ar, e poupa os meus")
+	_ver(v.vida < v.d.vida - 175 and galo.vida < galo.d.vida - 175 and meu.vida == meu.d.vida and v.lento > 0 and v.queima > 0, "o molho queima e abranda inimigos no chão e no ar, e poupa os meus")
 	for i in 100:
 		p.passo()
-	_ver(p.pocas.is_empty() and absf(v.vida - (1350.0 - 180 - 105)) < 5, "o molho queima três segundos e acaba")
+	_ver(p.pocas.is_empty() and absf(v.vida - (v.d.vida - 180 - 105)) < 5, "o molho queima três segundos e acaba")
 	p = _nova()
 	var rei := p._nova("sebastiao", Cartas.CARTAS.sebastiao, 0, Vector2(10, 7))
 	m = p._nova("mister", Cartas.CARTAS.mister, 1, Vector2(14, 7))
@@ -220,7 +220,7 @@ func _init() -> void:
 	_ver(p.jogar(0, 0, Vector2(8, 7)) and p.carris.size() == 1, "o Queijo da Serra joga-se em qualquer lado")
 	for i in 50:
 		p.passo()
-	_ver(p.carris.is_empty() and v.vida == v.d.vida - 150 and absf(v.pos.x - 12) < 0.5 and galo.vida == galo.d.vida and meu.vida == meu.d.vida, "o Queijo bate uma vez em quem anda no chão, sem o levar à frente, e poupa os meus")
+	_ver(p.carris.is_empty() and v.vida == v.d.vida - Cartas.CARTAS.queijo.dano and absf(v.pos.x - 12) < 0.5 and galo.vida == galo.d.vida and meu.vida == meu.d.vida, "o Queijo bate uma vez em quem anda no chão, sem o levar à frente, e poupa os meus")
 	_ver(v.lento > 0 and meu.lento <= 0 and galo.lento <= 0, "o rasto abranda só os inimigos no chão")
 	for i in 110:
 		p.passo()
@@ -292,7 +292,7 @@ func _init() -> void:
 	gigante = p._nova("adamastor", Cartas.CARTAS.adamastor, 0, Vector2(9, 2.5))
 	m = p._nova("mister", Cartas.CARTAS.mister, 1, Vector2(12, 2.5))
 	for i in 9 * 30:
-		m.vida = 380.0
+		m.vida = m.d.vida
 		p.passo()
 	_ver(gigante.pos.x > 13.5, "o Adamastor afasta para o lado quem está à frente")
 	for x in [15.7, 16.3]:
