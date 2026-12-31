@@ -69,8 +69,9 @@ def cesto(x,y,z,e=1.):
     """cesto da vindima cheio de uvas"""
     torno('verga',x,y,[(.17*e,z)]+[((.18+.075*k/8+.012*(k%2))*e,z+.30*e*(k+.5)/9) for k in range(9)]+[(.28*e,z+.31*e),(.28*e,z+.35*e),(.23*e,z+.35*e),(.21*e,z+.28*e)],14,(1,1,1),False)
     for k in range(26):a=R.uniform(0,tau);r=.19*e*R.random()**.5;bago(x+r*math.cos(a),y+r*math.sin(a),z+.30*e+.07*e*(1-r/.2/e)+R.uniform(0,.03),.06*e,(R.uniform(.7,1.3),)*3)
-def rabelo(cor,vela_):
-    """barco rabelo: fundo chato, proa e ré levantadas, apegadas, espadela e pipas. A linha de água fica em z=0 e a proa para +x"""
+def rabelo(cor,vela_,gira=0.):
+    """barco rabelo: fundo chato, proa e ré levantadas, apegadas, espadela e pipas. A linha de água fica em z=0 e a proa para +x.
+    gira: ângulo da vela em volta do mastro, para não passar por cima do cais"""
     L,B,N,K=6.4,.92,26,6
     def sec(t,e=0):
         u=2*t-1;w=(B-e)*max(0,1-abs(u)**2.8)**.7+.02;alto=.40+1.05*abs(u)**4.2*(1.15 if u>0 else .8);f=-.16+.62*abs(u)**3.4+(.07 if e else 0);return[(u*L/2*(1+.05*s*s),w*(.62+.38*s),f+(alto-f)*s) for s in(k/K for k in range(K+1))]
@@ -94,11 +95,11 @@ def rabelo(cor,vela_):
     for s in(-1,1):fio('madeira_escura',(-2.35,s*.58,1.75),(-1.45,s*.58,1.75),.022);[fio('madeira_escura',(x,s*.58,1.36),(x,s*.58,1.75),.02) for x in(-2.35,-1.45)]
     fio('madeira',(-1.2,.05,1.95),(-5.3,-.05,-.06),.05);q('pintada',[(-4.2,-.02,.28),(-4.2,-.02,.62),(-5.5,-.05,.10),(-5.5,-.05,-.20)],None,(.42,.27,.13));q('pintada',[(-5.5,-.03,-.20),(-5.5,-.03,.10),(-4.2,0,.62),(-4.2,0,.28)],None,(.42,.27,.13))
     if not vela_:return
-    X=.75;fio('madeira_escura',(X,0,0),(X,0,4.3),.06);W=1.55;fio('madeira_escura',(X+.08,-W-.12,3.95),(X+.08,W+.12,3.95),.045);n=12
-    P=lambda i,j:(X+.12+.55*math.sin(math.pi*min(1,j/n*.96))*math.sin(math.pi*(.12+.76*i/n)),-W*(1-.10*j/n)+2*W*(1-.10*j/n)*i/n,3.93-2.45*j/n)
+    X=.75;fio('madeira_escura',(X,0,0),(X,0,4.3),.06);W=1.55;cg,sg=math.cos(gira),math.sin(gira);T=lambda x,y,z:(X+(x-X)*cg-y*sg,(x-X)*sg+y*cg,z);fio('madeira_escura',T(X+.08,-W-.12,3.95),T(X+.08,W+.12,3.95),.045);n=12
+    P=lambda i,j:T(X+.12+.55*math.sin(math.pi*min(1,j/n*.96))*math.sin(math.pi*(.12+.76*i/n)),-W*(1-.10*j/n)+2*W*(1-.10*j/n)*i/n,3.93-2.45*j/n)
     for i in range(n):
         for j in range(n):q1('vela',[P(i,j),P(i,j+1),P(i+1,j+1),P(i+1,j)],[(j/n*.4,0),((j+1)/n*.4,0),((j+1)/n*.4,0),(j/n*.4,0)],cor if j in(4,5) else (.80,.75,.63),True)
-    for s in(-1,1):fio('corda',(X+.1,s*W*.9,1.48),(-1.6,s*.6,.9),.013);fio('corda',(X,0,4.25),(X-.5,s*.85,.45),.013)
+    for s in(-1,1):fio('corda',T(X+.1,s*W*.9,1.48),(-1.6,s*.6,.9),.013);fio('corda',(X,0,4.25),(X+(.5 if s*gira>0 else -.5),s*.85,.45),.013)
     fio('corda',(X,0,4.25),(3.1,0,1.2),.013)
 def casa(x,z,h0,w,d,h,cor='cal',portas=1,varanda=False):
     """casa da quinta, de fachada virada para o rio"""
@@ -160,7 +161,7 @@ for x0,x1,lado in((-9,14.1,-1),(17.9,41,1)):
         for j in range(2):c,d=1.1+j*.45,1.55+j*.45;q1('lajes',[(a,c,.02),(b,c,.02),(b,d,.02),(a,d,.02)],[(a,c),(b,c),(b,d),(a,d)])
     for i,(z,h) in enumerate(NIV):
         base=0 if i==0 else NIV[i-1][1];zf=NIV[i+1][0] if i+1<len(NIV) else -17.;muro(x0,x1,z,base,h,i>1);terra(x0,x1,z-.1,zf,h)
-        X=x1 if lado<0 else x0;p=[(X,Y(z),-3),(X,Y(zf),-3),(X,Y(zf),h),(X,Y(z),h)];q('xisto',p if lado<0 else p[::-1],[(v[1],v[2]) for v in(p if lado<0 else p[::-1])])   # topo virado ao canal
+        X=x1 if lado<0 else x0;p=[(X,Y(z),-3),(X,Y(zf),-3),(X,Y(zf),h),(X,Y(z),h)];q('xisto',p if lado<0 else p[::-1],[(v[1]*.5,v[2]) for v in(p if lado<0 else p[::-1])])   # topo virado ao canal; visto muito de lado, por isso com as pedras mais compridas
         for b,dz in enumerate((.62,1.42,2.2) if i==0 else (.8,1.75)):
             if lado>0 and i in(2,3):fx=((x0+.4,22.0),(33.8,x1-.3))   # o meio é da quinta
             else:fx=((x0+.4,x1-.4),)
@@ -205,7 +206,7 @@ def encosta(x0,x1,z0,h0,n,passo,sobe,curva):
         z=z0-passo*i;h=h0+sobe*i;a=x0(z);b=x1(z)
         if b-a<1:continue
         q('xisto',[(a,Y(z),h-sobe-(4 if i==0 else 0)),(b,Y(z),h-sobe-(4 if i==0 else 0)),(b,Y(z),h),(a,Y(z),h)],None,(.95,.92,.88));terra(a,b,z,z-passo,h)
-        for e,f in((a,-1),(b,1)):p=[(e,Y(z),h-6),(e,Y(z-passo),h-6),(e,Y(z-passo),h),(e,Y(z),h)];q('xisto',p if f>0 else p[::-1],[(v[1],v[2]) for v in(p if f>0 else p[::-1])])
+        for e,f in((a,-1),(b,1)):p=[(e,Y(z),h-6),(e,Y(z-passo),h-6),(e,Y(z-passo),h),(e,Y(z),h)];q('xisto',p if f>0 else p[::-1],[(v[1]*.5,v[2]) for v in(p if f>0 else p[::-1])])
         for b_ in range(2):
             zz=z-passo*(.3+.42*b_);n_=int((b-a)/.9)
             for k in range(n_):
@@ -215,7 +216,22 @@ def encosta(x0,x1,z0,h0,n,passo,sobe,curva):
 encosta(lambda z:-30,lambda z:14.1+(0 if z>-22 else (z+22)*.35),-17.,6.3,9,3.0,1.35,0)
 encosta(lambda z:17.9+(0 if z>-19 else min(5,(-19-z)*.6)),lambda z:62,-17.,6.3,9,3.0,1.35,0)
 encosta(lambda z:-30,lambda z:62,-46.,2.0,8,3.2,1.7,0)
-G='rabelo_0';rabelo((.05,.16,.42),True);G='rabelo_1';rabelo((.60,.20,.03),True);G='fixo'
+def contrafortes():
+    """pilares de xisto e capeado no muro do canal: quebram a parede lisa e, virados ao sol, mostram a mesma pedra dos muros ao lado"""
+    antes=R.getstate()
+    def topo(z):
+        n=[h for z0,h in NIV if z<=z0];return 6.3+1.35*int((-17-z)/3) if z<=-17 else n[-1]
+    for X,s,fim_ in((14.1,1,-21.4),(17.9,-1,-18.6)):
+        z=-2.35
+        while z>fim_:h=topo(z-.25);caixa('xisto',X+s*.16,Y(z),-1.3,.44,.5,h+1.3-.02,0,.02,(1,1,1));caixa('xisto_fino',X+s*.17,Y(z),h-.03,.56,.62,.11,0,.025,(R.uniform(.7,1.05),)*3);z-=1.62
+        z=-2.0
+        while z>fim_:
+            h=topo(z-.3)
+            if topo(z)==topo(z-.6):caixa('xisto_fino',X-s*.11,Y(z-.3),h-.05,.34,.585,.10,0,.025,(R.uniform(.7,1.05),)*3)
+            z-=.6
+    R.setstate(antes)
+contrafortes()
+G='rabelo_0';rabelo((.05,.16,.42),True,.87);G='rabelo_1';rabelo((.60,.20,.03),True,-.87);G='fixo'
 # daqui para a frente é igual a arena_jogo.py: sombra de contacto e exportação
 fim=open(JOGO,encoding='utf-8').read();fim=fim[fim.index('for m in ms.values():m.o='):]
 def separar():

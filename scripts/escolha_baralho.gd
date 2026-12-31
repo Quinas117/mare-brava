@@ -44,18 +44,18 @@ func montar(atual: Array, retratos: Dictionary, trancadas := {}) -> void:
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_aviso.add_theme_font_size_override("font_size", 18)
 	add_child(_aviso)
-	_nome.position = Vector2(64, 392)
+	_nome.position = Vector2(64, 356)
 	_nome.add_theme_font_override("font", CartaMenu.TITULO)
 	_nome.add_theme_font_size_override("font_size", 46)
 	add_child(_nome)
-	_texto.position = Vector2(64, 456)
+	_texto.position = Vector2(64, 418)
 	_texto.size = Vector2(500, 84)
 	_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_texto.add_theme_font_size_override("font_size", 21)
 	add_child(_texto)
-	_factos.position = Vector2(64, 552)
+	_factos.position = Vector2(64, 500)
 	_factos.columns = 4
-	_factos.add_theme_constant_override("h_separation", 34)
+	_factos.add_theme_constant_override("h_separation", 26)
 	_factos.add_theme_constant_override("v_separation", 0)
 	add_child(_factos)
 	for id in escolhidas + fora:
@@ -152,43 +152,56 @@ func _mostrar(id: String) -> void:
 		_factos.remove_child(n)
 		n.queue_free()
 	var factos := _numeros(d)
-	_factos.columns = factos.size()
-	for linha in 2:
-		for f in factos:
-			var l := Label.new()
-			l.text = f[linha]
-			l.add_theme_font_size_override("font_size", 18 if linha == 0 else 28)
-			if linha == 0:
-				l.add_theme_color_override("font_color", Desenho.ESPUMA)
-			else:
-				l.add_theme_font_override("font", CartaMenu.TITULO)
-			_factos.add_child(l)
+	for i in range(0, factos.size(), _factos.columns):  # em cada fila, os nomes e por baixo os números
+		var fila := factos.slice(i, i + _factos.columns)
+		for linha in 2:
+			for k in _factos.columns:
+				var l := Label.new()
+				l.text = fila[k][linha] if k < fila.size() else ""
+				l.add_theme_font_size_override("font_size", 16 if linha == 0 else 25)
+				if linha == 0:
+					l.custom_minimum_size.y = 30 if i > 0 else 0  # folga entre as duas filas
+					l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+					l.add_theme_color_override("font_color", Desenho.ESPUMA)
+				else:
+					l.add_theme_font_override("font", CartaMenu.TITULO)
+				_factos.add_child(l)
 	queue_redraw()
 
 static func _numeros(d: Dictionary) -> Array:
 	var lista := []
+	if d.quantos > 1:
+		lista.append(["Entram", str(d.quantos)])
 	if d.has("vida"):
 		lista.append(["Vida" if d.quantos == 1 else "Vida de cada", str(int(d.vida))])
 	if d.has("dano"):
 		lista.append(["Dano", str(int(d.dano))])
+	if d.has("ritmo"):
+		lista.append(["Ataca a cada", ("%.1f s" % d.ritmo).replace(".", ",").replace(",0", "")])
+	if d.has("area"):
+		lista.append(["Área", _casas(d.area)])
 	if d.has("queima"):
 		lista.append(["Queima", "%d por s" % d.queima])
 		lista.append(["Duração", "%d s" % d.dura])
 	if d.has("cura"):
 		lista.append(["Cura", str(int(d.cura))])
 	if d.get("tipo", "") in ["cura", "molho"]:
-		lista.append(["Raio", ("%.1f casas" % d.raio).replace(".", ",")])
+		lista.append(["Raio", _casas(d.raio)])
 	if d.get("vel", 0.0) > 0:
 		lista.append(["Passo", "Lento" if d.vel < 1.0 else ("Rápido" if d.vel >= 1.5 else "Normal")])
 	if d.has("comprimento"):
 		lista.append(["Percurso", "%d casas" % d.comprimento])
+		lista.append(["Largura", _casas(d.raio * 2)])
 	elif d.has("alcance"):
-		lista.append(["Alcance", "De perto" if d.alcance < 1.0 else ("%.1f casas" % d.alcance).replace(".", ",").replace(",0", "")])
+		lista.append(["Alcance", "De perto" if d.alcance < 1.0 else _casas(d.alcance)])
 	return lista
+
+static func _casas(n: float) -> String:
+	return ("%.1f casas" % n).replace(".", ",").replace(",0", "")
 
 func _draw() -> void:
 	if _vista == "":
 		return
-	draw_style_box(Desenho.placa(Color(Desenho.JANELA, 0.13), 26), Rect2(64, 40, 500, 336))
-	CartaMenu.retrato(self, _retratos[_vista], Rect2(84, 54, 460, 312))
+	draw_style_box(Desenho.placa(Color(Desenho.JANELA, 0.13), 26), Rect2(64, 40, 500, 300))
+	CartaMenu.retrato(self, _retratos[_vista], Rect2(84, 54, 460, 276))
 	CartaMenu.custo(self, Vector2(102, 78), Cartas.CARTAS[_vista].custo, 1.5)

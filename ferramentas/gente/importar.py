@@ -10,5 +10,6 @@ def escreve(f,t,**k):
     open(G+f+'.import','w').write(t)
 for f in sorted(os.listdir(G)):
     if os.path.exists(G+f+'.import') and '--tudo' not in sys.argv:continue
-    if f.endswith('.glb'):escreve(f,modelo('craque.glb'),meshes__generate_lods='false',meshes__create_shadow_meshes='false')
+    if f.endswith('_perto.glb'):escreve(f,modelo('craque_perto.glb'))
+    elif f.endswith('.glb'):escreve(f,modelo('craque.glb'),meshes__generate_lods='false',meshes__create_shadow_meshes='false')
     elif f.endswith(('.png','.jpg')) :escreve(f,modelo('craque_pele.jpg'),compress__normal_map='1' if '_n.' in f else '2')

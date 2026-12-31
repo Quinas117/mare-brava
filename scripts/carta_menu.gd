@@ -29,23 +29,25 @@ func _init(qual: String, retratos: Dictionary) -> void:
 	for sinal: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		sinal.connect(queue_redraw)
 
+## Parte do retrato que tem figura. Ler os píxeis demora uns milésimos por carta: preparacao.gd pede-as todas antes do menu.
+static func corte(t: Texture2D) -> Rect2:
+	if not _cortes.has(t):
+		_cortes[t] = Rect2(Vector2.ZERO, t.get_size())
+		var imagem := t.get_image()
+		if imagem != null and not imagem.is_empty():
+			if imagem.is_compressed():
+				imagem.decompress()
+			var usado := imagem.get_used_rect()
+			if usado.has_area():
+				_cortes[t] = Rect2(usado)
+	return _cortes[t]
+
 ## Desenha o retrato sem as margens vazias, para todas as figuras encherem o espaço por igual.
 static func retrato(tela: CanvasItem, t: Texture2D, r: Rect2) -> void:
-	if not _cortes.has(t):
-		var corte := Rect2(Vector2.ZERO, t.get_size())
-		if t is not ViewportTexture:
-			var imagem := t.get_image()
-			if imagem != null and not imagem.is_empty():
-				if imagem.is_compressed():
-					imagem.decompress()
-				var usado := imagem.get_used_rect()
-				if usado.has_area():
-					corte = Rect2(usado)
-			_cortes[t] = corte
-		else:  # ainda a ser fotografado
-			tela.draw_texture_rect(t, r, false)
-			return
-	var c: Rect2 = _cortes[t]
+	if t is ViewportTexture:  # ainda a ser fotografado
+		tela.draw_texture_rect(t, r, false)
+		return
+	var c := corte(t)
 	var k := minf(r.size.x / c.size.x, r.size.y / c.size.y)
 	var tam := c.size * k
 	tela.draw_texture_rect_region(t, Rect2(r.get_center() - tam / 2, tam), c)
@@ -55,15 +57,19 @@ static func custo(tela: CanvasItem, c: Vector2, valor: int, k := 1.0) -> void:
 	tela.draw_circle(c, 15 * k, Desenho.ESPUMA, true, -1, true)
 	tela.draw_string(TITULO, c + Vector2(-15, 8) * k, str(valor), HORIZONTAL_ALIGNMENT_CENTER, 30 * k, int(22 * k), Desenho.TINTA)
 
+## Tamanho da letra com que o nome cabe na largura dada.
+static func corpo(nome: String, larg: float, maior: int) -> int:
+	var tam := maior
+	while tam > 12 and LETRA.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg:
+		tam -= 1
+	return tam
+
 ## Carta de feitiço: o azulejo e o nome, à largura que houver. base: altura da linha do nome, a contar de baixo.
 static func azulejo(tela: CanvasItem, t: Texture2D, r: Rect2, nome: String, margem: float, base: float, acesa := false) -> void:
 	tela.draw_style_box(Desenho.placa(Desenho.COBALTO, 4, Color.TRANSPARENT, 12 if acesa else 7), r.grow(-1))
 	tela.draw_texture_rect(t, r, false, Color(1.08, 1.08, 1.08) if acesa else Color.WHITE)
 	var larg := r.size.x - margem * 2
-	var tam := 18
-	while tam > 12 and LETRA.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg - 6:
-		tam -= 1
-	tela.draw_string(LETRA, Vector2(r.position.x + margem, r.end.y - base), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, Desenho.TINTA_AZUL)
+	tela.draw_string(LETRA, Vector2(r.position.x + margem, r.end.y - base), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, corpo(nome, larg - 6, 18), Desenho.TINTA_AZUL)
 
 func _draw() -> void:
 	_carta()
@@ -93,7 +99,7 @@ func _carta() -> void:
 		draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(116, 108)), false, Color(1.06, 1.06, 1.06) if acesa else Color.WHITE)
 	else:
 		retrato(self, _retratos[id], Rect2(r.position + Vector2(12, 10), Vector2(102, 98)))
-	draw_string(LETRA, r.position + Vector2(0, 135), d.nome, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 19, Desenho.TINTA)
+	draw_string(LETRA, r.position + Vector2(0, 135), d.nome, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, corpo(d.nome, r.size.x - 16, 19), Desenho.TINTA)
 	custo(self, r.position + Vector2(13, 13), d.custo)
 	if has_focus():
 		draw_style_box(_anel(), r.grow(5))

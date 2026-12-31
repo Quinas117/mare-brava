@@ -130,15 +130,16 @@ func _topo() -> void:
 			var x := r.position.x + 88 + i * 30 if lado == 0 else r.end.x - 102 - i * 30
 			Desenho.coroa(_em, Vector2(x, 32), Color("f7c04a") if i < p.pontos(lado) else Color(Desenho.VIDRADO, 0.22))
 
+## Baixo e estreito, para não tapar as barras de vida de quem passa na ponte de cima.
 func _relogio() -> void:
 	var s := ceili(p.tempo_restante())
 	var urgente := s <= 10 or p.prolongamento
 	var m := p.mare()
-	_placa(Rect2(546, 10, 188, 76))
-	_texto(titulo, Vector2(546, 46), "%d:%02d" % [s / 60, s % 60], 36, Color("ffb65c") if urgente else Desenho.VIDRADO, 188, HORIZONTAL_ALIGNMENT_CENTER)
+	_placa(Rect2(560, 4, 160, 52), 14)
+	_texto(titulo, Vector2(560, 32), "%d:%02d" % [s / 60, s % 60], 29, Color("ffb65c") if urgente else Desenho.VIDRADO, 160, HORIZONTAL_ALIGNMENT_CENTER)
 	var cor: Color = Desenho.AREIA if m.baixa else Desenho.ESPUMA
 	var txt: String = ("Maré sobe em %d s" if m.baixa else "Maré desce em %d s") % ceili(m.falta)
-	_texto(letra, Vector2(546, 72), txt, 18, cor, 188, HORIZONTAL_ALIGNMENT_CENTER)
+	_texto(letra, Vector2(560, 50), txt, 16, cor, 160, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _seguinte(r: Rect2) -> void:
 	_texto(letra, r.position - Vector2(0, 9), "A seguir", 17, Desenho.VIDRADO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -163,7 +164,7 @@ func _carta(i: int) -> void:
 	else:
 		_moldura(id, d.nome, r, acesa)
 	var falta := _falta(id)
-	if falta > 0:
+	if falta * r.size.y > 0.5:  # um véu com menos de meio píxel não se vê e o motor não o consegue desenhar
 		_em.draw_colored_polygon(parte(r, 3 if feitico else 14, Vector2(1, falta)), Color(Desenho.TINTA, 0.5))
 	var c := r.position + Vector2(13, 13)
 	_em.draw_circle(c, 18, Desenho.TINTA, true, -1, true)
@@ -183,7 +184,7 @@ func _moldura(id: String, nome: String, r: Rect2, acesa: bool) -> void:
 		_em.draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(98, 102)), false)
 	else:
 		_em.draw_texture_rect(retratos[id], Rect2(r.position + Vector2(5, 6), Vector2(98, 98)), false)
-	_texto(letra, r.position + Vector2(0, 129), nome, 19 if nome.length() < 12 else 16, Desenho.TINTA, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_texto(letra, r.position + Vector2(0, 129), nome, CartaMenu.corpo(nome, r.size.x - 14, 19), Desenho.TINTA, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _energia(r: Rect2) -> void:
 	_placa(r)

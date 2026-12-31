@@ -19,6 +19,10 @@ void fragment(){
 	float eq = UV2.x;
 	if (chave) eq = max(eq, smoothstep(0.25, 0.55, (c.b - c.r) / (c.b + 0.001))); // na textura, o azul vivo é a cor da equipa
 	float l = max(c.r, max(c.g, c.b));
+	if (chave) { // nas beiras do desenho sobra azul da textura: passa também para a cor da equipa, senão fica roxo no laranja
+		float x = max(0.0, c.b - c.g);
+		c = vec3(c.r, c.g, c.b - x) + equipa * 1.25 * x;
+	}
 	c = mix(c, equipa * l * 1.25, eq);
 	float br = 1.0 - UV2.y;
 	ALBEDO = c * mix(0.3, 1.0, COLOR.a);

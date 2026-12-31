@@ -17,6 +17,8 @@ const FURIA := 3.0         # segundos que o manguito deixa os inimigos atrás de
 const LANCO := 0.4         # segundos entre o Baleeiro armar o braço e o arpão acertar
 const PUXAO := 9.0         # casas por segundo de quem vem pela corda
 const PASSO_RASTO := 0.7   # casas entre dois bocados de queijo no chão
+const DESVIO := 0.05       # casas por passo com que quem anda contorna quem tem à frente
+const ENCHENTE := 0.06     # casas por passo com que a maré a subir leva as tropas para a margem
 const EXTRA := 90.0  # minuto e meio final, com energia a dobrar
 const MAX_ENERGIA := 10.0
 const MARE_BAIXA := 20.0
@@ -226,10 +228,13 @@ func _agir(u: Tropa) -> void:
 	u.golpe = maxf(0, u.golpe - PASSO)
 	u.dor = maxf(0, u.dor - PASSO)
 	u.queima = maxf(0, u.queima - PASSO)
+	u.rodeio = maxf(0, u.rodeio - PASSO)
 	if u.vida <= 0:
 		return
 	if u.tipo == "castelo" and not castelo_acordado[u.lado]:
 		return  # só defende depois de cair uma das guaritas
+	if _na_enchente(u):
+		return
 	if u.chegada > 0:
 		u.chegada -= PASSO
 		return
@@ -276,8 +281,21 @@ func _agir(u: Tropa) -> void:
 	var destino := _caminho(u, g)
 	if u.d.get("balanco", false):
 		u.balanco = minf(1.0, u.balanco + PASSO * 0.4)
+	u.rumo = u.pos.direction_to(destino)
 	u.pos = u.pos.move_toward(destino, u.d.vel * u.passada() * PASSO)
 	u.anda = true
+
+## A maré subiu com a tropa a meio do banco de areia: a água leva-a para a margem mais próxima. Devolve se vai na água.
+func _na_enchente(u: Tropa) -> bool:
+	if u.edificio or u.voa() or u.puxado or u.nevoa > 0 or _margem(u.pos.x) != 0 or mare_baixa():
+		return false
+	var c := _passagem(u.pos.y)
+	if not c.is_empty() and not c.mare:
+		return false  # vai numa ponte
+	u.rumo = Vector2(-1.0 if u.pos.x < L / 2 else 1.0, 0)
+	u.pos.x = move_toward(u.pos.x, MARGEM_E if u.rumo.x < 0 else MARGEM_D, ENCHENTE)
+	u.anda = true
+	return true
 
 ## Agarrado por um Forcado. Solta-se quando passa o tempo ou quando cai quem o agarra.
 func _preso(u: Tropa) -> bool:
@@ -483,34 +501,52 @@ static func _alcanca(d: Dictionary, e: Tropa) -> bool:
 static func _margem(x: float) -> int:
 	return -1 if x <= MARGEM_E else (1 if x >= MARGEM_D else 0)
 
+## A ponte ou o banco de areia que passa nesta altura do campo, ou nada se ali só houver água.
+static func _passagem(y: float) -> Dictionary:
+	for c in PASSAGENS:
+		if absf(y - c.y) <= c.meia + 0.05:
+			return c
+	return {}
+
 ## O rio só se passa pelas pontes ou, na maré baixa, pelo banco de areia.
 func _caminho(u: Tropa, g: Tropa) -> Vector2:
 	if u.voa():
 		return g.pos
 	var a := _margem(u.pos.x)
 	var b := _margem(g.pos.x)
-	if a != 0 and a == b:
-		return g.pos
 	if a == 0:
-		if b == 0 and absf(g.pos.y - u.pos.y) < 2:
-			return g.pos
-		var para := b if b != 0 else (-1 if u.lado == 1 else 1)
-		return Vector2(MARGEM_E - 0.2 if para < 0 else MARGEM_D + 0.2, u.pos.y)
+		if b == 0:
+			if _passagem(g.pos.y) == _passagem(u.pos.y):
+				return g.pos
+			b = -1 if u.pos.x < L / 2 else 1  # o alvo está noutra ponte: sai desta pelo lado mais perto
+		return Vector2(MARGEM_E - 0.2 if b < 0 else MARGEM_D + 0.2, u.pos.y)
 	var ca := MARGEM_E if a < 0 else MARGEM_D
+	if a == b:
+		if absf(g.pos.y - u.pos.y) > 0.6 and absf(g.pos.x - ca) < 0.2:
+			return Vector2(ca + a * 0.2, g.pos.y)  # vai por terra, sem pisar a beira da água
+		return g.pos
 	var la := MARGEM_D if a < 0 else MARGEM_E
-	var melhor: Dictionary = PASSAGENS[0]
-	var md := INF
+	var melhor := {}
 	var baixa := mare_baixa()
-	for c in PASSAGENS:
-		if c.mare and not baixa:
-			continue
-		var dist: float = u.pos.distance_to(Vector2(ca, c.y)) + g.pos.distance_to(Vector2(la, c.y))
-		if dist < md:
-			md = dist
-			melhor = c
-	if absf(u.pos.y - melhor.y) < melhor.meia * 0.75 and absf(u.pos.x - ca) < 0.6:
+	if b == 0:  # o alvo está a meio do rio: só serve a passagem dele
+		melhor = _passagem(g.pos.y)
+		if melhor.is_empty() or melhor.mare and not baixa:
+			return Vector2(ca + a * 0.15, g.pos.y)  # espera-o na margem
+	else:
+		var md := INF
+		for c in PASSAGENS:
+			if c.mare and not baixa:
+				continue
+			var dist: float = u.pos.distance_to(Vector2(ca, c.y)) + g.pos.distance_to(Vector2(la, c.y))
+			if dist < md:
+				md = dist
+				melhor = c
+	var beira := absf(u.pos.x - ca)
+	# quem já ia a entrar só volta a alinhar-se se o empurrarem bem para fora da entrada
+	var folga: float = melhor.meia + 0.2 if u.rumo.x * -a > 0.9 else melhor.meia * 0.75
+	if absf(u.pos.y - melhor.y) <= folga and beira < 0.6:
 		return Vector2(la - a * 0.3, u.pos.y)
-	return Vector2(ca + a * 0.15, melhor.y + clampf(u.pos.y - melhor.y, -melhor.meia * 0.6, melhor.meia * 0.6))
+	return Vector2(ca + a * minf(beira, 0.15), melhor.y + clampf(u.pos.y - melhor.y, -melhor.meia * 0.6, melhor.meia * 0.6))
 
 func _bater(u: Tropa, g: Tropa) -> void:
 	var dano: float = u.d.dano * (2.0 if u.balanco > 0.9 else 1.0)
@@ -636,8 +672,14 @@ func _afastar() -> void:
 				var u := b if a.edificio else a
 				var fora := n if a.edificio else -n
 				var volta := signf(fora.y) if absf(fora.y) > 0.01 else (1.0 if u.id % 2 else -1.0)
+				var e := a if a.edificio else b
 				u.pos += fora * falta
-				if u.anda:
+				if u.anda and u.rodeio <= 0:
+					_entalado(u, e)
+				if u.rodeio > 0:
+					if u.rodeia == e:
+						u.pos += fora.orthogonal() * u.sentido * 0.07
+				elif u.anda:
 					u.pos.y += volta * 0.03
 			else:
 				var ma := raio * raio
@@ -645,16 +687,39 @@ func _afastar() -> void:
 				var k := minf(falta, 0.12) / (ma + mb)
 				a.pos -= n * k * mb
 				b.pos += n * k * ma
+				# de frente ninguém passava: quem anda contorna quem tem à frente, e o mais leve é o que mais se desvia
+				var contra := maxf(n.dot(a.rumo) if a.anda else 0.0, -n.dot(b.rumo) if b.anda else 0.0)
+				if contra > 0.3 and not (a.anda and b.anda and a.rumo.dot(b.rumo) > 0.3):  # quem segue no mesmo sentido vai em fila
+					var frente := a.rumo if a.anda else -b.rumo
+					var lado := n.orthogonal() * (-1.0 if frente.cross(n) >= 0 else 1.0)
+					var desvio := lado * DESVIO * contra / (ma + mb)
+					a.pos -= desvio * mb
+					b.pos += desvio * ma
 	for u in tropas:
 		if u.edificio:
 			continue
 		u.pos = u.pos.clamp(Vector2(0.3, 0.3), Vector2(L - 0.3, A - 0.3))
-		if not u.voa() and _margem(u.pos.x) == 0:
+		if not u.voa() and not u.puxado and _margem(u.pos.x) == 0:
 			_segurar_na_passagem(u)
+
+## Entre dois edifícios encostados não há passagem: escolhe um e dá-lhe a volta pelo lado de fora.
+func _entalado(u: Tropa, e: Tropa) -> void:
+	for o in tropas:
+		if o.edificio and o != e and o.vida > 0 and o.pos.distance_to(u.pos) < o.raio + u.raio + 0.05 and o.pos.distance_to(e.pos) < o.raio + e.raio + u.raio * 2:
+			u.rodeia = e if e.raio >= o.raio else o
+			var outro := o if u.rodeia == e else e
+			var fora := u.rodeia.pos.direction_to(u.pos)
+			u.sentido = 1.0 if fora.orthogonal().dot(u.pos - outro.pos) > 0 else -1.0
+			u.rodeio = 4.0
+			return
 
 func _segurar_na_passagem(u: Tropa) -> void:
 	for c in PASSAGENS:
 		var fora: float = absf(u.pos.y - c.y)
+		if c.mare and fora <= c.meia + 0.4 and not mare_baixa():
+			if minf(u.pos.x - MARGEM_E, MARGEM_D - u.pos.x) > ENCHENTE:
+				return  # apanhado a meio: a enchente leva-o
+			break  # empurrado para a beira da água: volta logo para a margem
 		if fora <= c.meia:
 			return
 		if fora <= c.meia + 0.4:

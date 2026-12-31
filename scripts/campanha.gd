@@ -89,6 +89,10 @@ func proximo() -> int:
 			return t
 	return fim_da_arena(arena()) if recorde < META else 0
 
+## Taças que se perdem com uma derrota. Nenhuma, se já se está no fundo da arena ou se se chegou à meta.
+func perda() -> int:
+	return 0 if completa() else tacas - maxi(tacas - DERROTA, ARENAS[arena()])
+
 ## Acerta as contas no fim de uma partida (0 ganhaste, 1 perdeste, -1 empate), guarda, e diz o que mudou.
 func acabar(vencedor: int) -> Dictionary:
 	var antes := tacas
@@ -98,7 +102,7 @@ func acabar(vencedor: int) -> Dictionary:
 		if vencedor == 0:
 			tacas = mini(tacas + VITORIA, META)
 		elif vencedor == 1:
-			tacas = maxi(tacas - DERROTA, ARENAS[de])
+			tacas -= perda()
 	recorde = maxi(recorde, tacas)
 	var cartas := []
 	for t in PREMIOS:

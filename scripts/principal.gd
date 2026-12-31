@@ -103,8 +103,7 @@ func _na_arena(qual: int, menu: Callable) -> void:
 				await get_tree().process_frame
 			if pedido != _pedido:  # entretanto pediu-se outra
 				return
-			arena.cenario.vestir(qual)
-			await Preparacao.mostrar(arena, qual)
+			await Preparacao.trocar(arena, qual)
 			if pedido != _pedido:
 				return
 		arena.cenario.largar_outras()
@@ -245,6 +244,13 @@ func _pausa() -> void:
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_APPLICATION_FOCUS_OUT and a_jogar:
 		_pausa()
+	elif que == NOTIFICATION_WM_CLOSE_REQUEST and _a_meio_da_campanha():
+		em_campanha = false  # para só contar uma vez
+		progresso.acabar(1)
+
+## Também com a partida em pausa.
+func _a_meio_da_campanha() -> bool:
+	return em_campanha and mao.p != null and not p.acabou
 
 func _continuar() -> void:
 	menus.fechar()
@@ -263,7 +269,7 @@ func _final() -> void:
 	else:
 		menus.final(p)
 
-## Sair a meio de uma partida da campanha conta como derrota.
+## Sair a meio de uma partida da campanha conta como derrota, pelo menu ou a fechar a janela.
 func _desistir() -> void:
 	progresso.acabar(1)
 	_campanha()
@@ -320,9 +326,12 @@ func _escolher(i: int) -> void:
 func _largar(q: Vector2) -> void:
 	var i: int = mao.escolhida
 	var onde := arena.casa(q)
-	if i < 0 or not Rect2(0, 0, Partida.L, Partida.A).has_point(onde):
+	if i < 0 or mao.carta_em(q) >= 0:  # voltar a pousá-la na mão não é engano
 		return
-	if p.energia[0] < Cartas.CARTAS[p.mao[0][i]].custo:
+	if not Rect2(0, 0, Partida.L, Partida.A).has_point(onde):
+		sons.tocar("erro")
+		mao.avisar("Larga a carta dentro do campo")
+	elif p.energia[0] < Cartas.CARTAS[p.mao[0][i]].custo:
 		sons.tocar("erro")
 		mao.avisar("Ainda não tens energia que chegue")
 	elif licao != null and licao.recusa(p.mao[0][i], onde) != "":
@@ -342,6 +351,13 @@ func _jogar(i: int, onde: Vector2) -> bool:
 		licao.jogou(qual, onde)
 	return true
 
+## Carta da mão a que corresponde a tecla, em cima das letras ou no teclado numérico; -1 se nenhuma.
+func _casa_da_tecla(tecla: int) -> int:
+	for primeira in [KEY_1, KEY_KP_1]:
+		if tecla >= primeira and tecla < primeira + 4:
+			return tecla - primeira
+	return -1
+
 func _unhandled_input(e: InputEvent) -> void:
 	if filme != null and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		filme.acabar()
@@ -357,8 +373,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				_pausa()
 			else:
 				menus.recuar()
-		elif a_jogar and e.keycode >= KEY_1 and e.keycode < KEY_1 + p.mao[0].size():
-			_escolher(e.keycode - KEY_1)
+		elif a_jogar:
+			var i := _casa_da_tecla(e.keycode)
+			if i >= 0 and i < p.mao[0].size():
+				_escolher(-1 if i == mao.escolhida else i)  # a mesma tecla outra vez larga a carta
 	if not a_jogar or not (e is InputEventMouseButton):
 		return
 	if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:

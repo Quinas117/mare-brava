@@ -195,7 +195,7 @@ func opcoes(voltar: Callable) -> void:
 	var sair := func():
 		sons.guardar()
 		voltar.call()
-	_abrir(0.5, sair)
+	_abrir(0.56, sair)
 	coluna.size.x = 500
 	_titulo("Opções", 52)
 	for x in [["Música", "Musica"], ["Efeitos", "Efeitos"], ["Vozes", "Vozes"]]:
@@ -246,15 +246,27 @@ func pausa(p: Partida, da_campanha := false) -> void:
 	_coroas(p, false)
 	_espaco(6)
 	_primeiro = _botao("Continuar", seguir, "Principal")
+	var voltar := pausa.bind(p, da_campanha)
 	if not da_campanha:
-		_botao("Recomeçar", func(): jogar.emit(nivel))
-	_botao("Opções", opcoes.bind(pausa.bind(p, da_campanha)))
+		_botao("Recomeçar", _confirmar.bind("Recomeçar?", "A partida que tens a meio perde-se.", "Recomeçar", func(): jogar.emit(nivel), voltar))
+	_botao("Opções", opcoes.bind(voltar))
 	if not da_campanha:
 		_botao("Menu inicial", func(): inicio.emit())
-	elif progresso.completa():
-		_botao("Desistir", func(): desistir.emit())
 	else:
-		_botao("Desistir e perder %d taças" % (progresso.tacas - maxi(progresso.tacas - Campanha.DERROTA, Campanha.ARENAS[progresso.arena()])), func(): desistir.emit())
+		var perde := progresso.perda()
+		var quantas := "%d taça%s" % [perde, "" if perde == 1 else "s"]
+		_botao("Desistir e perder " + quantas if perde > 0 else "Desistir",
+			_confirmar.bind("Desistir?", "A partida conta como derrota.\nPerdes %s." % quantas if perde > 0 else "A partida conta como derrota.\nNão perdes taças.", "Desistir", func(): desistir.emit(), voltar))
+	_mostrar()
+
+## Pergunta antes de deitar fora uma partida. O que não estraga nada é o que fica escolhido, e o Esc volta atrás.
+func _confirmar(pergunta: String, texto: String, sim: String, faz: Callable, voltar: Callable) -> void:
+	_abrir(0.445, voltar)
+	_titulo(pergunta, 68)
+	_texto(texto, 23)
+	_espaco(6)
+	_primeiro = _botao("Voltar à pausa", voltar, "Principal")
+	_botao(sim, faz)
 	_mostrar()
 
 func final(p: Partida) -> void:
@@ -286,7 +298,7 @@ func campanha() -> void:
 			o_que = "ganhares a carta %s" % Cartas.CARTAS[Campanha.PREMIOS[falta]].nome
 		elif falta < Campanha.META:
 			o_que = "subires à Arena %d" % (progresso.arena() + 2)
-		_texto("Faltam %d taças para %s. Ganhar dá %d, perder tira %d." % [falta - progresso.tacas, o_que, Campanha.VITORIA, Campanha.DERROTA], 21)
+		_texto("Faltam %d taças para %s.\nGanhar dá %d, perder tira %d." % [falta - progresso.tacas, o_que, Campanha.VITORIA, Campanha.DERROTA], 21)
 	_primeiro = _botao("Jogar em mar %s" % MARES[progresso.nivel()][0].to_lower(), func(): jogar_campanha.emit(), "Principal")
 	mare.agitar(MARES[progresso.nivel()][2])
 	var r := BaralhoResumo.new(progresso.baralho, retratos)
@@ -341,10 +353,12 @@ func novidades(r: Dictionary) -> void:
 		abrir_campanha.emit()
 
 func _arena_nova(qual: int, seguir: Callable) -> void:
-	_abrir(0.445, seguir)
+	var nome: String = Arenas.DADOS[qual].nome
+	var larg := TITULO.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
+	_abrir(maxf(0.445, (X + larg + 130) / 1280), seguir)  # a água vai até onde o nome precisar
 	_texto("Subiste de arena", 26).add_theme_color_override("font_color", Desenho.ESPUMA)
 	_titulo("Arena %d" % (qual + 1), 92)
-	_titulo(Arenas.DADOS[qual].nome, 52).add_theme_color_override("font_color", Desenho.SOL)
+	_titulo(nome, 52).add_theme_color_override("font_color", Desenho.SOL)
 	_texto("Chegaste às %d taças. A partir daqui já não desces desta arena, mesmo que percas." % Campanha.ARENAS[qual], 21)
 	_espaco(6)
 	_primeiro = _botao("Continuar", seguir, "Principal")
