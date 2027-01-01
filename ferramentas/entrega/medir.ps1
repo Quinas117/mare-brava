@@ -11,7 +11,7 @@ foreach ($q in $Quais) {
   foreach ($vez in 1,2) {
     Start-Process $exe -ArgumentList "--audio-driver","Dummy","--","--prova"
     $inicio = Get-Date; $parado = 0
-    while ($parado -lt 6 -and ((Get-Date) - $inicio).TotalSeconds -lt 330) {
+    while ($parado -lt 6 -and ((Get-Date) - $inicio).TotalSeconds -lt 450) {
       Start-Sleep -Milliseconds 700
       $ps = Get-Process | Where-Object { $_.Path -eq $exe }
       if (-not $ps) { $parado++; continue }
@@ -26,5 +26,8 @@ foreach ($q in $Quais) {
     "--- fim da abertura $vez" | Out-File $csv -Append -Encoding utf8
   }
   Copy-Item (Join-Path $dados "medidas.txt") (Join-Path $Raiz "medidas-$q.txt")
+  New-Item -ItemType Directory -Force (Join-Path $Raiz "imagens-$q") | Out-Null
+  Copy-Item (Join-Path $dados "*.png") (Join-Path $Raiz "imagens-$q")
+  Compress-Archive (Join-Path $dados "shader_cache\*") (Join-Path $Raiz "efeitos-$q.zip") -Force
 }
 "acabou" | Out-File (Join-Path $Raiz "acabou.txt")
