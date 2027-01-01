@@ -637,7 +637,7 @@ class Veu extends Control:
 ## Uma peça do tabuleiro: carrega-se nela ou na placa com o nome. A figura é desenhada em 3D, no castelo.
 class BotaoPeca extends Button:
 	## Meia largura e altura da figura por cima da base, em píxeis.
-	const TAMANHOS := {"Jogar": [75, 165], "Campanha": [64, 150], "Baralho": [55, 140], "Aprender": [60, 104], "Opções": [60, 74], "Sair": [45, 104]}
+	const TAMANHOS := {"Jogar": [75, 165], "Campanha": [64, 150], "Baralho": [55, 140], "Aprender": [60, 104], "Opções": [60, 68], "Sair": [45, 104]}
 	var nome := ""
 	var _c: Campanha
 	var _letra := 20
@@ -655,7 +655,7 @@ class BotaoPeca extends Button:
 		var meia: float = maxf(TAMANHOS[nome][0], larg / 2 + 6)
 		var alta: float = TAMANHOS[nome][1]
 		var placa := _letra * 1.4 + (0.0 if c == null else 21.0)
-		var de := -4.0 if nome == "Jogar" else 5.0
+		var de := -7.0 if nome == "Jogar" else 5.0
 		position = (base - Vector2(meia, alta)).round()
 		size = Vector2(meia * 2, alta + de + placa + 6).round()
 		_placa = Rect2(meia - larg / 2, alta + de, larg, placa)

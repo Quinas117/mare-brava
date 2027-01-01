@@ -10,11 +10,11 @@ const CASA := 0.15
 const CAMARA := [Vector3(0, 2.12, 3.25), Vector3(0, 1.085, 0.0), 27.6]  # de onde, para onde e a abertura
 ## Peças que são botões: figura, coluna, linha, tamanho, rumo em graus e raio da base.
 const PECAS := {
-	"Jogar": ["galo", 3.5, 2.6, 0.285, 52, 0.088],
+	"Jogar": ["galo", 3.5, 2.1, 0.285, 52, 0.088],
 	"Campanha": ["caravela", 1.12, 3.3, 0.180, 40, 0.078],
 	"Baralho": ["padeira", 5.88, 3.3, 0.175, -10, 0.072],
 	"Aprender": ["mister", 0.25, 7.0, 0.105, 12, 0.060],
-	"Opções": ["eletrico", 3.5, 7.0, 0.078, 62, 0.070],
+	"Opções": ["eletrico", 3.5, 7.15, 0.070, 62, 0.070],
 	"Sair": ["sebastiao", 6.75, 7.0, 0.105, -12, 0.060],
 }
 ## Peças paradas, talhadas em marfim ou pintadas de bordô: figura, coluna, linha, tamanho, rumo e se é de marfim.

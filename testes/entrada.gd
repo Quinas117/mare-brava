@@ -78,6 +78,9 @@ func _correr() -> void:
 	await _ate(func() -> bool: return j.menus.mare.cobertura < -0.1)
 	_ver(root.gui_get_focus_owner() == _peca("Jogar") and j.castelo._escolhida == "Jogar", "com o Jogar escolhido")
 	await _foto("menu")
+	if OS.get_cmdline_user_args().has("so"):   # só a imagem do menu
+		quit()
+		return
 	_tecla(KEY_RIGHT)
 	await process_frame
 	_ver(j.castelo._escolhida == "Baralho", "a seta passa ao Baralho, e é a Padeira que se mexe")
