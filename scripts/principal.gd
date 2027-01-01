@@ -1,6 +1,9 @@
 extends Node
 ## Liga tudo: menus, rato e teclado, e o relógio da partida.
 
+## Figuras ao lado dos menus da campanha: carta, equipa, sítio e rumo.
+const MONTRA := [["adamastor", 0, 21.6, 6.4, -75], ["craque", 0, 19.6, 10.6, -65], ["padeira", 1, 23.7, 11.2, -112], ["galo", 0, 21.5, 12.2, -60], ["viriato", 1, 24.6, 7.6, -115], ["fadista", 0, 18.6, 7.6, -65]]
+
 var p: Partida
 var ia: Adversario
 var nivel := "calmo"
@@ -17,6 +20,7 @@ var premida := Vector2.ZERO
 var arrasta := false
 var preparacao := Preparacao.new()
 var qualidade := Qualidade.new()
+var castelo: Castelo  # a cena do menu inicial
 var letra: Font = preload("res://fontes/texto.woff2")
 
 @onready var sons: Sons = $Sons
@@ -31,7 +35,12 @@ func _ready() -> void:
 	var opcoes := ConfigFile.new()
 	if opcoes.load(Sons.FICHEIRO) == OK and bool(opcoes.get_value("ecra", "inteiro", false)):
 		menus.por_ecra_inteiro(true)
+	castelo = Castelo.new(arena)
+	add_child(castelo)
+	Castelo.pedir()
 	add_child(qualidade)
+	qualidade.castelo = castelo.ambiente
+	menus.castelo = castelo
 	qualidade.montar(arena.cenario)
 	qualidade.rotulo.add_theme_font_override("font", letra)
 	$Interface.add_child(qualidade.rotulo)
@@ -58,21 +67,68 @@ func _ready() -> void:
 	if estreia:
 		_parar()
 	else:
-		_menu_inicial()
-	if ecra:
+		menus.inicial()
+	castelo.mudou.connect(_ouvir_castelo)
+	if not ecra:
+		castelo.montar()
+		castelo.mostrar(true)
+	else:
 		add_child(preparacao)
+		preparacao.castelo = castelo
+		preparacao.fica_no_castelo = not estreia
 		preparacao.pronta.connect(_apresentar if estreia else menus.descobrir)
 		preparacao.montar(arena, letra)
 
 func _menu_inicial() -> void:
 	_parar()
-	_na_arena(0, menus.inicial)
+	_pedido += 1
+	if not castelo.a_vista:
+		if not Preparacao.imediata:
+			var pedido := _pedido
+			menus.tapar()
+			await get_tree().create_timer(0.5).timeout
+			if pedido != _pedido:  # entretanto pediu-se outra coisa
+				return
+		arena.limpar()
+		arena.cenario.vestir(0)
+		arena.cenario.largar_outras()
+		castelo.mostrar(true)
+		await _assentar()
+	menus.inicial()
+
+## Umas imagens com o ecrã tapado, para a luz da cena nova assentar e a água não dar soluços.
+func _assentar() -> void:
+	if not Preparacao.imediata:
+		for i in 12:
+			await get_tree().process_frame
+
+## Passa do castelo para a arena, por trás da água. Falso se entretanto se pediu outra coisa.
+func _sair_do_castelo() -> bool:
+	if not castelo.a_vista:
+		return true
+	_pedido += 1
+	var pedido := _pedido
+	if not Preparacao.imediata:
+		menus.tapar()
+		await get_tree().create_timer(0.5).timeout
+		if pedido != _pedido:
+			return false
+	castelo.mostrar(false)
+	await _assentar()
+	return pedido == _pedido
+
+func _ouvir_castelo(sim: bool) -> void:
+	if is_instance_valid(preparacao) and preparacao.is_processing():  # ainda atrás da cortina
+		return
+	sons.ambiente(arena.cenario.arena)
+	if sim:  # dentro do castelo ouve-se o mar, mas não as gaivotas
+		sons.gaivotas = false
 
 func _campanha() -> void:
 	_parar()
-	_na_arena(progresso.arena(), menus.campanha)
+	_na_arena(progresso.arena(), menus.campanha, true)
 
-## Acaba a partida que houver e põe as figuras em pose por trás dos menus.
+## Acaba a partida que houver.
 func _parar() -> void:
 	a_jogar = false
 	qualidade.relatar()
@@ -86,33 +142,42 @@ func _parar() -> void:
 	$Interface.visible = false
 	$Interface/Barras.visiveis = false
 	arena.cenario.enquadrar(true)
-	_montra()
 
 ## Mostra um menu por cima de uma arena. Se for preciso trocá-la, a maré tapa o ecrã enquanto muda.
-func _na_arena(qual: int, menu: Callable) -> void:
+func _na_arena(qual: int, menu: Callable, com_figuras := false) -> void:
 	_pedido += 1
 	var pedido := _pedido
-	if arena.cenario.arena != qual:
+	if castelo.a_vista or arena.cenario.arena != qual:
 		if Preparacao.imediata:
+			castelo.mostrar(false)
 			arena.cenario.vestir(qual)
 		else:
-			Realista.pedir(qual)
+			var nova := arena.cenario.arena != qual
+			if nova:
+				Realista.pedir(qual)
+			Gente.pedir(MONTRA.map(func(x: Array) -> String: return x[0]))
 			menus.tapar()
 			await get_tree().create_timer(0.5).timeout
-			while Realista.a_ler(qual):
+			while nova and Realista.a_ler(qual) or Gente.a_ler(MONTRA.map(func(x: Array) -> String: return x[0])):
 				await get_tree().process_frame
 			if pedido != _pedido:  # entretanto pediu-se outra
 				return
-			await Preparacao.trocar(arena, qual)
+			castelo.mostrar(false)
+			if nova:
+				await Preparacao.trocar(arena, qual)
+			else:
+				await _assentar()
 			if pedido != _pedido:
 				return
 		arena.cenario.largar_outras()
 		sons.ambiente(qual)
+	if com_figuras:
+		_montra()
 	menu.call()
 
-## Algumas figuras em pose, ao lado do menu.
+## Algumas figuras em pose, ao lado dos menus que têm a arena por trás.
 func _montra() -> void:
-	for x in [["adamastor", 0, 21.6, 6.4, -75], ["craque", 0, 19.6, 10.6, -65], ["padeira", 1, 23.7, 11.2, -112], ["galo", 0, 21.5, 12.2, -60], ["viriato", 1, 24.6, 7.6, -115], ["fadista", 0, 18.6, 7.6, -65]]:
+	for x in MONTRA:
 		var u := p._nova(x[0], Cartas.CARTAS[x[0]], x[1], Vector2(x[2], x[3]))
 		u.pose = deg_to_rad(x[4])
 
@@ -140,6 +205,8 @@ func _palco(nova: Partida) -> void:
 	arena.carta = ""
 	arena.limpar()
 	arena.cenario.vestir(0)
+	if castelo.a_vista:
+		castelo.mostrar(false)
 	sons.gaivotas = true
 	p = nova
 	arena.p = p
@@ -155,6 +222,8 @@ func _filmar(planos: Array, depois: Callable) -> void:
 		depois.call())
 
 func _licao() -> void:
+	if not await _sair_do_castelo():
+		return
 	em_campanha = false
 	var nova := Licao.new()
 	_palco(nova.p)
@@ -200,8 +269,10 @@ func _fim_licao() -> void:
 	arena.recolher_tropas()
 	mao.p = null
 	menus.descobrir()
+	Gente.pedir(MONTRA.map(func(x: Array) -> String: return x[0]))
 	_filmar(Guiao.FECHO, func():
 		_parar()
+		_montra()
 		menus.fim_licao())
 
 func _comecar(qual: String) -> void:
@@ -213,6 +284,8 @@ func _comecar_campanha() -> void:
 	_iniciar(progresso.nivel(), progresso.baralho, progresso.cartas_do_bot())
 
 func _iniciar(qual: String, baralho: Array, do_bot: Array) -> void:
+	if not await _sair_do_castelo():
+		return
 	_largar_licao()
 	menus.fechar()
 	$Interface.visible = true
@@ -295,7 +368,9 @@ func _process(dt: float) -> void:
 			else:
 				_final()
 	arena.rato = get_viewport().get_mouse_position()
-	if a_jogar or p.acabou or mao.p == null:
+	if castelo.a_vista:
+		castelo.avancar(dt)
+	elif a_jogar or p.acabou or mao.p == null:
 		arena.avancar(dt)
 	mao.avancar(dt)
 

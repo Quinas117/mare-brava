@@ -7,6 +7,7 @@ var falhas := 0
 var n := 0
 
 func _initialize() -> void:
+	RenderingServer.render_loop_enabled = false  # só conta a ordem das coisas; precisa de --fixed-fps
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sons.FICHEIRO))
 	root.disable_3d = true
 	_correr()
@@ -61,6 +62,7 @@ func _correr() -> void:
 	_esc()
 	_ver(j.a_jogar and j.licao != null, "e volta a ela")
 	j.sair_licao.pressed.emit()
+	await _ate(func() -> bool: return j.menus.aberto(), 100)  # o castelo aparece por trás da água
 	_ver(j.licao == null and j.menus.aberto(), "Sair da lição leva ao menu")
 	j.free()
 	await _abrir()

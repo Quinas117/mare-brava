@@ -225,7 +225,7 @@ func _correr() -> void:
 	await process_frame
 	var m: Menus = j.menus
 	await _setas("menu inicial")
-	print("título em ", m.coluna.get_child(0).global_position)
+	_ver(j.castelo.a_vista and not j.arena.visible, "o menu inicial é no castelo")
 	_esc()
 	_ver(_titulo() == "Maré Brava", "Esc no menu inicial não faz nada")
 	for x in [["aprender", m.aprender], ["opções", m.opcoes.bind(m.inicial)], ["baralho", m.escolher_baralho]]:

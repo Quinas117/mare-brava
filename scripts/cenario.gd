@@ -10,6 +10,7 @@ var _fixos := {}         # parte parada de cada arena já construída
 var _areia: MeshInstance3D
 var _peixes: MultiMeshInstance3D
 var mundo: WorldEnvironment
+var ar: Environment       # o das arenas; no menu inicial o mundo usa o do castelo
 var sol: DirectionalLight3D
 var _longe := {}         # o que só se vê nos menus
 var _abalo := 0.0
@@ -20,7 +21,7 @@ var plano := []        # onde está a câmara, para onde olha e a abertura, enqu
 var luz_do_ceu := 0.7:   # vem dos níveis gráficos; cada arena multiplica-a pela sua claridade
 	set(v):
 		luz_do_ceu = v
-		mundo.environment.ambient_light_energy = v * Arenas.DADOS[arena].get("claridade", 1.0)
+		ar.ambient_light_energy = v * Arenas.DADOS[arena].get("claridade", 1.0)
 ## O ar de origem. Cada arena muda o que quiser em "ar".
 const AR := {"tonemap_exposure": 0.95, "background_energy_multiplier": 1.0, "glow_intensity": 0.35, "sdfgi_energy": 1.0, "fog_enabled": false, "fog_light_color": Color("cfdceb"), "fog_density": 0.0012, "fog_sky_affect": 0.5}
 const CAMARA := Vector3(16, 43.1, 29.4)
@@ -80,7 +81,7 @@ func vestir(qual: int) -> void:
 	sol.light_color = d.sol
 	sol.light_energy = d.forca
 	for k in AR:
-		mundo.environment.set(k, d.get("ar", {}).get(k, AR[k]))
+		ar.set(k, d.get("ar", {}).get(k, AR[k]))
 	luz_do_ceu = luz_do_ceu
 
 ## Aproxima a câmara das figuras no menu e afasta-a para jogar.
@@ -135,7 +136,8 @@ static func sol_estudio() -> DirectionalLight3D:
 
 func _luz() -> void:
 	mundo = WorldEnvironment.new()
-	mundo.environment = Realista.ambiente()
+	ar = Realista.ambiente()
+	mundo.environment = ar
 	add_child(mundo)
 	sol = Realista.sol()
 	add_child(sol)
