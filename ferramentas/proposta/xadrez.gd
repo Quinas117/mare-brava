@@ -24,6 +24,8 @@ func _initialize() -> void:
 	root.add_child(mesa)
 	if modo == "noite":
 		_sala()
+		for m in mesa.get_children():
+			m.set_meta("sala", true)
 	else:
 		mesa.position = SITIO
 		cenario = Cenario.new()
@@ -125,7 +127,7 @@ func _torno(perfil: Array, lados := 48) -> ArrayMesh:
 func _moveis() -> void:
 	var nogueira := _tex("madeira", 1.6, Color(0.50, 0.33, 0.22))
 	var ouro := _mat(Color(0.86, 0.60, 0.22), 0.32, 0.9)
-	_caixa(Vector3(1.50, 0.05, 1.40), nogueira, Vector3(0, TAMPO - 0.025, 0))
+	_caixa(Vector3(1.44, 0.05, 1.34), nogueira, Vector3(0, TAMPO - 0.025, 0))
 	_pano()
 	for lado in [-1, 1]:
 		var c := Node3D.new()
@@ -155,9 +157,9 @@ func _pano() -> void:
 	for i in passos + 1:   # contorno retangular de cantos redondos
 		var x := TAU * i / passos
 		var q := Vector2(cos(x), sin(x))
-		var k := 1.0 / pow(pow(absf(q.x), 14.0) + pow(absf(q.y), 14.0), 1.0 / 14.0)
+		var k := 1.0 / pow(pow(absf(q.x), 26.0) + pow(absf(q.y), 26.0), 1.0 / 26.0)
 		volta.append(Vector2(q.x * k * lx, q.y * k * lz))
-	var alturas := [0.0, 0.004, 0.012, 0.03, 0.08, 0.16, 0.26, 0.36, 0.46, 0.56, 0.66, 0.75]
+	var alturas := [-1.0, 0.0, 0.004, 0.012, 0.03, 0.08, 0.16, 0.26, 0.36, 0.46, 0.56, 0.66, 0.75]
 	var andado := 0.0
 	for i in passos + 1:
 		var p: Vector2 = volta[i]
@@ -168,7 +170,11 @@ func _pano() -> void:
 			var d: float = alturas[j]
 			var f := smoothstep(0.02, 0.7, d)
 			var prega := (sin(andado * 42.0) + 0.5 * sin(andado * 19.0 + 1.3)) * 0.020 * f + 0.05 * f
-			var v := p * (0.985 if j == 0 else 1.0) + fora * prega
+			if d < 0:   # o meio do tampo
+				st.set_uv(Vector2(0, 0))
+				st.add_vertex(Vector3(0, TAMPO + 0.006, 0))
+				continue
+			var v := p * (0.985 if j == 1 else 1.0) + fora * prega
 			st.set_uv(Vector2(andado, d))
 			st.add_vertex(Vector3(v.x, TAMPO + 0.006 - d, v.y))
 	var na := alturas.size()
@@ -185,14 +191,12 @@ uniform sampler2D fio : hint_normal, repeat_enable, filter_linear_mipmap_anisotr
 void fragment(){ vec3 c = vec3(0.020,0.075,0.27); float d = UV.y;
 	float m = abs(fract(UV.x*16.0)-0.5)*2.0; float y = (d-0.20)/0.022;
 	float o = step(0.165,d)*step(d,0.170)+step(0.230,d)*step(d,0.235)+step(abs(y)+abs(m-0.5)*1.6,0.72)*step(0.16,abs(y)+abs(m-0.5)*1.6);
-	o = clamp(o,0.0,1.0); ALBEDO = mix(c, vec3(0.72,0.47,0.15), o); ROUGHNESS = mix(0.9,0.5,o); METALLIC = o*0.5;
+	o = clamp(o,0.0,1.0); if(d<0.003) o=0.0; ALBEDO = mix(c, vec3(0.72,0.47,0.15), o); ROUGHNESS = mix(0.9,0.5,o); METALLIC = o*0.5;
 	NORMAL_MAP = texture(fio, UV*7.0).xyz; NORMAL_MAP_DEPTH = 0.5; RIM = 0.25; RIM_TINT = 0.8; }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.set_shader_parameter("fio", Realista.tex("linho_nor_gl.jpg"))
 	_por(st.commit(), m, Vector3.ZERO)
-	var topo := _tex("linho", 7.0, Color(0.13, 0.27, 0.60))
-	_caixa(Vector3(1.508, 0.012, 1.408), topo, Vector3(0, TAMPO, 0))
 
 # --- tabuleiro e peças -----------------------------------------------------------
 
@@ -201,21 +205,21 @@ func casa(c: float, l: float) -> Vector3:   # coluna e linha de 0 a 7; a linha 7
 
 func _tabuleiro() -> void:
 	var moldura := _tex("madeira", 2.4, Color(0.34, 0.19, 0.11))
-	var ouro := _mat(Color(0.86, 0.60, 0.22), 0.32, 0.9)
+	var ouro := _mat(Color(0.86, 0.60, 0.22), 0.55, 0.9)
 	_caixa(Vector3(CASA * 8 + 0.11, 0.035, CASA * 8 + 0.11), moldura, Vector3(0, TAMPO + 0.022, 0))
 	_caixa(Vector3(CASA * 8 + 0.018, 0.037, CASA * 8 + 0.018), ouro, Vector3(0, TAMPO + 0.0225, 0))
 	var claro := _tex("lisa", 3.0, Color(1.0, 0.93, 0.78))
 	var escuro := _tex("madeira", 3.0, Color(0.30, 0.16, 0.10))
 	for i in 8:
 		for j in 8:
-			_caixa(Vector3(CASA - 0.002, 0.012, CASA - 0.002), claro if (i + j) % 2 else escuro, casa(i, j) - Vector3(0, 0.006, 0))
+			_caixa(Vector3(CASA + 0.0004, 0.012, CASA + 0.0004), claro if (i + j) % 2 else escuro, casa(i, j) - Vector3(0, 0.006, 0))
 	# os botões: figuras do jogo, pintadas, do lado do D. Afonso
-	_botao("Jogar", "craque", 3.5, 2.75, 0.235, 14)
-	_botao("Campanha", "caravela", 1.25, 3.3, 0.180, 40)
-	_botao("Baralho", "padeira", 5.75, 3.3, 0.175, -10)
-	_botao("Aprender", "mister", 0.45, 6.95, 0.110, 12)
+	_botao("Jogar", "galo", 3.5, 2.6, 0.285, 52)
+	_botao("Campanha", "caravela", 1.12, 3.3, 0.180, 40)
+	_botao("Baralho", "padeira", 5.88, 3.3, 0.175, -10)
+	_botao("Aprender", "mister", 0.25, 7.0, 0.105, 12)
 	_botao("Opções", "eletrico", 3.5, 7.0, 0.078, 62)
-	_botao("Sair", "sebastiao", 6.55, 6.95, 0.110, -12)
+	_botao("Sair", "sebastiao", 6.75, 7.0, 0.105, -12)
 	# os exércitos: marfim à esquerda, bordô à direita
 	var marfim := _mat(Color(0.86, 0.77, 0.60), 0.38, 0.0, 0.3)
 	var bordo := _mat(Color(0.30, 0.035, 0.06), 0.34, 0.0, 0.5)
@@ -225,9 +229,9 @@ func _tabuleiro() -> void:
 	_torre(7, 0, bordo)
 	_talhada("caretos", 6, 0.0, 0.128, -50, bordo)
 	_talhada("zepovinho", 7, 1.0, 0.115, -60, bordo)
-	for c in [[2, 0], [1, 1], [0, 2]]:
+	for c in [[2, 0], [1, 1]]:
 		_peao(c[0], c[1], marfim)
-	for c in [[5, 0], [6, 1], [7, 2], [7, 4]]:
+	for c in [[5, 0], [6, 1], [7, 2]]:
 		_peao(c[0], c[1], bordo)
 
 func _base(onde: Vector3, r: float, mat: Material) -> void:
@@ -237,7 +241,7 @@ func _botao(nome: String, tipo: String, c: float, l: float, k: float, rumo: floa
 	var onde := casa(c, l)
 	marcas[nome] = onde
 	var r: float = {"Jogar": 0.088, "Campanha": 0.078, "Baralho": 0.072, "Opções": 0.070}.get(nome, 0.060)
-	_base(onde, r, _mat(Color(0.90, 0.63, 0.22), 0.28, 0.95))
+	_base(onde, r, _mat(Color(0.90, 0.63, 0.22), 0.42, 0.95))
 	var f := _mini(tipo, 0, onde + Vector3(0, 0.030, 0), k, rumo)
 	var b: Node3D = f.get_node_or_null("Bola")
 	if b != null:
@@ -330,6 +334,52 @@ func _mao(s: Skeleton3D, l: String, dedos: Vector3, polegar: Vector3) -> void:
 	g.basis = para * de.inverse() * g.basis
 	s.set_bone_global_pose(s.find_bone("hand_" + l), g)
 
+## Metade da volta do pulso passa para o antebraço, para a manga não se torcer toda no punho.
+func _torce(s: Skeleton3D, l: String) -> void:
+	var mao := _g(s, "hand_" + l)
+	var ante := _g(s, "lowerarm_" + l)
+	var eixo := (mao.origin - ante.origin).normalized()
+	var r0 := s.get_bone_global_rest(s.find_bone("lowerarm_" + l)).basis
+	var r1 := s.get_bone_global_rest(s.find_bone("hand_" + l)).basis
+	var q := ((mao.basis * r1.inverse()) * (ante.basis * r0.inverse()).inverse()).get_rotation_quaternion()
+	var ang := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(eixo), q.w), -PI, PI)
+	_roda(s, "lowerarm_" + l, eixo, rad_to_deg(ang) * 0.55)
+	s.set_bone_global_pose(s.find_bone("hand_" + l), mao)
+
+func _rumo_ante(s: Skeleton3D, l: String) -> Vector3:
+	return (_g(s, "hand_" + l).origin - _g(s, "lowerarm_" + l).origin).normalized()
+
+func _ponta_dedo(s: Skeleton3D, d: String, l: String) -> Vector3:
+	var g := _g(s, "%s_03_%s" % [d, l])
+	var i := s.find_bone("%s_03_%s" % [d, l])
+	var de := (s.get_bone_global_rest(i).origin - s.get_bone_global_rest(s.get_bone_parent(i)).origin)
+	return g.origin + g.basis * s.get_bone_global_rest(i).basis.inverse() * de * 0.85
+
+## Leva a ponta de um dedo a um sítio, junta a junta. Os quatro dedos só dobram; o polegar roda à vontade.
+func _toca(s: Skeleton3D, d: String, l: String, alvo: Vector3) -> void:
+	var eixo := (_g(s, "index_01_" + l).origin - _g(s, "pinky_01_" + l).origin).normalized()
+	for volta in 30:
+		for k in [3, 2, 1]:
+			var o := "%s_0%d_%s" % [d, k, l]
+			var c := _g(s, o).origin
+			var de := _ponta_dedo(s, d, l) - c
+			var para := alvo - c
+			var e := eixo
+			if d != "thumb" and k > 1:
+				de -= e * de.dot(e)
+				para -= e * para.dot(e)
+			elif de.cross(para).length() > 1e-7:
+				e = de.cross(para).normalized()
+			_roda(s, o, e, clampf(rad_to_deg(de.signed_angle_to(para, e)), -7, 7) * [0.6, 0.8, 0.9][k - 1])
+	var falta := _ponta_dedo(s, d, l).distance_to(alvo)
+	if falta > 0.004:
+		print("dedo longe ", d, l, " ", falta)
+
+## Dobra cada dedo com ângulos próprios por falange.
+func _curva(s: Skeleton3D, l: String, d: String, graus: Array) -> void:
+	for i in 3:
+		_roda(s, "%s_0%d_%s" % [d, i + 1, l], _g(s, "index_01_" + l).origin - _g(s, "pinky_01_" + l).origin, graus[i] * (-1.0 if l == "l" else 1.0))
+
 ## Dobra os dedos à volta do eixo da mão. graus por falange.
 func _dedos(s: Skeleton3D, l: String, quais: Array, graus: float) -> void:
 	for d in quais:
@@ -369,18 +419,31 @@ func _gente() -> void:
 	_roda(s, "spine_01", Vector3(1, 0, 0), 12)
 	_roda(s, "spine_03", Vector3(1, 0, 0), 9)
 	var t := func(v: Vector3) -> Vector3: return af.transform.affine_inverse() * v
-	_braco(s, "r", t.call(Vector3(-0.52, 1.10, 0.16)), Vector3(-0.8, -1, 0.0))
-	_mao(s, "r", Vector3(0.10, -0.75, 0.65), Vector3(0.9, 0.1, 0.4))
-	_dedos(s, "r", ["index", "middle", "ring", "pinky"], 12)
+	# a mão direita pega num peão pelo pescoço, entre o polegar e dois dedos
 	var peao := _peao(0, 0, _mat(Color(0.86, 0.77, 0.60), 0.38, 0.0, 0.3))
-	var pega: Vector3 = (_g(s, "index_03_r").origin + _g(s, "thumb_03_r").origin + _g(s, "middle_03_r").origin) / 3
-	peao.position = af.transform * pega + Vector3(0.01, -0.095, 0)
-	_braco(s, "l", t.call(Vector3(-0.58, 1.10, -0.30)), Vector3(0.9, -1, -0.2))
-	_mao(s, "l", Vector3(-0.1, 0.35, 1), Vector3(1, 0.1, 0.1))
-	_dedos(s, "l", ["index", "middle", "ring", "pinky"], -6)
+	peao.position = Vector3(-0.435, 0.935, 0.20)
+	var pega := peao.position + Vector3(0, 0.086, 0)
+	_braco(s, "r", t.call(pega + Vector3(-0.084, 0.100, 0.012)), Vector3(-0.8, -1.0, 0.1))
+	_mao(s, "r", af.basis.inverse() * Vector3(0.90, -0.42, -0.04), af.basis.inverse() * Vector3(-0.10, -0.15, -0.97))
+	_torce(s, "r")
+	var ao := func(x: float, y: float, z: float) -> Vector3: return t.call(pega + Vector3(x, y, z))
+	_toca(s, "index", "r", ao.call(0.028, 0.004, -0.010))
+	_toca(s, "middle", "r", ao.call(0.025, -0.004, 0.016))
+	_toca(s, "thumb", "r", ao.call(-0.026, 0.000, -0.014))
+	_curva(s, "r", "ring", [58, 66, 36])
+	_curva(s, "r", "pinky", [62, 68, 38])
+	# a esquerda, aberta: "ó minha mãe!"
+	_braco(s, "l", t.call(Vector3(-0.62, 1.05, -0.22)), Vector3(0.9, -1, -0.2))
+	_mao(s, "l", _rumo_ante(s, "l") + Vector3(0, 0.12, 0), Vector3(1, 0.25, 0.1))
+	_torce(s, "l")
+	_curva(s, "l", "index", [4, 8, 5])
+	_curva(s, "l", "middle", [9, 11, 7])
+	_curva(s, "l", "ring", [14, 15, 9])
+	_curva(s, "l", "pinky", [12, 17, 10])
 	_olhar(s, t.call(Vector3(0.95, 1.28, 0.12)), 4)
 
 	var te: Node3D = Realista.figura("teresa", 1, true)
+	_acertar_teresa(te)
 	te.scale = Vector3.ONE * 1.06
 	mesa.add_child(te)
 	te.position = Vector3(1.06, 0, 0)
@@ -391,13 +454,185 @@ func _gente() -> void:
 	_roda(e, "spine_01", Vector3(1, 0, 0), 7)
 	_roda(e, "spine_03", Vector3(1, 0, 0), 5)
 	var u := func(v: Vector3) -> Vector3: return te.transform.affine_inverse() * v
-	_braco(e, "l", u.call(Vector3(0.50, 1.18, 0.20)), Vector3(0.7, -1, 0.0))
-	_mao(e, "l", Vector3(-0.12, 0.12, 1), Vector3(-0.5, 1, 0))
-	_dedos(e, "l", ["middle", "ring", "pinky"], 62)
-	_dedos(e, "l", ["index"], -14)
-	_braco(e, "r", u.call(Vector3(0.62, 0.845, -0.30)), Vector3(-1, -0.4, -0.3))
-	_mao(e, "r", Vector3(0.45, -0.10, 1), Vector3(0.8, 0.35, 0.1))
+	# a esquerda aponta ao filho: indicador esticado, os outros fechados e o polegar por cima
+	_braco(e, "l", u.call(Vector3(0.52, 1.17, 0.18)), Vector3(0.7, -1, 0.0))
+	_mao(e, "l", _rumo_ante(e, "l") + Vector3(0, 0.05, 0), Vector3(-0.6, 1, 0))
+	_torce(e, "l")
+	_curva(e, "l", "index", [2, 3, 2])
+	_punho(e, "l", ["middle", "ring", "pinky"])
+	# a direita, de punho fechado em cima da mesa
+	_braco(e, "r", u.call(Vector3(0.745, TAMPO + 0.046, -0.28)), Vector3(-1, -0.3, -0.5))
+	_mao(e, "r", te.basis.inverse() * Vector3(-1, -0.05, 0.12), te.basis.inverse() * Vector3(0.1, 0.35, 1))
+	_torce(e, "r")
+	_punho(e, "r", ["index", "middle", "ring", "pinky"])
 	_olhar(e, u.call(Vector3(-0.95, 1.36, 0.12)), -4)
+
+func _punho(s: Skeleton3D, l: String, quais: Array) -> void:
+	for d in quais:
+		_curva(s, l, d, [72, 88, 52] if d != "index" else [66, 82, 44])
+	var a2 := _g(s, "middle_02_" + l).origin
+	var a3 := _g(s, "middle_03_" + l).origin
+	var fora := (a2 - _g(s, "middle_01_" + l).origin).normalized()
+	_toca(s, "thumb", l, a2.lerp(a3, 0.45) + fora * 0.014)
+
+# --- acertos na roupa, para quem está sentado ------------------------------------
+
+## Alisa os vértices para que peso() dá mais do que zero e refaz-lhes as normais.
+func _alisar(arr: Array, peso: Callable, voltas: int) -> void:
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ids: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var no := {}
+	var de := PackedInt32Array()
+	de.resize(vs.size())
+	var pos := []
+	var ps := []
+	for i in vs.size():
+		var k := vs[i].snapped(Vector3.ONE * 0.00002)
+		if not no.has(k):
+			no[k] = pos.size()
+			pos.append(vs[i])
+			ps.append(peso.call(vs[i]))
+		de[i] = no[k]
+	var viz := {}
+	var tri := []
+	for j in range(0, ids.size(), 3):
+		var q := [de[ids[j]], de[ids[j + 1]], de[ids[j + 2]]]
+		if ps[q[0]] + ps[q[1]] + ps[q[2]] <= 0:
+			continue
+		tri.append(q)
+		for x in 3:
+			if not viz.has(q[x]):
+				viz[q[x]] = {}
+			viz[q[x]][q[(x + 1) % 3]] = 1
+			viz[q[x]][q[(x + 2) % 3]] = 1
+	for volta in voltas:
+		var novo := {}
+		for v in viz:
+			if ps[v] > 0:
+				var m := Vector3.ZERO
+				for w in viz[v]:
+					m += pos[w]
+				novo[v] = (pos[v] as Vector3).lerp(m / viz[v].size(), 0.6 * ps[v])
+		for v in novo:
+			pos[v] = novo[v]
+	var nn := {}
+	for q in tri:
+		var c: Vector3 = (pos[q[2]] - pos[q[0]]).cross(pos[q[1]] - pos[q[0]])
+		for x in q:
+			nn[x] = nn.get(x, Vector3.ZERO) + c
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in vs.size():
+		if ps[de[i]] > 0:
+			vs[i] = pos[de[i]]
+			ns[i] = ns[i].lerp((nn[de[i]] as Vector3).normalized(), minf(1.0, ps[de[i]] * 3.0)).normalized()
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_NORMAL] = ns
+
+func _mover(arr: Array, f: Callable) -> void:
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in vs.size():
+		vs[i] = f.call(vs[i])
+	arr[Mesh.ARRAY_VERTEX] = vs
+
+func _engordar(arr: Array, quanto: float) -> void:
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in vs.size():
+		vs[i] += ns[i] * quanto
+	arr[Mesh.ARRAY_VERTEX] = vs
+
+## Textura projetada pelos três eixos, triângulo a triângulo. Com vértices partilhados, as faces da costura saíam esticadas e sem malha.
+func _cubo(arr: Array, k: float) -> Array:
+	var ids: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n := ids.size()
+	var novo := []
+	novo.resize(Mesh.ARRAY_MAX)
+	for c in Mesh.ARRAY_MAX:
+		if arr[c] == null or c in [Mesh.ARRAY_INDEX, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TANGENT]:
+			continue
+		var passo: int = arr[c].size() / vs.size()
+		var x = arr[c].duplicate()
+		x.resize(n * passo)
+		for i in n:
+			for q in passo:
+				x[i * passo + q] = arr[c][ids[i] * passo + q]
+		novo[c] = x
+	var uv := PackedVector2Array()
+	var tg := PackedFloat32Array()
+	for j in range(0, n, 3):
+		var a0 := vs[ids[j]]
+		var nor := (vs[ids[j + 2]] - a0).cross(vs[ids[j + 1]] - a0).normalized()
+		var e := nor.abs().max_axis_index()
+		var u := Vector3(0, 0, 1) if e == 0 else Vector3(1, 0, 0)
+		var w := Vector3(0, 0, 1) if e == 1 else Vector3(0, 1, 0)
+		var s := signf(nor.cross(u).dot(w))
+		for q in 3:
+			var v := vs[ids[j + q]]
+			uv.append(Vector2(v.dot(u), -v.dot(w)) * k)
+			tg.append_array([u.x, u.y, u.z, s])
+	novo[Mesh.ARRAY_TEX_UV] = uv
+	novo[Mesh.ARRAY_TANGENT] = tg
+	return novo
+
+## O manto acaba no assento em vez de o atravessar.
+func _manto(arr: Array, assento: float) -> void:
+	_mover(arr, func(v: Vector3) -> Vector3:
+		if v.y < assento:
+			var f := assento - v.y
+			v.y = assento - 0.07 * (1.0 - exp(-f * 5.0)) - 0.35 * maxf(0.0, -v.z) * smoothstep(0.0, 0.06, f)
+		return v)
+
+func _acertar_teresa(f: Node3D) -> void:
+	var s := _esq(f)
+	for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
+		if m.name == "sombra":
+			continue
+		var nova := ArrayMesh.new()
+		for i in m.mesh.get_surface_count():
+			var nome: String = m.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
+			var arr: Array = m.mesh.surface_get_arrays(i)
+			match nome:
+				"obra-0-84-0-linho-6": _manto(arr, 0.775)
+				"obra-0-88-0-linho-14":   # véu, por cima das orelhas
+					_alisar(arr, func(v: Vector3) -> float: return smoothstep(0.085, 0.05, Vector3(absf(v.x), v.y, v.z).distance_to(Vector3(0.09, 1.48, 0.04))), 30)
+					_engordar(arr, 0.003)
+				"obra-0-90-0-linho-12", "pele", "fio":   # as orelhas furavam o véu
+					_mover(arr, func(v: Vector3) -> Vector3:
+						var k := smoothstep(0.07, 0.04, Vector3(absf(v.x), v.y, v.z).distance_to(Vector3(0.085, 1.48, 0.04)))
+						v.x = lerpf(v.x, signf(v.x) * minf(absf(v.x), 0.071 if nome.begins_with("obra") else 0.057), k)
+						return v)
+				"obra-0-74-0-linho-8":   # corpete
+					_mover(arr, func(v: Vector3) -> Vector3:
+						var k := smoothstep(0.98, 1.05, v.y) * smoothstep(1.28, 1.22, v.y) * smoothstep(0.19, 0.15, absf(v.x))
+						if v.z > 0.07:
+							v.z = lerpf(v.z, 0.07 + (v.z - 0.07) * 0.6, k)
+						return v)
+					var cs: PackedColorArray = arr[Mesh.ARRAY_COLOR]   # a sombra própria foi feita de braços caídos
+					for c in cs.size():
+						cs[c].a = maxf(cs[c].a, 0.8)
+					arr[Mesh.ARRAY_COLOR] = cs
+					_alisar(arr, func(v: Vector3) -> float: return smoothstep(0.98, 1.05, v.y) * smoothstep(1.28, 1.22, v.y) * smoothstep(0.01, 0.06, v.z) * smoothstep(0.19, 0.15, absf(v.x)), 90)
+				"obra-0-36-88":   # punhos: tapam o fim da manga
+					_mover(arr, func(v: Vector3) -> Vector3:
+						var l := "l" if v.x > 0 else "r"
+						var h := s.get_bone_global_rest(s.find_bone("hand_" + l)).origin
+						var d := (h - s.get_bone_global_rest(s.find_bone("lowerarm_" + l)).origin).normalized()
+						var eixo := h + d * (v - h).dot(d)
+						return eixo + (v - eixo) * 0.95 + d * 0.026)
+				"obra-0-40-80":   # cinto
+					_mover(arr, func(v: Vector3) -> Vector3:
+						if v.y < 1.0 and v.y > 0.7 and absf(v.x) < 0.25:
+							v.y += 0.035 + 0.06 * smoothstep(-0.05, 0.12, v.z)
+						return v)
+			nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			nova.surface_set_material(i, m.mesh.surface_get_material(i))
+		var mats := []
+		for i in m.mesh.get_surface_count():
+			mats.append(m.get_surface_override_material(i))
+		m.mesh = nova
+		for i in mats.size():
+			m.set_surface_override_material(i, mats[i])
 
 ## Tira a espada da mão e o escudo do braço, e encosta o escudo à cadeira.
 func _desarmar(f: Node3D) -> void:
@@ -417,6 +652,22 @@ func _desarmar(f: Node3D) -> void:
 			if nome in ["obra-0-16-96-lisa-1", "obra-0-60-0-couro-2", "obra-0-28-94"] and nome != "obra-0-28-94":
 				continue
 			var arr: Array = m.mesh.surface_get_arrays(i)
+			if nome == "obra-afo_malha-42-72":
+				var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]   # encolhe por baixo da sobreveste, para não a furar
+				var vm: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				for v in vm.size():
+					vm[v] -= ns[v] * 0.016 * smoothstep(0.20, 0.165, absf(vm[v].x)) * smoothstep(1.10, 1.2, vm[v].y) * smoothstep(1.49, 1.45, vm[v].y)
+				arr[Mesh.ARRAY_VERTEX] = vm
+				arr = _cubo(arr, 9.0)
+			if nome == "obra-0-86-0-linho-6":
+				_manto(arr, 0.865)
+			if nome == "obra-afo_sobreveste-90-0-linho-22":
+				_engordar(arr, 0.011)
+			if nome in ["obra-0-50-0-couro-5", "obra-0-30-92"]:   # cinto e fivela
+				_mover(arr, func(v: Vector3) -> Vector3:
+					if v.y > 0.94 and v.y < 1.07 and absf(v.x) < 0.25:
+						v.y = 0.99 + (v.y - 1.0) * 1.45 + 0.02 + 0.045 * smoothstep(-0.08, 0.12, v.z)
+					return v)
 			if nome in ["obra-0-90-0-linho-8", "obra-0-85-0-linho-8"]:
 				_pesar_saia(s, m.skin, arr)
 			if nome in ["obra-0-28-94", "obra-0-34-90", "obra-0-30-92", "obra-afo_escudo-58-0"]:
@@ -476,7 +727,7 @@ func _pesar_saia(s: Skeleton3D, pele: Skin, arr: Array) -> void:
 		var p := vs[v]
 		if p.y > 0.99:
 			continue
-		var c := smoothstep(0.99, 0.84, p.y) * smoothstep(-0.16, -0.02, p.z)
+		var c := smoothstep(0.93, 0.78, p.y) * smoothstep(-0.16, -0.02, p.z)
 		var e := smoothstep(-0.07, 0.07, p.x)
 		for q in k:
 			os[v * k + q] = liga.pelvis
@@ -495,6 +746,7 @@ func _sala() -> void:
 	root.msaa_3d = Viewport.MSAA_4X
 	var w := WorldEnvironment.new()
 	var e := Realista.ambiente()
+	(e.sky.sky_material as PanoramaSkyMaterial).energy_multiplier = 0.35
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.03, 0.06, 0.14)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -550,7 +802,7 @@ void fragment(){ vec2 u=UV; vec3 c=mix(vec3(0.16,0.22,0.42),vec3(0.015,0.03,0.10
 	for x in [-2.9, -1.0, 1.0, 2.9]:
 		_caixa(Vector3(0.22, 0.26, 7), nog, Vector3(x, 3.75, 0))
 	for l in [-1, 1]:
-		_vela(Vector3(l * 0.655, TAMPO + 0.008, -0.60), 0.34, 1.0)
+		_vela(Vector3(l * 0.34, TAMPO + 0.040, -0.625), 0.34, 1.0)
 		_vela(Vector3(l * 1.72, 0.0, -1.55), 1.55, 1.9)
 	var cima := SpotLight3D.new()   # lustre, fora do enquadramento
 	mesa.add_child(cima)
@@ -562,12 +814,15 @@ void fragment(){ vec2 u=UV; vec3 c=mix(vec3(0.16,0.22,0.42),vec3(0.015,0.03,0.10
 	cima.light_energy = 7.5
 	cima.light_size = 0.15
 	cima.shadow_enabled = true
+	cima.shadow_bias = 0.12
+	cima.shadow_normal_bias = 3.0
 	var lua := DirectionalLight3D.new()
 	lua.rotation_degrees = Vector3(-32, 158, 0)
 	lua.light_color = Color(0.45, 0.60, 1.0)
 	lua.light_energy = 0.9
 	lua.shadow_enabled = true
 	lua.directional_shadow_max_distance = 20
+	lua.light_cull_mask = 1   # a lua só dá na sala; em cima das pessoas fazia manchas
 	root.add_child(lua)
 
 func _vela(onde: Vector3, alto: float, luz: float) -> void:
@@ -587,6 +842,8 @@ func _vela(onde: Vector3, alto: float, luz: float) -> void:
 	o.light_energy = 1.25 * luz
 	o.omni_range = 6.0
 	o.shadow_enabled = alto > 1
+	o.shadow_bias = 0.25
+	o.shadow_normal_bias = 3.0
 
 # --- fotografia -------------------------------------------------------------------------
 
@@ -596,6 +853,9 @@ func _process(_dt: float) -> bool:
 	n += 1
 	if n == 1:
 		_gente()
+		for m: VisualInstance3D in mesa.find_children("*", "GeometryInstance3D", true, false):
+			if not m.has_meta("sala"):
+				m.layers = 2
 	if cenario != null:
 		if n == 1:
 			var q := Qualidade.new()
@@ -607,6 +867,10 @@ func _process(_dt: float) -> bool:
 			OS.delay_msec(500)
 			return false
 	var v: Array = VISTAS[modo]
+	for x in a:
+		if x.begins_with("vista="):
+			var f: PackedFloat64Array = x.get_slice("=", 1).split_floats(",")
+			v = [Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5]), f[6]]
 	cam.fov = v[2]
 	cam.near = 0.05
 	cam.look_at_from_position(mesa.transform * (v[0] as Vector3), mesa.transform * (v[1] as Vector3))
@@ -635,7 +899,10 @@ func _placa(t: String, centro: Vector2, tam: int, fundo: Color, tinta: Color, fo
 	var r := Rect2(centro - Vector2(w / 2 + tam * 0.55, tam * 0.70), Vector2(w + tam * 1.1, tam * 1.40))
 	if foco:
 		tela.draw_style_box(Desenho.placa(Color.TRANSPARENT, 16, Desenho.CARTA), r.grow(5))
-	tela.draw_style_box(Desenho.placa(fundo, int(tam * 0.45), Color.TRANSPARENT, 5), r)
+	var s: StyleBoxFlat = Desenho.placa(fundo, int(tam * 0.45), Color.TRANSPARENT, 5).duplicate()
+	s.set_border_width_all(2)
+	s.border_color = Color("fff0c4") if fundo == Desenho.SOL else Color(Desenho.SOL, 0.85)
+	tela.draw_style_box(s, r)
 	_letra(Menus.TITULO, t, centro - Vector2(extra / 2, 0), tam, tinta)
 
 func _pintar() -> void:
@@ -648,10 +915,10 @@ func _pintar() -> void:
 		var p := cam.unproject_position(mesa.transform * ((marcas[nome] as Vector3) + Vector3(0, 0, 0.065)))
 		p *= Vector2(1280, 720) / root.get_visible_rect().size
 		match nome:
-			"Jogar": _placa(nome, p + Vector2(0, 24), 36, Desenho.SOL, Desenho.TINTA, true)
+			"Jogar": _placa(nome, p + Vector2(0, 20), 34, Desenho.SOL, Desenho.TINTA, true)
 			"Campanha":
-				_placa(nome, p + Vector2(0, 18), 23, escuro, Desenho.VIDRADO)
-			"Baralho": _placa(nome, p + Vector2(0, 18), 23, escuro, Desenho.VIDRADO)
+				_placa(nome, p + Vector2(0, 18), 20, escuro, Desenho.VIDRADO)
+			"Baralho": _placa(nome, p + Vector2(0, 18), 20, escuro, Desenho.VIDRADO)
 			_: _placa(nome, p + Vector2(0, 20), 20, escuro, Desenho.VIDRADO)
 	tela.draw_string(Menus.LETRA, Vector2(24, 704), "Versão " + str(ProjectSettings.get_setting("application/config/version")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Desenho.VIDRADO, 0.75))
 	# a dificuldade, bordada na toalha
