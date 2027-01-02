@@ -11,4 +11,5 @@ Nada aqui é a cara ou o corpo de uma pessoa real. As pessoas foram montadas a p
 - Arena do Douro (vinhas, rabelos, pipas, quinta, muros de xisto, chão de xisto e torres em forma de adega): feita para este jogo com `ferramentas/figuras/arena_douro.py`, `torres_douro.py` e `chao_douro.py`.
 - Serra da Estrela e Vulcão dos Açores (torres, rochedos, encostas, neve, lava, fumo e chãos): feitos para este jogo com `ferramentas/figuras/arenas_3_4.py` e `chao_3_4.py`.
 - Azulejos, camisola às riscas, calções, meias, avental, colete, lenço, pá, bola, torres, castelo, pontes, casas e telhas: feitos para esta amostra.
+- Mapa da campanha: pintado para este jogo com `ferramentas/mapa/`. Costa e rios: Natural Earth, domínio público. Letra: IM Fell, de Igino Marini, SIL Open Font License 1.1. Relevo: mosaicos Terrarium (Mapzen, AWS Open Data), com dados EU-DEM (produced using Copernicus data and information funded by the European Union), SRTM e GMTED2010 (courtesy of the U.S. Geological Survey) e ETOPO1 (U.S. National Oceanic and Atmospheric Administration).
 - Motor: Godot 4.8 (MIT).

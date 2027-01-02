@@ -128,7 +128,7 @@ func _ouvir_castelo(sim: bool) -> void:
 
 func _campanha() -> void:
 	_parar()
-	_na_arena(progresso.arena(), menus.campanha, true)
+	_na_arena(progresso.arena(), menus.campanha)
 
 ## Acaba a partida que houver.
 func _parar() -> void:
@@ -147,7 +147,7 @@ func _parar() -> void:
 	arena.cenario.enquadrar(true)
 
 ## Mostra um menu por cima de uma arena. Se for preciso trocá-la, a maré tapa o ecrã enquanto muda.
-func _na_arena(qual: int, menu: Callable, com_figuras := false) -> void:
+func _na_arena(qual: int, menu: Callable) -> void:
 	_pedido += 1
 	var pedido := _pedido
 	if castelo.a_vista or arena.cenario.arena != qual:
@@ -158,10 +158,9 @@ func _na_arena(qual: int, menu: Callable, com_figuras := false) -> void:
 			var nova := arena.cenario.arena != qual
 			if nova:
 				Realista.pedir(qual)
-			Gente.pedir(MONTRA.map(func(x: Array) -> String: return x[0]))
 			menus.tapar()
 			await get_tree().create_timer(0.5).timeout
-			while nova and Realista.a_ler(qual) or Gente.a_ler(MONTRA.map(func(x: Array) -> String: return x[0])):
+			while nova and Realista.a_ler(qual):
 				await get_tree().process_frame
 			if pedido != _pedido:  # entretanto pediu-se outra
 				return
@@ -174,8 +173,6 @@ func _na_arena(qual: int, menu: Callable, com_figuras := false) -> void:
 				return
 		arena.cenario.largar_outras()
 		sons.ambiente(qual)
-	if com_figuras:
-		_montra()
 	menu.call()
 
 ## Algumas figuras em pose, ao lado dos menus que têm a arena por trás.

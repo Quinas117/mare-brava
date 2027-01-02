@@ -67,6 +67,7 @@ func _clique(nome: String) -> void:
 				Input.parse_input_event(e)
 				await get_tree().process_frame
 				await get_tree().process_frame
+			return  # o menu pode ter mudado, e com ele os botões
 func _esc() -> void:
 	for baixo in [true, false]:
 		var e := InputEventKey.new()
@@ -100,6 +101,9 @@ func _castelo() -> void:
 	await _clique("Campanha"); await _ate(func() -> bool: return _titulo() == "Campanha"); _fecha("castelo para a campanha (1.a vez)")
 	_ver(_titulo() == "Campanha" and not j.castelo.a_vista, "a Caravela abre a campanha"); await _espera(1.2); await _foto("5-campanha")
 	tempos.clear(); await _espera(3); _fecha("campanha")
+	j.menus.jogar_campanha.emit(); await _ate(func() -> bool: return j.a_jogar); await _espera(2); _fecha("do mapa para a partida")
+	_ver(j.a_jogar and j.em_campanha and not get_tree().root.disable_3d, "o mapa dá lugar à partida")
+	j._desistir(); await _ate(func() -> bool: return j.menus.mapa.aberto and j.menus.aberto()); await _espera(1.5); _fecha("da partida para o mapa")
 	await _esc(); await _ate(_no_castelo); await _espera(1.5); _fecha("campanha para o castelo")
 	_ver(_no_castelo(), "Esc volta da campanha ao castelo")
 	await _clique("Jogar"); await _ate(func() -> bool: return j.a_jogar); await _espera(2); _fecha("castelo para a partida")
