@@ -21,7 +21,7 @@ const ARENAS := [
 	{},
 	{"forca": 1.6, "ceu": 1.3},
 	{"forca": 1.3, "ceu": 1.0},
-	{},
+	{"forca": 1.7, "ceu": 1.5},  # o basalto já é escuro de dia
 ]
 
 ## Nos gráficos máximos a luz ricocheteia e enche as sombras: sem isto, parecia ainda de dia. cor mistura-se no sol; o resto multiplica.
