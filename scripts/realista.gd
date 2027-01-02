@@ -9,7 +9,6 @@ const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
 const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45, "forcados": 0.95, "queijo": 1.15}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75, "forcados": 0.8}  # raio do anel da equipa
-const JANELAS := ["sebastiao"]
 const DE_TERESA := -1      # número de "arena" do modelo que só traz o castelo de D. Teresa
 const CICLOS := ["parado", "correr", "pega", "ralhar"]  # animações que se repetem
 const BOLA := Vector3(-0.26, 0.115, 0.32)  # onde está a bola quando o Craque está parado
@@ -518,16 +517,21 @@ static func cair(f: Node3D) -> void:
 	var ap: AnimationPlayer = f.get_meta("anim")
 	ap.play("cair", 0.12)
 
+## Imagem pequena de uma carta: o prato de um feitiço, sem fundo, ou a janela de uma tropa.
 static func retrato(tipo: String) -> Texture2D:
-	return load(PASTA + "carta_" + tipo + ".png")
+	return load(PASTA + "carta_" + tipo + ".png") if Cartas.feitico(tipo) else janela(tipo)
 
 ## Carta inteira de um feitiço, em azulejo; o nome e o custo escrevem-se por cima. mao: o formato mais estreito, das partidas.
 static func azulejo(tipo: String, mao := false) -> Texture2D:
 	return _imagem("azulejo_" + tipo + ("_mao.png" if mao else ".png"))
 
-## Fundo próprio da janela de uma tropa, já com ela dentro. Só algumas o têm.
+## A janela de uma tropa: a figura no cenário dela, já com os cantos redondos. mao: o formato das partidas.
 static func janela(tipo: String, mao := false) -> Texture2D:
-	return _imagem("janela_" + tipo + ("_mao.png" if mao else ".png")) if tipo in JANELAS else null
+	return _imagem("janela_" + tipo + ("_mao.png" if mao else ".png"))
+
+## O mesmo cenário em grande, para a página do baralho. Não fica guardado: quem o desenha é que o segura.
+static func vista(tipo: String) -> Texture2D:
+	return load(PASTA + "vista_" + tipo + ".webp")
 
 ## As imagens das cartas ficam guardadas: uma desenhada e logo largada aparecia em branco.
 static func _imagem(ficheiro: String) -> Texture2D:

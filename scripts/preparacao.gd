@@ -90,7 +90,6 @@ func montar(arena: Arena, letra: Font) -> void:
 
 func _retrato(id: String) -> void:
 	CartaMenu.corte(Realista.retrato(id))
-	Realista.janela(id)
 	if Cartas.feitico(id):
 		Realista.azulejo(id)
 

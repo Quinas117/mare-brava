@@ -7,6 +7,7 @@ Nada aqui é a cara ou o corpo de uma pessoa real. As pessoas foram montadas a p
 - Luz da pele: a ideia vem de github.com/matmadness/HumanShaders (MIT); o código é nosso.
 - Pedra, calçada, madeira, malha, linho e couro, e o céu: Poly Haven, CC0.
 - Cartas de azulejo, com a ponte Luís I e a Torre de Belém, e nevoeiro: desenhados para este jogo em `ferramentas/cartas/`.
+- Cenários das cartas de tropa: feitos para este jogo com `ferramentas/cartas/cenarios.py`, com os materiais CC0 da Poly Haven acima.
 - Arena do Douro (vinhas, rabelos, pipas, quinta, muros de xisto, chão de xisto e torres em forma de adega): feita para este jogo com `ferramentas/figuras/arena_douro.py`, `torres_douro.py` e `chao_douro.py`.
 - Serra da Estrela e Vulcão dos Açores (torres, rochedos, encostas, neve, lava, fumo e chãos): feitos para este jogo com `ferramentas/figuras/arenas_3_4.py` e `chao_3_4.py`.
 - Azulejos, camisola às riscas, calções, meias, avental, colete, lenço, pá, bola, torres, castelo, pontes, casas e telhas: feitos para esta amostra.

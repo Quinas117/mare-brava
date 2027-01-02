@@ -743,8 +743,7 @@ class BaralhoResumo extends Button:
 		var passo := (size.x - 26) / _baralho.size()
 		for i in _baralho.size():
 			var r := Rect2(13 + i * passo + 2, 39, passo - 4, 44)
-			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if Cartas.feitico(_baralho[i]) else Desenho.placa(Desenho.JANELA, 8), r)
-			CartaMenu.retrato(self, _retratos[_baralho[i]], r.grow(-3))
+			CartaMenu.mini(self, _baralho[i], _retratos[_baralho[i]], r)
 
 ## O caminho das taças da arena em que se está, com as cartas no sítio onde se ganham. Por baixo, todas as arenas.
 class Estrada extends Control:
@@ -794,8 +793,7 @@ class Estrada extends Control:
 			var ganha: bool = topo >= t
 			var r := Rect2(_x(t) - 23, 14, 46, 58)
 			var feitico := Cartas.feitico(id)
-			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if feitico else Desenho.placa(Desenho.JANELA, 9), r)
-			CartaMenu.retrato(self, _retratos[id], r.grow(-4))
+			CartaMenu.mini(self, id, _retratos[id], r)
 			if not ganha:
 				draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.6), 3 if feitico else 9), r)
 			draw_circle(Vector2(_x(t), Y), 5, Desenho.TINTA if ganha else Desenho.VIDRADO, true, -1, true)

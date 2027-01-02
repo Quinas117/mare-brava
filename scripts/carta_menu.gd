@@ -52,6 +52,17 @@ static func retrato(tela: CanvasItem, t: Texture2D, r: Rect2) -> void:
 	var tam := c.size * k
 	tela.draw_texture_rect_region(t, Rect2(r.get_center() - tam / 2, tam), c)
 
+## Carta em miniatura, sem nome nem custo: o feitiço com a cercadura azul, a tropa com o meio do cenário dela.
+static func mini(tela: CanvasItem, id: String, t: Texture2D, r: Rect2) -> void:
+	if Cartas.feitico(id):
+		tela.draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO), r)
+		retrato(tela, t, r.grow(-4))
+		return
+	tela.draw_style_box(Desenho.placa(Desenho.CARTA, 8), r)
+	var onde := r.grow(-3)
+	var parte := onde.size * minf(t.get_width() / onde.size.x, t.get_height() / onde.size.y)
+	tela.draw_texture_rect_region(t, onde, Rect2((t.get_size() - parte) * Vector2(0.5, 0.15), parte))  # mais para cima, para não cortar as cabeças
+
 static func custo(tela: CanvasItem, c: Vector2, valor: int, k := 1.0) -> void:
 	tela.draw_circle(c, 18 * k, Desenho.TINTA, true, -1, true)
 	tela.draw_circle(c, 15 * k, Desenho.ESPUMA, true, -1, true)
@@ -93,12 +104,7 @@ func _carta() -> void:
 			draw_style_box(_anel(), r.grow(5))
 		return
 	draw_style_box(Desenho.placa(Desenho.CARTA, 14, Desenho.SOL if pegada else Desenho.CARTA, 12 if acesa or pegada else 6), r)
-	draw_style_box(Desenho.placa(Color("e4f3ee") if acesa else Desenho.JANELA, 10), Rect2(r.position + Vector2(5, 5), Vector2(116, 108)))
-	var janela := Realista.janela(id)
-	if janela != null:
-		draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(116, 108)), false, Color(1.06, 1.06, 1.06) if acesa else Color.WHITE)
-	else:
-		retrato(self, _retratos[id], Rect2(r.position + Vector2(12, 10), Vector2(102, 98)))
+	draw_texture_rect(_retratos[id], Rect2(r.position + Vector2(5, 5), Vector2(116, 108)), false, Color(1.1, 1.1, 1.1) if acesa else Color.WHITE)
 	draw_string(LETRA, r.position + Vector2(0, 135), d.nome, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, corpo(d.nome, r.size.x - 16, 19), Desenho.TINTA)
 	custo(self, r.position + Vector2(13, 13), d.custo)
 	if has_focus():

@@ -1,4 +1,4 @@
-// Cartas de azulejo dos feitiços e janelas com nevoeiro. Corre com gerar.js.
+// Cartas de azulejo dos feitiços. Corre com gerar.js.
 const AZ='#1f4e9e',AZE='#143a7a',OC='#e3a51f',VI='#f5f2e6';
 function rama(L,B){ // cercadura: rama ondulada com folhas, pintada a branco sobre azul
   let n=Math.round(L/184),p=L/n,h=B/2,s='',d=`M0 ${h}`;
@@ -56,15 +56,11 @@ function azulejo(id,o){const W=o.W,H=o.H,B=o.B,E=B/96;
    <rect x="${B}" y="${H-B-172}" width="${IW}" height="172" fill="${VI}"/><path d="M${B} ${H-B-172}H${W-B}" stroke="${AZ}" stroke-width="7"/><path d="M${B} ${H-B-158}H${W-B}" stroke="${OC}" stroke-width="5"/></g>
   <rect x="${B}" y="${B}" width="${IW}" height="${IH}" fill="none" stroke="${VI}" stroke-width="12"/><rect x="${B+7}" y="${B+7}" width="${IW-14}" height="${IH-14}" fill="none" stroke="${AZE}" stroke-width="5"/>
   <rect width="${W}" height="${H}" rx="22" fill="url(#v${id})"/></svg><div class="bisel"></div><img class="v1" src="vapor1.png"><img class="prato" src="../../realista/carta_${id}.png" style="${o.pos}"><img class="v2" src="vapor2.png"></div>`}
-// janela de uma tropa com nevoeiro por trás e pela frente
-function janela(id,o){return `<div class="jan" style="width:${o.W}px;height:${o.H}px"><img class="n1" src="nevoa1.png"><img class="fig" src="../../realista/carta_${id}.png"><img class="n2" src="nevoa2.png"></div>`}
-// 8 píxeis por cada píxel do jogo: carta dos menus (126x146), carta da mão (108x138) e as janelas de cada uma
+// 8 píxeis por cada píxel do jogo: carta dos menus (126x146), carta da mão (108x138)
 const M={W:1008,H:1168,B:96},P={W:864,H:1104,B:72};
 const PECAS={
   azulejo_francesinha:()=>azulejo('francesinha',{...M,calor:'#ff9a3c',pos:'left:8px;top:84px;width:990px;clip-path:inset(0 0 17.5% 0)',dy:10}),
   azulejo_pastel:()=>azulejo('pastel',{...M,calor:'#ffd569',pos:'left:22px;top:104px;width:964px',dy:14}),
   azulejo_francesinha_mao:()=>azulejo('francesinha',{...P,calor:'#ff9a3c',pos:'left:2px;top:118px;width:862px;clip-path:inset(0 0 17.5% 0)',dy:20}),
-  azulejo_pastel_mao:()=>azulejo('pastel',{...P,calor:'#ffd569',pos:'left:12px;top:134px;width:840px',dy:24}),
-  janela_sebastiao:()=>janela('sebastiao',{W:928,H:864}),
-  janela_sebastiao_mao:()=>janela('sebastiao',{W:784,H:816})};
+  azulejo_pastel_mao:()=>azulejo('pastel',{...P,calor:'#ffd569',pos:'left:12px;top:134px;width:840px',dy:24})};
 document.body.innerHTML=PECAS[location.hash.slice(1)]();
