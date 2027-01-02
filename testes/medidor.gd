@@ -126,6 +126,16 @@ func _minuto_final(a: int) -> void:
 		if not j.a_jogar and not j.p.acabou: j._continuar()
 		for k in 21: ia.passo()
 	_fecha("arena %d: sol a descer, torres partidas" % a); await _foto("9-arena%d-tarde" % a)
+	if a == 3:  # o castelo azul partido fica escuro: duas luzes mais claras, para escolher pela imagem
+		var c: Cenario = j.arena.cenario
+		for k in [0.5, 1.0]:
+			c._iluminar()
+			c.sol.light_color = c.sol.light_color.lerp(Color("ffe0c0"), 0.5 * k)
+			c.ar.background_energy_multiplier *= 1.0 + 1.8 * k
+			c.ar.ambient_light_sky_contribution *= 1.0 + k
+			c.ar.ambient_light_energy *= 1.0 + 0.5 * k
+			await _espera(2); await _foto("9-arena3-tarde-clara%d" % roundi(k * 2))
+		c._iluminar()
 	_ver(j.arena.cenario.tarde > 0.9, "o sol chegou abaixo (%.2f)" % j.arena.cenario.tarde)
 	for u in j.p.tropas:
 		if u.torre and u.lado == 1: u.vida = 0
