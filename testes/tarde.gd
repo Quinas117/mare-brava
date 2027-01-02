@@ -3,7 +3,7 @@ extends SceneTree
 ## Sem ecrã, confirma que só chega no prolongamento, que fica até ao fim e que a luz de dia volta exatamente igual, nas quatro arenas:
 ##   godot --headless --path . -s res://testes/tarde.gd
 ## Com ecrã, fotografa uma arena a várias horas (0 de dia, 1 com o sol em baixo):
-##   godot --path . -s res://testes/tarde.gd -- pasta [--arena=1] [--horas=0,0.5,1] [--maximos]
+##   godot --path . -s res://testes/tarde.gd -- pasta [--arena=1] [--horas=0,0.5,1] [--maximos] [--estragos]  (torres da direita a meia vida, da esquerda perto do fim)
 const GENTE := [["craque", 0, 11.5, 10.0], ["padeira", 0, 13.0, 3.0], ["fadista", 1, 20.0, 3.0], ["viriato", 0, 9.0, 7.0], ["adamastor", 1, 21.5, 11.0], ["galo", 1, 23.5, 6.0]]
 var n := 0
 var j: Node
@@ -95,6 +95,10 @@ func _fotografar() -> bool:
 		j.arena.cenario._vista = 0.0
 		for x in GENTE:
 			j.p._nova(x[0], Cartas.CARTAS[x[0]], x[1], Vector2(x[2], x[3]))
+		if OS.get_cmdline_user_args().has("--estragos"):
+			for u in j.p.tropas:
+				if u.torre:
+					u.vida = u.d.vida * (0.5 if u.lado == 1 else 0.2)
 	var i := (n - 8) / espera
 	if i >= horas.size():
 		return true

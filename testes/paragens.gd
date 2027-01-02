@@ -56,6 +56,9 @@ func _process(_d: float) -> bool:
 			if u.torre:
 				u.vida = minf(u.vida, u.d.vida * (0.5 if n == 60 else 0.25))
 				vistos["estragos %d" % n] = true
+	if n == 110:  # um Baleeiro com alguém à distância do arpão: o resto da partida nem sempre lhe dá a ocasião
+		j.p._nova("baleeiro", Cartas.CARTAS.baleeiro, 0, Vector2(6, 3))
+		j.p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(10, 3))
 	for i in 6:
 		if not j.p.acabou:
 			ia.passo()
