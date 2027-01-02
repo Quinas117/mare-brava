@@ -25,9 +25,10 @@ func _ready() -> void:
 	_folha("aviso", _mostrar_aviso)
 	for id in Cartas.CARTAS:
 		retratos[id] = Realista.retrato(id)
-		Realista.janela(id, true)  # já prontas quando a partida começa
-		if Cartas.feitico(id):
+		if Cartas.feitico(id):  # já prontas quando a partida começa
 			Realista.azulejo(id, true)
+		else:
+			Realista.janela(id, true)
 
 func retangulo(casa: int) -> Rect2:
 	return Rect2(300 + casa * 118, 570, 108, 138)
@@ -147,8 +148,8 @@ func _seguinte(r: Rect2) -> void:
 	if Cartas.feitico(id):
 		_em.draw_texture_rect(Realista.azulejo(id, true), r.grow_individual(-2, 0, -2, 0), false)
 		return
-	_em.draw_style_box(Desenho.placa(Color("c9d6d4"), 12, Color.TRANSPARENT, 6), r)
-	_em.draw_texture_rect(retratos[id], Rect2(r.position + Vector2(3, 11), Vector2(70, 70)), false)
+	_em.draw_style_box(Desenho.placa(Desenho.CARTA, 12, Color.TRANSPARENT, 6), r)
+	_em.draw_texture_rect(Realista.janela(id, true), Rect2(r.position + Vector2(4, 11), Vector2(68, 70)), false)
 
 func _carta(i: int) -> void:
 	var r := retangulo(i)
@@ -171,19 +172,13 @@ func _carta(i: int) -> void:
 	_em.draw_circle(c, 15, Desenho.ESPUMA, true, -1, true)
 	_texto(titulo, c + Vector2(-15, 8), str(d.custo), 22, Desenho.TINTA, 30, HORIZONTAL_ALIGNMENT_CENTER)
 	var tecla := r.position + Vector2(r.size.x - 15, 18)
-	if feitico:  # em cima da cercadura precisa de fundo
-		_em.draw_circle(tecla, 10, Desenho.CARTA, true, -1, true)
-	_texto(letra, tecla + Vector2(-10, 6), str(i + 1), 16, Color(Desenho.TINTA, 0.8 if feitico else 0.55), 20, HORIZONTAL_ALIGNMENT_CENTER)
+	_em.draw_circle(tecla, 10, Desenho.CARTA, true, -1, true)  # em cima da cercadura ou do cenário precisa de fundo
+	_texto(letra, tecla + Vector2(-10, 6), str(i + 1), 16, Color(Desenho.TINTA, 0.8), 20, HORIZONTAL_ALIGNMENT_CENTER)
 
 ## Carta de tropa: moldura clara, janela com a figura e nome por baixo.
 func _moldura(id: String, nome: String, r: Rect2, acesa: bool) -> void:
 	_em.draw_style_box(Desenho.placa(Color("fbf6ea"), 14, Color("ffc857") if acesa else Color("fbf6ea"), 14 if acesa else 8), r)
-	_em.draw_style_box(Desenho.placa(Color("cfe3e0"), 10), Rect2(r.position + Vector2(5, 5), Vector2(98, 102)))
-	var janela := Realista.janela(id, true)
-	if janela != null:
-		_em.draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(98, 102)), false)
-	else:
-		_em.draw_texture_rect(retratos[id], Rect2(r.position + Vector2(5, 6), Vector2(98, 98)), false)
+	_em.draw_texture_rect(Realista.janela(id, true), Rect2(r.position + Vector2(5, 5), Vector2(98, 102)), false)
 	_texto(letra, r.position + Vector2(0, 129), nome, CartaMenu.corpo(nome, r.size.x - 14, 19), Desenho.TINTA, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _energia(r: Rect2) -> void:

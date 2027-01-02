@@ -58,6 +58,7 @@ var _quente: StandardMaterial3D  # a queimar no molho
 var _brio: StandardMaterial3D  # apressada pelo Mister
 var _verde: StandardMaterial3D
 var _vermelho: StandardMaterial3D
+var festa: Festa           # o fim da partida: festa.gd
 @onready var cenario: Cenario = $"../Cenario"
 
 func _ready() -> void:
@@ -77,6 +78,8 @@ func _ready() -> void:
 	_ar = Enxame.new(folha, Realista.sombreador("po.gdshader", {"ruido": Realista.ruido()}), 161)
 	_ar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ar)
+	festa = Festa.new()
+	add_child(festa)
 	_argola = _anel(0.86, 1.0)
 	_clarao_leve = _luz(Color(1, 0.85, 0.7, 0.11))
 	_frio = _luz(Color(0.25, 0.45, 1, 0.24))
@@ -139,6 +142,7 @@ func _arrumar(x: Dictionary) -> void:
 	x.no.queue_free()
 
 func limpar() -> void:
+	festa.parar()
 	for x in _tropas.values():
 		_arrumar(x)
 	_tropas.clear()
@@ -186,7 +190,9 @@ func avancar(dt: float) -> void:
 	t += dt
 	if p == null:
 		return
+	cenario.entardece = p.prolongamento
 	cenario.avancar(dt, p.mare().nivel)
+	festa.avancar(p, dt)
 	var vivas := {}
 	for u in p.tropas:
 		vivas[u.id] = true
@@ -248,6 +254,7 @@ func _novo_real(u: Tropa) -> Dictionary:
 		x.fig = Realista.castelo_de_teresa() if dela else Realista.torre(u.tipo, u.lado, cenario.arena)
 		x.dama = x.fig.get_node_or_null("Teresa")
 		x.arena = cenario.arena
+		x.fase = 0
 		x.bandeira = x.fig.get_node_or_null("Bandeira")
 	else:
 		x.fig = Realista.figura(u.tipo, u.lado, u.pose != INF)  # só as figuras do menu têm pose fixa
@@ -268,11 +275,14 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 		_tropas[u.id] = _novo_real(u)
 	var x: Dictionary = _tropas[u.id]
 	var q := onde_esta(u)
-	var capa: Material = _clarao_leve if u.dor > 0.05 else (_quente if u.queima > 0 else (_frio if u.lento > 0 else (_brio if u.pressa > 0 else null)))
+	var capa: Material = null if festa.a_festejar() else _clarao_leve if u.dor > 0.05 else (_quente if u.queima > 0 else (_frio if u.lento > 0 else (_brio if u.pressa > 0 else null)))
 	if x.capa != capa:
 		x.capa = capa
 		for m in x.malhas:
 			m.material_overlay = capa
+	if festa.a_festejar() and not u.torre:
+		festa.mostrar(u, x, dt)
+		return
 	x.no.position = Vector3(q.x, 0, q.y)
 	if u.torre:
 		if x.dama != null:  # ralha enquanto lhe batem no castelo
@@ -283,6 +293,9 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 			ap.advance(dt)
 		if x.bandeira != null:  # arriada enquanto o castelo não entra na defesa
 			x.bandeira.position.y = move_toward(x.bandeira.position.y, 5.1 if p.castelo_acordado[u.lado] else 4.3, dt)
+		if x.fase != u.fase():
+			x.fase = u.fase()
+			Realista.estragar(x.fig, x.fase)
 		if u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:
 			_nuvem(x.no.position + Vector3(randf_range(-.4, .4), 2.4 if u.tipo == "guarita" else 3.4, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
 		return
@@ -599,6 +612,11 @@ func acontecer(e: Dictionary) -> void:
 				cenario.abalar(0.4)
 			elif e.quem == "galo":
 				_partir(q + Vector3(0, 1.4, 0), 16, [Color("16181f"), Color("d2352c"), Desenho.OCRE], 0.5, 2.0)
+		"estrago":  # saltam lascas do lado de onde lhe batem, com pó
+			var alto := Vector3(0.5 if e.lado == 0 else -0.5, 2.3 if e.quem == "guarita" else 3.2, 0.6)
+			_partir(q + alto, 14 if e.fase == 1 else 26, Arenas.DADOS[cenario.arena].cacos + [Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 0.9 if e.fase == 1 else 1.3, 3.0)
+			for i in 6 if e.fase == 1 else 10:
+				_nuvem(q + alto + Vector3(randf_range(-.5, .5), randf_range(-.6, .3), randf_range(-.2, .4)), PO, 0.34, Vector3(randf_range(-1, 1), randf_range(0, .9), randf_range(-.3, 1)), 0.8)
 		"torre":
 			_partir(q + Vector3(0, 1.4, 0), 70, Arenas.DADOS[cenario.arena].cacos + [Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 2.0, 5.5)
 			_abrir_anel(q, 3.5, Desenho.VIDRADO, 0.6)

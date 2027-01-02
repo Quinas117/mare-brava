@@ -1,6 +1,6 @@
 extends SceneTree
 ## Mede o peso de uma partida cheia, com ecrã, e quanto pára o jogo ao entrar cada figura.
-## godot --path . -s res://testes/peso.gd -- [--maximos] [--arena=1]
+## godot --path . -s res://testes/peso.gd -- [--maximos] [--arena=1] [--estragos]
 var n := 0
 var j: Node
 var t := 0
@@ -27,6 +27,10 @@ func _process(_d: float) -> bool:
 			var u: Tropa = j.p._nova(x[0], Cartas.CARTAS[x[0]], x[1], Vector2(x[2], x[3]))
 			j.arena._mostrar(u, 0.03)
 			print("entrada %s %d: %.1f ms" % [x[0], x[1], (Time.get_ticks_usec() - a) / 1000.0])
+	if n == 9 and OS.get_cmdline_user_args().has("--estragos"):  # as seis torres perto do fim, o pior caso
+		for u in j.p.tropas:
+			if u.torre:
+				u.vida = u.d.vida * 0.2
 	if n >= 8:
 		j.arena.avancar(1.0 / 30)
 		if n > 12:

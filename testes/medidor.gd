@@ -67,6 +67,7 @@ func _clique(nome: String) -> void:
 				Input.parse_input_event(e)
 				await get_tree().process_frame
 				await get_tree().process_frame
+			return  # o menu pode ter mudado, e com ele os botões
 func _esc() -> void:
 	for baixo in [true, false]:
 		var e := InputEventKey.new()
@@ -100,6 +101,9 @@ func _castelo() -> void:
 	await _clique("Campanha"); await _ate(func() -> bool: return _titulo() == "Campanha"); _fecha("castelo para a campanha (1.a vez)")
 	_ver(_titulo() == "Campanha" and not j.castelo.a_vista, "a Caravela abre a campanha"); await _espera(1.2); await _foto("5-campanha")
 	tempos.clear(); await _espera(3); _fecha("campanha")
+	j.menus.jogar_campanha.emit(); await _ate(func() -> bool: return j.a_jogar); await _espera(2); _fecha("do mapa para a partida")
+	_ver(j.a_jogar and j.em_campanha and not get_tree().root.disable_3d, "o mapa dá lugar à partida")
+	j._desistir(); await _ate(func() -> bool: return j.menus.mapa.aberto and j.menus.aberto()); await _espera(1.5); _fecha("da partida para o mapa")
 	await _esc(); await _ate(_no_castelo); await _espera(1.5); _fecha("campanha para o castelo")
 	_ver(_no_castelo(), "Esc volta da campanha ao castelo")
 	await _clique("Jogar"); await _ate(func() -> bool: return j.a_jogar); await _espera(2); _fecha("castelo para a partida")
@@ -108,6 +112,42 @@ func _castelo() -> void:
 	_ver(_titulo() == "Pausa", "Esc faz pausa")
 	tempos.clear(); j._menu_inicial(); await _ate(_no_castelo); await _espera(1.5); _fecha("partida para o castelo")
 	_ver(_no_castelo(), "e daí volta-se ao castelo"); await _foto("7-menu-outra-vez"); tempos.clear()
+## Torres a partir-se, pôr do sol e festa, uma coisa de cada vez, numa partida posta perto do fim.
+func _minuto_final(a: int) -> void:
+	await j._comecar("bravo")
+	if a: Preparacao.trocar(j.arena, a)
+	var ia := Adversario.new(j.p, 0, "bravo")
+	await _espera(1); tempos.clear()
+	for i in 60:
+		if i == 10: _fecha("arena %d: de dia, torres inteiras" % a); await _foto("9-arena%d-dia" % a)
+		if i in [10, 13]:  # as duas fases de estragos
+			for u in j.p.tropas:
+				if u.torre: u.vida = minf(u.vida, u.d.vida * (0.5 if i == 10 else 0.24))
+		if i == 16: _fecha("arena %d: torres a partir-se" % a); j.p.t = maxf(j.p.t, Partida.DURACAO - 0.1); j.arena.cenario.tarde = 0.7  # o resto da descida vê-se em meio minuto
+		for u in j.p.tropas:  # que ninguém ganhe antes de tempo
+			if u.torre and i > 13: u.vida = maxf(u.vida, u.d.vida * 0.2)
+		await _espera(0.7)
+		if not j.a_jogar and not j.p.acabou: j._continuar()
+		for k in 21: ia.passo()
+	_fecha("arena %d: sol a descer, torres partidas" % a); await _foto("9-arena%d-tarde" % a)
+	if a == 3:  # o castelo azul partido fica escuro: duas luzes mais claras, para escolher pela imagem
+		var c: Cenario = j.arena.cenario
+		for k in [0.5, 1.0]:
+			c._iluminar()
+			c.sol.light_color = c.sol.light_color.lerp(Color("ffe0c0"), 0.5 * k)
+			c.ar.background_energy_multiplier *= 1.0 + 1.8 * k
+			c.ar.ambient_light_sky_contribution *= 1.0 + k
+			c.ar.ambient_light_energy *= 1.0 + 0.5 * k
+			await _espera(2); await _foto("9-arena3-tarde-clara%d" % roundi(k * 2))
+		c._iluminar()
+	_ver(j.arena.cenario.tarde > 0.9, "o sol chegou abaixo (%.2f)" % j.arena.cenario.tarde)
+	for u in j.p.tropas:
+		if u.torre and u.lado == 1: u.vida = 0
+	await _ate(func() -> bool: return j.arena.festa.a_festejar())
+	await _espera(1.2); _fecha("arena %d: festa, começo" % a); await _foto("9-arena%d-festa" % a)
+	_ver(j.arena.festa.a_festejar() and not j.menus.aberto(), "a festa vem antes do resultado")
+	await _ate(func() -> bool: return j.menus.aberto()); _fecha("arena %d: festa até ao resultado" % a)
+	_ver(j.menus.aberto(), "aparece o resultado")
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_escreve("=== abriu %s, som %s, argumentos %s %s" % [ProjectSettings.get_setting("application/config/name"), AudioServer.get_driver_name(), OS.get_cmdline_args(), OS.get_cmdline_user_args()])
@@ -146,6 +186,8 @@ func _ready() -> void:
 		for k in 30: ia.passo()
 		if i == 19: _fecha("partida maximos, 20 s")
 	_fecha("partida maximos, 40 s")
+	for a in [0, 3]: await _minuto_final(a)
+	await j._comecar("bravo"); await _espera(2); tempos.clear()
 	j.qualidade.baixar(); j.qualidade.baixar(); j.qualidade.baixar(); await _espera(2); _fecha("partida, desce contornos")
 	j.qualidade.baixar(); await _espera(3); _fecha("partida, desce para equilibrados")
 	for i in 3: j.qualidade.baixar()

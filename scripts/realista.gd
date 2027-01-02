@@ -9,7 +9,6 @@ const SEM_SOMBRA := ["chao", "calcada", "pedra_molhada", "vidro", "candeeiro", "
 const TAMANHO := 1.85      # as figuras são maiores do que as casas, para se lerem de cima
 const ESCALA := {"adamastor": 1.28, "galo": 1.2, "caretos": 0.9, "sardinhas": 1.35, "francesinha": 1.45, "forcados": 0.95, "queijo": 1.15}  # por cima de TAMANHO
 const ANEL := {"adamastor": 1.5, "caravela": 1.6, "sardinhas": 0.6, "caretos": 0.75, "forcados": 0.8}  # raio do anel da equipa
-const JANELAS := ["sebastiao"]
 const DE_TERESA := -1      # número de "arena" do modelo que só traz o castelo de D. Teresa
 const CICLOS := ["parado", "correr", "pega", "ralhar"]  # animações que se repetem
 const BOLA := Vector3(-0.26, 0.115, 0.32)  # onde está a bola quando o Craque está parado
@@ -22,6 +21,7 @@ const PANCADA := 0.34      # segundos que dura a reação
 
 static var _feitos := {}
 static var _arenas := {}   # modelo de cada arena, por número
+static var _partidas := {} # torres estragadas de cada arena, por número
 static var _livres := {}   # figuras já feitas, à espera de entrar em campo
 static var _ruido: NoiseTexture2D
 
@@ -51,6 +51,9 @@ static func arrumar() -> void:
 	for a in _arenas.values():
 		a.free()
 	_arenas.clear()
+	for a in _partidas.values():
+		a.free()
+	_partidas.clear()
 	for lista in _livres.values():
 		for f in lista:
 			f.free()
@@ -87,7 +90,7 @@ static func ambiente() -> Environment:
 
 static func sol() -> DirectionalLight3D:
 	var s := DirectionalLight3D.new()
-	s.rotation_degrees = Vector3(-46, -40, 0)
+	s.rotation_degrees = Tarde.DIA
 	s.light_color = Arenas.DADOS[0].sol
 	s.light_energy = Arenas.DADOS[0].forca
 	s.shadow_enabled = true
@@ -264,6 +267,7 @@ static func _novo_material(n: String) -> Material:
 static func peca(nome: String, arena := 0) -> Node3D:
 	if not _arenas.has(arena):
 		_arenas[arena] = load(PASTA + ("castelo_teresa.glb" if arena == DE_TERESA else Arenas.DADOS[arena].modelo)).instantiate()
+		_partidas[arena] = load(PASTA + ("estragos_teresa.glb" if arena == DE_TERESA else Arenas.DADOS[arena].estragos)).instantiate()  # já lidas quando a primeira torre se estragar
 	var n: Node3D = _arenas[arena].get_node(nome).duplicate()
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		var mt := String(m.name).get_slice("__", 1)
@@ -275,23 +279,39 @@ static func peca(nome: String, arena := 0) -> Node3D:
 ## Começa a ler o modelo de uma arena em segundo plano, para o jogo não parar quando ela aparecer.
 static func pedir(arena: int) -> void:
 	if not _arenas.has(arena):
-		ResourceLoader.load_threaded_request(PASTA + Arenas.DADOS[arena].modelo)
+		for f in [Arenas.DADOS[arena].modelo, Arenas.DADOS[arena].estragos]:
+			ResourceLoader.load_threaded_request(PASTA + f)
 
 static func a_ler(arena: int) -> bool:
-	return not _arenas.has(arena) and ResourceLoader.load_threaded_get_status(PASTA + Arenas.DADOS[arena].modelo) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	return not _arenas.has(arena) and [Arenas.DADOS[arena].modelo, Arenas.DADOS[arena].estragos].any(func(f): return ResourceLoader.load_threaded_get_status(PASTA + f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 
 ## Deita fora o modelo de uma arena. Os materiais ficam guardados.
 static func largar(arena: int) -> void:
 	if _arenas.has(arena):
 		_arenas[arena].free()
 		_arenas.erase(arena)
+		_partidas[arena].free()
+		_partidas.erase(arena)
+
+## Veste uma torre com os estragos de uma fase: 0 inteira, 1 a meia vida, 2 perto do fim. Só troca as malhas, nos mesmos materiais.
+static func estragar(t: Node3D, fase: int) -> void:
+	var peca_: String = t.get_meta("torre")
+	var arena: int = t.get_meta("modelo")
+	for m: MeshInstance3D in t.find_children(peca_ + "__*", "MeshInstance3D", false, false):
+		if not m.has_meta("inteira"):
+			m.set_meta("inteira", m.mesh)
+		var outra: MeshInstance3D = _partidas[arena].get_node_or_null("%s_%d/%s_%d__%s" % [peca_, fase, peca_, fase, String(m.name).get_slice("__", 1)]) if fase > 0 else null
+		m.mesh = outra.mesh if outra != null else m.get_meta("inteira")
 
 static func ruina(lado: int, arena: int) -> Node3D:
 	return peca("ruina_" + "ab"[lado], Arenas.DADOS[arena].torres)
 
 static func torre(tipo: String, lado: int, arena := 0) -> Node3D:
 	var t: String = "ab"[lado]
-	var n := peca(tipo + "_" + t, arena if arena == DE_TERESA else Arenas.DADOS[arena].torres)
+	var modelo: int = arena if arena == DE_TERESA else Arenas.DADOS[arena].torres
+	var n := peca(tipo + "_" + t, modelo)
+	n.set_meta("torre", tipo + "_" + t)
+	n.set_meta("modelo", modelo)
 	if tipo == "castelo":
 		n.rotation.y = 0.0 if lado == 0 else PI
 		var b := peca("bandeira_" + t)
@@ -334,6 +354,10 @@ static func figura(tipo: String, lado: int, perto := false) -> Node3D:
 
 static func _chave(tipo: String, lado: int, perto: bool) -> String:
 	return "%s%d%s" % [tipo, lado, "p" if perto else ""]
+
+## Se há uma destas já feita, para quem não pode esperar por uma nova.
+static func ha_livre(tipo: String, lado: int) -> bool:
+	return not _livres.get(_chave(tipo, lado, false), []).is_empty()
 
 static func reservar(tipo: String, lado: int) -> void:
 	recolher(nova_figura(tipo, lado))
@@ -518,16 +542,21 @@ static func cair(f: Node3D) -> void:
 	var ap: AnimationPlayer = f.get_meta("anim")
 	ap.play("cair", 0.12)
 
+## Imagem pequena de uma carta: o prato de um feitiço, sem fundo, ou a janela de uma tropa.
 static func retrato(tipo: String) -> Texture2D:
-	return load(PASTA + "carta_" + tipo + ".png")
+	return load(PASTA + "carta_" + tipo + ".png") if Cartas.feitico(tipo) else janela(tipo)
 
 ## Carta inteira de um feitiço, em azulejo; o nome e o custo escrevem-se por cima. mao: o formato mais estreito, das partidas.
 static func azulejo(tipo: String, mao := false) -> Texture2D:
 	return _imagem("azulejo_" + tipo + ("_mao.png" if mao else ".png"))
 
-## Fundo próprio da janela de uma tropa, já com ela dentro. Só algumas o têm.
+## A janela de uma tropa: a figura no cenário dela, já com os cantos redondos. mao: o formato das partidas.
 static func janela(tipo: String, mao := false) -> Texture2D:
-	return _imagem("janela_" + tipo + ("_mao.png" if mao else ".png")) if tipo in JANELAS else null
+	return _imagem("janela_" + tipo + ("_mao.png" if mao else ".png"))
+
+## O mesmo cenário em grande, para a página do baralho. Não fica guardado: quem o desenha é que o segura.
+static func vista(tipo: String) -> Texture2D:
+	return load(PASTA + "vista_" + tipo + ".webp")
 
 ## As imagens das cartas ficam guardadas: uma desenhada e logo largada aparecia em branco.
 static func _imagem(ficheiro: String) -> Texture2D:

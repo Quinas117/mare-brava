@@ -1,5 +1,5 @@
 extends SceneTree
-## Fotografa só o ambiente, sem partida: godot --path . -s res://testes/ambiente.gd -- pasta [jogo] [menu] [canto] [cais] [canal] [margem] [--maximos] [--arena=1]
+## Fotografa só o ambiente, sem partida: godot --path . -s res://testes/ambiente.gd -- pasta [jogo] [menu] [canto] [cais] [canal] [margem] [--maximos] [--arena=1] [--estragos=2]
 ## Para outro sítio qualquer: nome=x,y,z,x,y,z,abertura (onde está a câmara, para onde olha e o ângulo).
 var vistas := {
 	"jogo": [Cenario.CAMARA, Cenario.OLHAR, 24.0],
@@ -33,6 +33,7 @@ func _initialize() -> void:
 	for lado in 2:
 		for t in [["guarita", 6.0, 2.5], ["guarita", 6.0, 11.5], ["castelo", 2.5, 7.0]]:
 			var no := Realista.torre(t[0], lado, _arena())
+			Realista.estragar(no, _fase())
 			no.position = Vector3(t[1] if lado == 0 else 32.0 - t[1], 0, t[2])
 			root.add_child(no)
 	Preparacao.imediata = true
@@ -57,6 +58,13 @@ func _process(_dt: float) -> bool:
 	if n % 2 == 0:
 		root.get_texture().get_image().save_png("%s/amb_%s.png" % [pasta, pedidas[(n - 3) / 2]])
 	return n == 2 + pedidas.size() * 2
+
+## Estragos das torres pedidos em --estragos=: 0 inteiras, 1 a meia vida, 2 perto do fim.
+func _fase() -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--estragos="):
+			return int(a.get_slice("=", 1))
+	return 0
 
 ## Número da arena pedida em --arena=, a contar do zero.
 func _arena() -> int:

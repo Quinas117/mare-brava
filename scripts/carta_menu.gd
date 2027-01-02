@@ -93,12 +93,7 @@ func _carta() -> void:
 			draw_style_box(_anel(), r.grow(5))
 		return
 	draw_style_box(Desenho.placa(Desenho.CARTA, 14, Desenho.SOL if pegada else Desenho.CARTA, 12 if acesa or pegada else 6), r)
-	draw_style_box(Desenho.placa(Color("e4f3ee") if acesa else Desenho.JANELA, 10), Rect2(r.position + Vector2(5, 5), Vector2(116, 108)))
-	var janela := Realista.janela(id)
-	if janela != null:
-		draw_texture_rect(janela, Rect2(r.position + Vector2(5, 5), Vector2(116, 108)), false, Color(1.06, 1.06, 1.06) if acesa else Color.WHITE)
-	else:
-		retrato(self, _retratos[id], Rect2(r.position + Vector2(12, 10), Vector2(102, 98)))
+	draw_texture_rect(_retratos[id], Rect2(r.position + Vector2(5, 5), Vector2(116, 108)), false, Color(1.1, 1.1, 1.1) if acesa else Color.WHITE)
 	draw_string(LETRA, r.position + Vector2(0, 135), d.nome, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, corpo(d.nome, r.size.x - 16, 19), Desenho.TINTA)
 	custo(self, r.position + Vector2(13, 13), d.custo)
 	if has_focus():

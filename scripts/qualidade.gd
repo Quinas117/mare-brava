@@ -123,8 +123,7 @@ func aplicar() -> void:
 	_mundo.glow_enabled = alto
 	_mundo.ssao_enabled = alto
 	# o ricochete tapa parte do céu; sem ele, a luz do céu tem de ser mais fraca para as sombras se verem
-	_mundo.ambient_light_sky_contribution = 1.0 if alto else 0.15
-	_mundo.ambient_light_color = Color("8fa6c8")
+	_cenario.azul_do_ceu = 1.0 if alto else 0.15
 	_cenario.luz_do_ceu = 0.7 if alto else 0.38
 	_sol.light_angular_distance = 0.6 if alto else 0.0
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if alto else DirectionalLight3D.SHADOW_ORTHOGONAL

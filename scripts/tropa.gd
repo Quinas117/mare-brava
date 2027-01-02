@@ -28,6 +28,7 @@ var rodeio := 0.0    # segundos que ainda vai a dar essa volta
 var sentido := 1.0   # por que lado a dá
 var pose := INF         # rumo fixo, só para a montra do menu
 var torre := false     # conta para a vitória
+var estrago := 0       # fase() mais alta por que a torre já passou
 var edificio := false  # não se mexe: torres e caravelas
 var lento := 0.0
 var pressa := 0.0
@@ -64,6 +65,10 @@ func ritmo() -> float:
 ## O mesmo para as pernas, que também contam com o balanço do Craque.
 func passada() -> float:
 	return ritmo() * (1.0 + balanco * 1.1)
+
+## Quão estragada se vê uma torre: 0 inteira, 1 a meia vida, 2 perto do fim. Só muda o aspeto.
+func fase() -> int:
+	return 2 if vida <= d.vida * 0.25 else (1 if vida <= d.vida * 0.5 else 0)
 
 func voa() -> bool:
 	return _voa

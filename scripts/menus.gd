@@ -22,6 +22,7 @@ const LETRA := preload("res://fontes/texto.woff2")
 var painel: Control        # ecrã aberto, ou null
 var coluna: VBoxContainer
 var mare := Mare.new()
+var mapa := Mapa.new()     # o da campanha, por baixo da água
 var nivel := "calmo"
 var baralho: Array = Baralhos.ler()
 var progresso: Campanha
@@ -35,6 +36,7 @@ var _primeiro: Control
 var _ate := Mare.FORA      # até onde vai a água neste ecrã
 
 func _ready() -> void:
+	add_child(mapa)
 	add_child(mare)
 	_fazer_tema()
 	var o := ConfigFile.new()
@@ -122,7 +124,7 @@ func escolher_baralho_campanha() -> void:
 		progresso.guardar())
 
 func _baralho(atual: Array, trancadas: Dictionary, voltar: Callable, mudar: Callable) -> void:
-	_abrir(Mare.CHEIA, voltar)
+	_abrir(Mare.CHEIA, voltar, mapa.aberto)
 	var e := EscolhaBaralho.new()
 	e.montar(atual, retratos, trancadas)
 	e.mudou.connect(func(novo: Array):
@@ -313,32 +315,57 @@ func final(p: Partida) -> void:
 # --- campanha --------------------------------------------------------------
 
 func campanha() -> void:
-	_abrir(0.66, func(): inicio.emit())
-	coluna.size.x = 680
-	_titulo("Campanha", 64)
-	var e := Estrada.new(progresso, retratos)
-	coluna.add_child(e)
+	_abrir_mapa("Campanha", func(): inicio.emit())
+	mapa.mostrar(progresso)
+	var linha := HBoxContainer.new()
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_theme_constant_override("separation", 10)
+	linha.add_child(Taca.new())
+	var quantas := _tinta(str(progresso.tacas), 40, Mapa.FEITO)
+	quantas.add_theme_font_override("font", TITULO)
+	quantas.autowrap_mode = TextServer.AUTOWRAP_OFF
+	quantas.reparent(linha)
+	coluna.add_child(linha)
 	if progresso.completa():
-		_breve()
+		_tinta("Nova arena em breve.\nAté lá, já não perdes taças.", 17)
 	else:
 		var falta := progresso.proximo()
-		var o_que := "chegares à meta"
+		var o_que := "a meta"
 		if Campanha.PREMIOS.has(falta):
-			o_que = "ganhares a carta %s" % Cartas.CARTAS[Campanha.PREMIOS[falta]].nome
+			o_que = "a carta %s" % Cartas.CARTAS[Campanha.PREMIOS[falta]].nome
 		elif falta < Campanha.META:
-			o_que = "subires à Arena %d" % (progresso.arena() + 2)
-		_texto("Faltam %d taças para %s.\nGanhar dá %d, perder tira %d." % [falta - progresso.tacas, o_que, Campanha.VITORIA, Campanha.DERROTA], 21)
-	_primeiro = _botao("Jogar em mar %s" % MARES[progresso.nivel()][0].to_lower(), func(): jogar_campanha.emit(), "Principal")
+			o_que = "a Arena %d" % (progresso.arena() + 2)
+		_tinta("Faltam %d taças para %s.\nGanhar dá %d, perder tira %d." % [falta - progresso.tacas, o_que, Campanha.VITORIA, Campanha.DERROTA], 17)
+	_espaco(0)
+	_primeiro = _botao("Jogar em mar %s" % MARES[progresso.nivel()][0].to_lower(), func(): jogar_campanha.emit(), "PrincipalMapa")
 	mare.agitar(MARES[progresso.nivel()][2])
-	var r := BaralhoResumo.new(progresso.baralho, retratos)
-	r.titulo = "O teu baralho da campanha"
-	_som(r)
-	r.pressed.connect(escolher_baralho_campanha)
-	coluna.add_child(r)
-	var b := _botao("Voltar", func(): inicio.emit())
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.custom_minimum_size.x = 180
+	_fila([["Baralho", escolher_baralho_campanha], ["Voltar", func(): inicio.emit()]])
+	for b: Button in coluna.get_child(-1).get_children():
+		b.theme_type_variation = "Mapa"
 	_mostrar()
+
+## O mapa a encher o ecrã, com um título na faixa vermelha e as peças no papel que está por baixo dela.
+func _abrir_mapa(titulo: String, voltar: Callable) -> void:
+	_abrir(Mare.FORA, voltar, true)
+	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE  # o rato chega ao mapa, que diz o nome de cada sítio
+	var l := _titulo(titulo, 42)
+	l.add_theme_color_override("font_outline_color", Color("4a0e0a"))
+	l.add_theme_constant_override("outline_size", 9)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.reparent(painel)
+	painel.move_child(l, 0)
+	l.position = Vector2(174, 334)
+	l.size = Vector2(238, 62)
+	coluna.position = Vector2(137, 408)
+	coluna.size = Vector2(246, 232)
+	coluna.add_theme_constant_override("separation", 8)
+
+func _tinta(t: String, tam: int, cor := Color("3c1f0c")) -> Label:
+	var l := _texto(t, tam)
+	l.add_theme_color_override("font_color", cor)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
 
 func _breve() -> void:
 	var l := _texto("Nova arena em breve", 34)
@@ -349,21 +376,21 @@ func _breve() -> void:
 ## Fim de uma partida da campanha. r é o que Campanha.acabar() devolveu.
 func final_campanha(p: Partida, r: Dictionary) -> void:
 	var seguir := novidades.bind(r)
-	_abrir(0.66, seguir)
-	coluna.size.x = 680
-	_titulo({0: "Ganhaste!", 1: "Perdeste", -1: "Empate"}[p.vencedor], 76)
-	_coroas(p, true)
+	_abrir_mapa({0: "Ganhaste!", 1: "Perdeste", -1: "Empate"}[p.vencedor], seguir)
+	mapa.mostrar(progresso)
+	mapa.andar(r.antes, r.depois)
+	var c := _coroas(p, true)
+	c.escala = 0.72
+	c.tinta = Color("3c1f0c")
+	c.ouro = Color("c2800f")
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var mudou: int = r.depois - r.antes
-	var l := _texto("%s taças" % ("+%d" % mudou if mudou > 0 else str(mudou)) if mudou != 0 else "As taças ficam iguais", 34)
+	var l := _tinta("%s taças" % ("+%d" % mudou if mudou > 0 else str(mudou)) if mudou != 0 else "As taças ficam iguais", 28 if mudou != 0 else 20, Mapa.FEITO if mudou > 0 else Color("3c1f0c"))
 	l.add_theme_font_override("font", TITULO)
-	l.add_theme_color_override("font_color", Desenho.SOL if mudou > 0 else Desenho.VIDRADO)
-	var e := Estrada.new(progresso, retratos)
-	coluna.add_child(e)
-	e.andar(r.antes, r.depois)
 	var ha_novas: bool = r.arena >= 0 or r.meta or not r.cartas.is_empty()
-	_primeiro = _botao("Continuar" if ha_novas else "Jogar outra vez", seguir if ha_novas else func(): jogar_campanha.emit(), "Principal")
+	_primeiro = _botao("Continuar" if ha_novas else "Jogar outra vez", seguir if ha_novas else func(): jogar_campanha.emit(), "PrincipalMapa")
 	if not ha_novas:
-		_botao("Ver a campanha", func(): abrir_campanha.emit())
+		_botao("Ver a campanha", func(): abrir_campanha.emit(), "Mapa")
 	_mostrar()
 
 ## Mostra, uma de cada vez, as coisas novas: a arena, as cartas e a meta. No fim volta ao ecrã da campanha.
@@ -395,7 +422,7 @@ func _arena_nova(qual: int, seguir: Callable) -> void:
 	_mostrar()
 
 func _carta_nova(id: String, seguir: Callable) -> void:
-	_abrir(0.5, seguir)
+	_abrir(0.5, seguir, mapa.aberto)
 	coluna.size.x = 480
 	_texto("Carta nova", 26).add_theme_color_override("font_color", Desenho.ESPUMA)
 	var moldura := Control.new()
@@ -414,7 +441,7 @@ func _carta_nova(id: String, seguir: Callable) -> void:
 	_mostrar()
 
 func _meta(seguir: Callable) -> void:
-	_abrir(0.5, seguir)
+	_abrir(0.5, seguir, mapa.aberto)
 	coluna.size.x = 480
 	_titulo("%d taças!" % Campanha.META, 84)
 	_breve()
@@ -424,6 +451,7 @@ func _meta(seguir: Callable) -> void:
 
 ## Enche o ecrã de água, para se trocar de arena por trás.
 func tapar() -> void:
+	mapa.esconder()
 	_largar_painel()
 	mare.correr(Mare.CHEIA, 0.45)
 
@@ -433,6 +461,7 @@ func descobrir() -> void:
 	mare.correr(_ate if aberto() else Mare.FORA, 1.1)
 
 func fechar() -> void:
+	mapa.esconder()
 	_largar_painel()
 	mare.correr(Mare.FORA, 0.8)
 
@@ -469,7 +498,9 @@ func _largar_painel() -> void:
 		painel = null
 	_primeiro = null
 
-func _abrir(ate: float, voltar: Callable) -> void:
+func _abrir(ate: float, voltar: Callable, com_mapa := false) -> void:
+	if not com_mapa:
+		mapa.esconder()
 	_largar_painel()
 	_voltar = voltar
 	_ate = ate
@@ -557,12 +588,13 @@ func _interruptor(nome: String, ligado: bool, faz: Callable) -> void:
 	_som(b)
 	coluna.add_child(b)
 
-func _coroas(p: Partida, a_cair: bool) -> void:
+func _coroas(p: Partida, a_cair: bool) -> Placar:
 	var c := Placar.new()
 	c.pontos = [p.pontos(0), p.pontos(1)]
 	coluna.add_child(c)
 	if a_cair:
 		c.contar()
+	return c
 
 # --- tema ------------------------------------------------------------------
 
@@ -601,6 +633,17 @@ func _fazer_tema() -> void:
 	_tema.set_color("font_pressed_color", "Opcao", Desenho.TINTA)
 	_tema.set_color("font_hover_pressed_color", "Opcao", Desenho.TINTA)
 	_tema.set_font("font", "Principal", TITULO)
+	# os botões do mapa, com rebordo para se destacarem do papel
+	_tipo("PrincipalMapa", 21, 12, 12, [Desenho.SOL, Color("ffdb8f"), Color("eaa92f")], Desenho.TINTA, foco)
+	_tipo("Mapa", 18, 8, 10, [Desenho.TINTA, Color("174650"), Color("06181c")], Desenho.VIDRADO, foco)
+	for nome in ["PrincipalMapa", "Mapa"]:
+		_tema.set_font("font", nome, TITULO)
+		for estado in ["normal", "hover", "pressed", "hover_pressed"]:
+			var s: StyleBoxFlat = _tema.get_stylebox(estado, nome)
+			s.set_border_width_all(2)
+			s.border_color = Color("fff6dc") if nome == "PrincipalMapa" else Color("c9a04a")
+			s.shadow_color = Desenho.TINTA
+			s.shadow_size = 3 if nome == "PrincipalMapa" else 0
 	var calha := _caixa(Color(1, 1, 1, 0.16), 5, 0, 5)
 	var cheia := _caixa(Desenho.ESPUMA, 5, 0, 5)
 	_tema.set_stylebox("slider", "HSlider", calha)
@@ -724,101 +767,13 @@ class BotaoMar extends Button:
 		draw_string(TITULO, Vector2(0, 72), MARES[qual][0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 25, tinta)
 		draw_string(LETRA, Vector2(0, 93), MARES[qual][1], HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, tinta)
 
-## Botão do baralho, com as oito cartas em miniatura.
-class BaralhoResumo extends Button:
-	var titulo := "O teu baralho"
-	var _baralho: Array
-	var _retratos: Dictionary
-
-	func _init(b: Array, r: Dictionary) -> void:
-		_baralho = b
-		_retratos = r
-		custom_minimum_size.y = 90
-		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		accessibility_name = "Mudar o baralho"
+class Taca extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(44, 48)
+		mouse_filter = MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		draw_string(LETRA, Vector2(16, 28), titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Desenho.VIDRADO)
-		draw_string(LETRA, Vector2(0, 28), "Mudar", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 20, Desenho.SOL)
-		var passo := (size.x - 26) / _baralho.size()
-		for i in _baralho.size():
-			var r := Rect2(13 + i * passo + 2, 39, passo - 4, 44)
-			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if Cartas.feitico(_baralho[i]) else Desenho.placa(Desenho.JANELA, 8), r)
-			CartaMenu.retrato(self, _retratos[_baralho[i]], r.grow(-3))
-
-## O caminho das taças da arena em que se está, com as cartas no sítio onde se ganham. Por baixo, todas as arenas.
-class Estrada extends Control:
-	const Y := 92.0
-	const MARGEM := 26.0
-	var vistas := 0.0:
-		set(v):
-			vistas = v
-			queue_redraw()
-	var _de := 0             # taças em que começa e acaba o troço que se vê
-	var _ate := 0
-	var _c: Campanha
-	var _retratos: Dictionary
-
-	func _init(c: Campanha, retratos: Dictionary) -> void:
-		_c = c
-		_retratos = retratos
-		vistas = c.tacas
-		_troco(c.arena())
-		custom_minimum_size.y = 178
-		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-
-	func _troco(qual: int) -> void:
-		_de = Campanha.ARENAS[qual]
-		_ate = Campanha.fim_da_arena(qual)
-
-	## Mostra as taças a mudar. Se se subiu de arena, vê-se a chegada ao fim da anterior.
-	func andar(de: int, ate: int) -> void:
-		vistas = de
-		if ate > de and de < _de:
-			_troco(Campanha.ARENAS.find(_de) - 1)
-		var tw := create_tween()
-		tw.tween_interval(0.9)
-		tw.tween_property(self, "vistas", float(ate), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-	func _x(t: float) -> float:
-		return MARGEM + (size.x - MARGEM * 2) * clampf((t - _de) / (_ate - _de), 0, 1)
-
-	func _draw() -> void:
-		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.16), 7), Rect2(_x(_de) - 7, Y - 7, _x(_ate) - _x(_de) + 14, 14))
-		draw_style_box(Desenho.placa(Desenho.SOL, 7), Rect2(_x(_de) - 7, Y - 7, _x(vistas) - _x(_de) + 14, 14))
-		var topo := maxf(vistas, _c.recorde if vistas == _c.tacas else 0.0)
-		for t in Campanha.PREMIOS:
-			if t <= _de and _de > 0 or t > _ate:
-				continue
-			var id: String = Campanha.PREMIOS[t]
-			var ganha: bool = topo >= t
-			var r := Rect2(_x(t) - 23, 14, 46, 58)
-			var feitico := Cartas.feitico(id)
-			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if feitico else Desenho.placa(Desenho.JANELA, 9), r)
-			CartaMenu.retrato(self, _retratos[id], r.grow(-4))
-			if not ganha:
-				draw_style_box(Desenho.placa(Color(Desenho.TINTA, 0.6), 3 if feitico else 9), r)
-			draw_circle(Vector2(_x(t), Y), 5, Desenho.TINTA if ganha else Desenho.VIDRADO, true, -1, true)
-			draw_string(LETRA, Vector2(_x(t) - 30, Y + 27), str(t), HORIZONTAL_ALIGNMENT_CENTER, 60, 17, Desenho.SOL if ganha else Desenho.VIDRADO)
-		var fim := Vector2(_x(_ate), Y)
-		if not Campanha.PREMIOS.has(_ate):
-			Desenho.taca(self, fim + Vector2(0, -48), Desenho.SOL if topo >= _ate else Color(Desenho.VIDRADO, 0.45), 1.7)
-			draw_string(LETRA, fim + Vector2(-30, 27), str(_ate), HORIZONTAL_ALIGNMENT_CENTER, 60, 17, Desenho.VIDRADO)
-		if _de > 0:
-			draw_string(LETRA, Vector2(_x(_de) - 20, Y + 27), str(_de), HORIZONTAL_ALIGNMENT_LEFT, 60, 17, Desenho.SOL)
-		var larg := (size.x - 24) / Campanha.ARENAS.size()
-		for i in Campanha.ARENAS.size():
-			var x := 12 + larg * i
-			var brilho := 1.0 if Campanha.ARENAS[i] == _de else (0.8 if topo >= Campanha.ARENAS[i] else 0.5)
-			draw_rect(Rect2(x + 4, Y + 40, larg - 8, 3), Desenho.SOL if brilho == 1.0 else Color(Desenho.ESPUMA, brilho))
-			draw_string(LETRA, Vector2(x, Y + 62), "Arena %d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, larg, 16, Color(Desenho.VIDRADO, brilho))
-			draw_string(LETRA, Vector2(x, Y + 81), Arenas.DADOS[i].nome.substr(2), HORIZONTAL_ALIGNMENT_CENTER, larg, 16, Color(Desenho.VIDRADO, brilho))
-		# as taças que se têm agora, na ponta do caminho
-		var s := str(roundi(vistas))
-		var w := TITULO.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 16
-		var b := Rect2(clampf(_x(vistas) - w / 2, 0, size.x - w), Y - 12, w, 24)
-		draw_style_box(Desenho.placa(Desenho.SOL, 12, Desenho.TINTA), b.grow(2))
-		draw_string(TITULO, b.position + Vector2(0, 19), s, HORIZONTAL_ALIGNMENT_CENTER, w, 19, Desenho.TINTA)
+		Desenho.taca(self, size / 2, Mapa.FEITO, 1.7)
 
 class Interruptor extends Button:
 	func _init() -> void:
@@ -837,6 +792,12 @@ class Interruptor extends Button:
 ## Torres derrubadas de cada lado, em coroas.
 class Placar extends Control:
 	var pontos := [0, 0]
+	var tinta := Desenho.VIDRADO
+	var ouro := Desenho.SOL
+	var escala := 1.0:
+		set(k):
+			escala = k
+			custom_minimum_size = Vector2(266 * k, 104 * k)
 	var vistas := 6.0:  # quantas coroas já caíram no sítio, para a animação do fim
 		set(v):
 			vistas = v
@@ -852,13 +813,14 @@ class Placar extends Control:
 		tw.tween_property(self, "vistas", float(maxi(pontos[0], pontos[1])), 0.28 * maxi(1, maxi(pontos[0], pontos[1])))
 
 	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * escala)
 		for lado in 2:
 			var y := 26 + lado * 52
 			draw_circle(Vector2(10, y), 10, Desenho.EQUIPA[lado], true, -1, true)
-			draw_string(LETRA, Vector2(32, y + 9), ["Tu", "Bot"][lado], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Desenho.VIDRADO)
+			draw_string(LETRA, Vector2(32, y + 9), ["Tu", "Bot"][lado], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, tinta)
 			for i in 3:
 				var c := Vector2(120 + i * 56, y)
-				Desenho.coroa(self, c, Color(Desenho.VIDRADO, 0.18), 1.9)
+				Desenho.coroa(self, c, Color(tinta, 0.18), 1.9)
 				var k := clampf(vistas - i, 0, 1) if i < pontos[lado] else 0.0
 				if k > 0:
-					Desenho.coroa(self, c, Color(Desenho.SOL, k), 1.9 * lerpf(1.7, 1.0, k))
+					Desenho.coroa(self, c, Color(ouro, k), 1.9 * lerpf(1.7, 1.0, k))

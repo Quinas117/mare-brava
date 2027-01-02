@@ -17,6 +17,8 @@ func _so(quais: Array) -> bool:
 	for d: Dictionary in [c._fixos, c.vida._barcos, c.vida._ares]:
 		if d.keys() != quais:
 			return false
+	if range(Arenas.DADOS.size()).any(func(i): return Realista._partidas.has(i) != Realista._arenas.has(i)):
+		return false
 	return quais.all(func(i): return Realista._arenas.has(i)) and range(Arenas.DADOS.size()).all(func(i): return i in quais or not Realista._arenas.has(i))
 
 func _correr() -> void:

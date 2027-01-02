@@ -27,6 +27,7 @@ func _process(_d: float) -> bool:
 		j.set_process(false)
 		j._comecar("bravo")
 		j.p = Partida.new(7, [["craque", "zepovinho", "varina", "adamastor", "galo", "francesinha", "queijo", "sebastiao"], ["forcados", "baleeiro", "viriato", "sardinhas", "eletrico", "francesinha", "fadista", "caravela"]], [2.5, 2.5])
+		j.p.t = Partida.DURACAO - 20.0  # para apanhar também o pôr do sol do minuto e meio final
 		j.ia = Adversario.new(j.p, 1, "bravo")
 		ia = Adversario.new(j.p, 0, "bravo")
 		j.arena.p = j.p
@@ -46,6 +47,18 @@ func _process(_d: float) -> bool:
 		j.qualidade.preparar_degrau()
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
 		degraus += 1
+	if n == 205:  # a festa da vitória, com os papelinhos
+		j.p.vencedor = 0
+		j.arena.festa.comecar(j.p)
+		vistos["festa"] = true
+	if n in [60, 100]:  # as torres passam pelas duas fases de estragos
+		for u in j.p.tropas:
+			if u.torre:
+				u.vida = minf(u.vida, u.d.vida * (0.5 if n == 60 else 0.25))
+				vistos["estragos %d" % n] = true
+	if n == 110:  # um Baleeiro com alguém à distância do arpão: o resto da partida nem sempre lhe dá a ocasião
+		j.p._nova("baleeiro", Cartas.CARTAS.baleeiro, 0, Vector2(6, 3))
+		j.p._nova("viriato", Cartas.CARTAS.viriato, 1, Vector2(10, 3))
 	for i in 6:
 		if not j.p.acabou:
 			ia.passo()
@@ -60,11 +73,13 @@ func _process(_d: float) -> bool:
 					vistos[c[0]] = true
 	if n < 220 and not j.p.acabou:
 		return false
+	if j.arena.cenario.tarde > 0:
+		vistos["tarde"] = true
 	a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) - a_parar
 	por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) - por_tras
 	print("materiais preparados a meio da partida: %d a parar, %d por trás; %d descidas de gráficos em %.0f s de jogo" % [a_parar, por_tras, degraus, j.p.t])
 	print("efeitos desenhados: ", vistos.keys())
-	quit(1 if a_parar > 0 or vistos.size() < 6 else 0)
+	quit(1 if a_parar > 0 or vistos.size() < 10 else 0)
 	return true
 
 func _licao() -> bool:

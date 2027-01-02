@@ -18,6 +18,7 @@ var _trancadas := {}  # na campanha: cartas por ganhar e as taças de cada uma
 var _pegada := ""
 var _vista := ""
 var _retratos := {}
+var _quadro: Texture2D  # o cenário grande da carta que se vê; os feitiços não o têm
 var _media := Label.new()
 var _aviso := Label.new()
 var _nome := Label.new()
@@ -145,6 +146,7 @@ func _mostrar(id: String) -> void:
 	if id == _vista:
 		return
 	_vista = id
+	_quadro = null if Cartas.feitico(id) else Realista.vista(id)
 	var d: Dictionary = Cartas.CARTAS[id]
 	_nome.text = d.nome
 	_texto.text = d.texto
@@ -202,6 +204,10 @@ static func _casas(n: float) -> String:
 func _draw() -> void:
 	if _vista == "":
 		return
-	draw_style_box(Desenho.placa(Color(Desenho.JANELA, 0.13), 26), Rect2(64, 40, 500, 300))
-	CartaMenu.retrato(self, _retratos[_vista], Rect2(84, 54, 460, 276))
+	var r := Rect2(64, 40, 500, 300)
+	if _quadro != null:
+		draw_texture_rect(_quadro, r, false)
+	else:
+		draw_style_box(Desenho.placa(Color(Desenho.JANELA, 0.13), 26), r)
+		CartaMenu.retrato(self, _retratos[_vista], Rect2(84, 54, 460, 276))
 	CartaMenu.custo(self, Vector2(102, 78), Cartas.CARTAS[_vista].custo, 1.5)
