@@ -6,9 +6,9 @@ const NOMES := {"afonso": "D. Afonso Henriques", "teresa": "D. Teresa", "craque"
 
 const FALAS := {
 	"afonso1": "1128. Isto ainda não é um reino. É um condado, e quem manda é a minha mãe.",
-	"teresa1": "Afonso! Já para casa!",
+	"teresa1": "Afonso, já para casa, e depressa!",
 	"afonso2": "Ela tem um castelo. Eu tenho amigos, e vieram de todos os séculos.",
-	"craque1": "Passa a bola, que eu resolvo!",
+	"craque1": "Passa-me a bola, que eu resolvo!",
 	"padeira1": "Quem quer levar com a pá?",
 	"adamastor2": "Eu sou a tormenta!",
 	"afonso3": "Só me falta quem os comande. Tu serves. Anda, eu ensino-te.",

@@ -13,30 +13,31 @@ import soundfile as sf
 from scipy.signal import butter, fftconvolve, sosfilt
 
 AQUI = Path(__file__).parent
-SAIDA = AQUI.parent.parent / "sons" / "falas"
+SAIDA = Path(__import__("os").environ.get("MB_FALAS", AQUI.parent.parent / "sons" / "falas"))
+PAUSA = 0.32  # segundos: o máximo que uma fala pára entre duas frases
 VOLUME = 0.19  # força média da voz; maior fala mais alto
 
 # altura (1 = como foi gravada), entoação (mais de 1 exagera), corpo (menos de 1 = maior), vagar (mais de 1 = mais lento)
 VOZ = {
     "craque": (1.10, 1.25, 1.03, 0.95),
     "padeira": (0.95, 1.20, 1.00, 1.00),
-    "adamastor": (0.62, 1.00, 0.87, 1.15),
-    "viriato": (0.90, 1.10, 0.98, 1.15),
-    "fadista": (0.95, 1.15, 0.98, 1.10),
-    "mister": (0.85, 1.15, 0.97, 1.00),
-    "sebastiao": (1.05, 1.15, 1.00, 1.05),
-    "caretos": (1.05, 1.20, 1.02, 1.08),
+    "adamastor": (0.62, 1.00, 0.87, 1.00),
+    "viriato": (0.90, 1.10, 0.98, 1.03),
+    "fadista": (0.95, 1.15, 0.98, 0.97),
+    "mister": (0.85, 1.15, 0.97, 0.95),
+    "sebastiao": (1.05, 1.15, 1.00, 0.93),
+    "caretos": (1.05, 1.20, 1.02, 1.00),
     "galo": (1.35, 1.35, 1.14, 0.98),
-    "sardinhas": (1.12, 1.10, 1.10, 1.12),
-    "eletrico": (0.95, 1.20, 1.00, 1.00),
-    "caravela": (0.88, 1.20, 0.96, 1.15),
-    "pastel": (0.98, 1.25, 0.96, 1.00),
-    "francesinha": (0.92, 1.05, 0.98, 1.03),
+    "sardinhas": (1.12, 1.10, 1.10, 1.00),
+    "eletrico": (0.95, 1.20, 1.00, 0.92),
+    "caravela": (0.88, 1.20, 0.96, 0.95),
+    "pastel": (0.98, 1.25, 0.96, 0.92),
+    "francesinha": (0.92, 1.05, 0.98, 0.96),
     "zepovinho": (0.90, 1.30, 0.96, 1.00),
-    "forcados": (0.98, 1.20, 1.00, 1.00),
-    "varina": (1.02, 1.20, 1.02, 1.00),
-    "queijo": (0.80, 1.20, 0.92, 1.05),
-    "baleeiro": (0.85, 1.15, 0.96, 1.05),
+    "forcados": (0.98, 1.20, 1.00, 0.92),
+    "varina": (1.02, 1.20, 1.02, 0.95),
+    "queijo": (0.80, 1.20, 0.92, 0.97),
+    "baleeiro": (0.85, 1.15, 0.96, 0.95),
     "afonso": (1.00, 1.15, 1.00, 1.00),
     "teresa": (1.00, 1.20, 1.00, 1.00),
 }
@@ -81,6 +82,24 @@ def aparar(y, r, folga=0.03):
     return y
 
 
+def encurtar(x, r, maximo=PAUSA):
+    """Encurta as paragens a meio da fala: o programa de voz deixa cerca de um segundo em cada ponto final."""
+    janela = int(r * 0.02)
+    forca = np.sqrt(np.convolve(x ** 2, np.ones(janela) / janela, "same"))
+    calado = np.concatenate(([0], (forca < 0.03 * forca.max()).astype(int), [0]))
+    de, ate = np.flatnonzero(np.diff(calado) == 1), np.flatnonzero(np.diff(calado) == -1)
+    n = int(0.01 * r)
+    for a, b in reversed(list(zip(de, ate))):
+        if a == 0 or b >= len(x) or b - a <= maximo * r:
+            continue
+        fica = int(maximo * r)
+        antes, depois = x[: a + fica // 2].copy(), x[b - (fica - fica // 2):].copy()
+        antes[-n:] *= np.linspace(1, 0, n)
+        depois[:n] *= np.linspace(0, 1, n)
+        x = np.concatenate((antes, depois))
+    return x
+
+
 def silencio(x, r, de, ate):
     """O ponto mais calado entre dois segundos: é aí que se corta."""
     forca = np.convolve(x ** 2, np.ones(int(r * 0.03)), "same")
@@ -93,6 +112,7 @@ def acabar(ficheiro, so=None, destino=None):
     x, r = sf.read(ficheiro)
     if so:
         x = x[silencio(x, r, *so):]
+    x = encurtar(x, r)
     altura, entoacao, corpo, vagar = VOZ[quem]
     partes = []
     for a, c, atraso in CORO.get(quem, [(1.0, 1.0, 0.0)]):

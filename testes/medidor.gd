@@ -44,20 +44,70 @@ func _fecha(nome: String) -> void:
 	_escreve("%-34s %5.0f imagens/s, pior %6.0f ms, 2.a pior %5.0f, acima de 30 ms: %d | preparados %s | placa %.0f MB, %.2f M triangulos" % [nome, l.size() / soma * 1000, l[-1], l[-2] if l.size() > 1 else 0.0, l.filter(func(x): return x > 30).size(), d, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
 func _espera(s: float) -> void:
 	await get_tree().create_timer(s).timeout
-## Tira uma coisa de cada vez ao menu, para ver qual pesa.
-func _culpados() -> void:
-	var m: Environment = j.arena.cenario.mundo.environment
-	for k in ["sdfgi_enabled", "ssil_enabled", "ssr_enabled", "ssao_enabled", "glow_enabled"]:
-		m.set(k, false); await _espera(1); tempos.clear(); await _espera(1.5); _fecha("menu sem " + k); m.set(k, true)
-	var outros := {
-		"mar dos menus": func(x): j.menus.mare.self_modulate.a = 1.0; j.menus.mare.process_mode = PROCESS_MODE_INHERIT if x else PROCESS_MODE_DISABLED; j.menus.mare.visible = x,
-		"sombras do sol": func(x): j.arena.cenario.sol.shadow_enabled = x,
-		"suavizar contornos": func(x): get_viewport().msaa_3d = Viewport.MSAA_4X if x else Viewport.MSAA_DISABLED,
-		"luz dentro da pele": func(x): RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if x else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED),
-		"todo o 3D": func(x): get_viewport().disable_3d = not x}
-	for k in outros:
-		outros[k].call(false); await _espera(1); tempos.clear(); await _espera(1.5); _fecha("menu sem " + k); outros[k].call(true)
+func _foto(nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("user://%s.png" % nome)
+	antes = 0   # gravar a imagem demora e não conta
+func _ver(certo: bool, o_que: String) -> void:
+	_escreve(("certo: " if certo else "FALHOU: ") + o_que)
+func _ate(que: Callable) -> void:
+	var fim := Time.get_ticks_msec() + 15000
+	while not que.call() and Time.get_ticks_msec() < fim: await get_tree().process_frame
+## Carrega numa peça do tabuleiro com o rato, sem mexer no cursor do computador.
+func _clique(nome: String) -> void:
+	for b in j.menus.painel.find_children("*", "Button", true, false):
+		if b is Menus.BotaoPeca and b.nome == nome:
+			for passo in 3:
+				var e: InputEventMouse = InputEventMouseMotion.new() if passo == 0 else InputEventMouseButton.new()
+				e.position = get_tree().root.get_final_transform() * (b.position + Vector2(b.size.x / 2, 40))
+				e.global_position = e.position
+				if passo:
+					e.button_index = MOUSE_BUTTON_LEFT
+					e.pressed = passo == 1
+				Input.parse_input_event(e)
+				await get_tree().process_frame
+				await get_tree().process_frame
+func _esc() -> void:
+	for baixo in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = KEY_ESCAPE
+		e.pressed = baixo
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+func _titulo() -> String:
+	return j.menus.painel.find_children("*", "Label", true, false)[0].text if j.menus.aberto() else ""
+func _no_castelo() -> bool:
+	return j.castelo.a_vista and _titulo() == "Maré Brava"
+## O menu do castelo: os botões com o rato, o Esc, e o que pesa.
+func _castelo() -> void:
+	_ver(_no_castelo(), "abre no castelo")
+	await _foto("1-menu")
+	await _espera(7); await _foto("2-menu-hesita"); await _espera(4); await _foto("3-menu-ralha")
+	tempos.clear()
+	await _espera(18); _fecha("castelo, um ciclo inteiro")
+	for x in [["Aprender", "Aprender"], ["Opções", "Opções"]]:
+		await _clique(x[0]); await _espera(1.2)
+		_ver(_titulo() == x[1], "a peça %s abre %s" % x)
+		await _foto("4-" + x[0].validate_filename().replace("ç", "c").replace("õ", "o"))
+		await _esc(); await _espera(0.8)
+		_ver(_no_castelo(), "Esc volta ao castelo")
+	tempos.clear()
+	var m: Environment = j.castelo.ambiente
+	for k in ["ssao_enabled", "glow_enabled"]:
+		m.set(k, false); await _espera(1); tempos.clear(); await _espera(1.5); _fecha("castelo sem " + k); m.set(k, true)
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED; await _espera(1); tempos.clear(); await _espera(1.5); _fecha("castelo sem suavizar contornos"); get_viewport().msaa_3d = Viewport.MSAA_4X
 	await _espera(1); tempos.clear()
+	await _clique("Campanha"); await _ate(func() -> bool: return _titulo() == "Campanha"); _fecha("castelo para a campanha (1.a vez)")
+	_ver(_titulo() == "Campanha" and not j.castelo.a_vista, "a Caravela abre a campanha"); await _espera(1.2); await _foto("5-campanha")
+	tempos.clear(); await _espera(3); _fecha("campanha")
+	await _esc(); await _ate(_no_castelo); await _espera(1.5); _fecha("campanha para o castelo")
+	_ver(_no_castelo(), "Esc volta da campanha ao castelo")
+	await _clique("Jogar"); await _ate(func() -> bool: return j.a_jogar); await _espera(2); _fecha("castelo para a partida")
+	_ver(j.a_jogar and not j.castelo.a_vista, "o Galo começa a partida"); await _foto("6-partida")
+	await _esc(); await _espera(0.5)
+	_ver(_titulo() == "Pausa", "Esc faz pausa")
+	tempos.clear(); j._menu_inicial(); await _ate(_no_castelo); await _espera(1.5); _fecha("partida para o castelo")
+	_ver(_no_castelo(), "e daí volta-se ao castelo"); await _foto("7-menu-outra-vez"); tempos.clear()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_escreve("=== abriu %s, som %s, argumentos %s %s" % [ProjectSettings.get_setting("application/config/name"), AudioServer.get_driver_name(), OS.get_cmdline_args(), OS.get_cmdline_user_args()])
@@ -74,19 +124,21 @@ func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await _espera(3); _fecha("menu, primeiros 3 s")
 	await _espera(5); _fecha("menu maximos")
-	await _culpados()
+	await _castelo()
 	j.menus.escolher_baralho(); await _espera(2); _fecha("abrir baralho")
 	j.menus.cartas(); await _espera(2); _fecha("abrir cartas")
 	j.menus.inicial(); await _espera(1); _fecha("menu")
 	for a in [1, 2, 3, 0]:
 		var t := Time.get_ticks_msec()
-		await j._na_arena(a, j.menus.campanha if a else j.menus.inicial)
+		if a: await j._na_arena(a, j.menus.campanha)
+		else: await j._menu_inicial()
 		_fecha("troca para a arena %d (%d ms)" % [a, Time.get_ticks_msec() - t])
 		await _espera(2); _fecha("arena %d" % a)
 	for n in [1, 0, 2, 1, 2]:
 		j.qualidade.escolher(n); await _espera(4); _fecha("graficos %s" % Qualidade.NOMES[n])
-		await _espera(2); _fecha("   depois")
-	j._comecar("bravo")
+		await _espera(2); _fecha("   depois"); await _foto("8-graficos-%d" % n)
+	await j._comecar("bravo")
+	tempos.clear()
 	var ia := Adversario.new(j.p, 0, "bravo")
 	for i in 40:
 		await _espera(1)

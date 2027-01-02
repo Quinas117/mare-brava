@@ -27,11 +27,12 @@ var baralho: Array = Baralhos.ler()
 var progresso: Campanha
 var sons: Sons
 var qualidade: Qualidade
+var castelo: Castelo
 var retratos := {}
 var _tema := Theme.new()
 var _voltar := Callable()  # o que o Esc faz neste ecrã
 var _primeiro: Control
-var _resumo: BaralhoResumo
+var _ate := Mare.FORA      # até onde vai a água neste ecrã
 
 func _ready() -> void:
 	add_child(mare)
@@ -45,38 +46,66 @@ func _ready() -> void:
 
 # --- ecrãs -----------------------------------------------------------------
 
+## As peças do tabuleiro são os botões; as placas com os nomes ficam por baixo delas. Ver Castelo.PECAS.
 func inicial() -> void:
-	_abrir(0.445, inicial_sair)
+	_abrir(Mare.FORA, inicial_sair)
 	mare.agitar(MARES[nivel][2])
-	coluna.add_theme_constant_override("separation", 10)
-	var t := _titulo("Maré\nBrava", 116)
-	t.add_theme_constant_override("line_spacing", -44)
-	_espaco(2)
+	painel.add_child(Veu.new())
+	painel.add_child(titulo_do_jogo())
+	var faz := {"Campanha": func(): abrir_campanha.emit(), "Baralho": escolher_baralho, "Aprender": aprender, "Opções": opcoes.bind(inicial),
+		"Sair": get_tree().quit, "Jogar": func(): jogar.emit(nivel)}
+	var b := {}
+	for nome: String in faz:   # o Jogar no fim, para ficar por cima do elétrico
+		var x := BotaoPeca.new(nome, castelo.no_ecra(nome), progresso if nome == "Campanha" else null)
+		_som(x)
+		x.pressed.connect(faz[nome])
+		x.focus_entered.connect(castelo.escolher.bind(nome))
+		x.mouse_entered.connect(x.grab_focus)
+		painel.add_child(x)
+		b[nome] = x
+	_primeiro = b["Jogar"]
 	var mares := HBoxContainer.new()
-	mares.add_theme_constant_override("separation", 10)
-	coluna.add_child(mares)
+	mares.position = Vector2(417, 642)
+	mares.size = Vector2(446, 66)
+	mares.add_theme_constant_override("separation", 8)
+	painel.add_child(mares)
 	var grupo := ButtonGroup.new()
 	for qual in MARES:
-		var b := BotaoMar.new(qual)
-		b.button_group = grupo
-		b.button_pressed = qual == nivel
-		b.pressed.connect(_escolher_mar.bind(qual))
-		_som(b)
-		mares.add_child(b)
-	_primeiro = _botao("Jogar", func(): jogar.emit(nivel), "Principal")
-	_primeiro.custom_minimum_size.y = 68
-	_resumo = BaralhoResumo.new(baralho, retratos)
-	_som(_resumo)
-	_resumo.pressed.connect(escolher_baralho)
-	coluna.add_child(_resumo)
-	var c := BotaoCampanha.new(progresso)
-	_som(c)
-	c.pressed.connect(func(): abrir_campanha.emit())
-	coluna.add_child(c)
-	_fila([["Aprender", aprender], ["Opções", opcoes.bind(inicial)], ["Sair", get_tree().quit]])
+		var x := BotaoMar.new(qual, true)
+		x.button_group = grupo
+		x.button_pressed = qual == nivel
+		x.pressed.connect(_escolher_mar.bind(qual))
+		x.focus_entered.connect(castelo.escolher.bind(""))
+		_som(x)
+		mares.add_child(x)
+		b[qual] = x
+	var grelha := [["Campanha", "Jogar", "Baralho"], ["Aprender", "Opções", "Sair"], MARES.keys()]
+	for l in 3:
+		for c in 3:
+			var de: Control = b[grelha[l][c]]
+			de.focus_neighbor_left = de.get_path_to(b[grelha[l][(c + 2) % 3]])
+			de.focus_neighbor_right = de.get_path_to(b[grelha[l][(c + 1) % 3]])
+			de.focus_neighbor_top = de.get_path_to(b[grelha[(l + 2) % 3][c]])
+			de.focus_neighbor_bottom = de.get_path_to(b[grelha[(l + 1) % 3][c]])
 	var v := _texto("Versão " + str(ProjectSettings.get_setting("application/config/version")), 16)
-	v.modulate.a = 0.65
+	v.reparent(painel)
+	v.autowrap_mode = TextServer.AUTOWRAP_OFF
+	v.position = Vector2(24, 686)
+	v.modulate.a = 0.75
 	_mostrar()
+
+## Também o usa a cortina do arranque, para o nome do jogo não saltar quando a água se vai embora.
+static func titulo_do_jogo() -> Label:
+	var l := Label.new()
+	l.text = "Maré Brava"
+	l.add_theme_font_override("font", TITULO)
+	l.add_theme_font_size_override("font_size", 104)
+	l.add_theme_color_override("font_color", Desenho.CARTA)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.position = Vector2(0, 0)
+	l.size = Vector2(1280, 150)
+	return l
 
 ## No menu inicial o Esc não faz nada, para ninguém fechar o jogo sem querer.
 func inicial_sair() -> void:
@@ -401,7 +430,7 @@ func tapar() -> void:
 ## Continua a onda do ecrã de espera, que acabou com a água a tapar tudo.
 func descobrir() -> void:
 	mare.cobertura = Mare.CHEIA
-	mare.correr(0.445 if aberto() else Mare.FORA, 1.1)
+	mare.correr(_ate if aberto() else Mare.FORA, 1.1)
 
 func fechar() -> void:
 	_largar_painel()
@@ -443,6 +472,7 @@ func _largar_painel() -> void:
 func _abrir(ate: float, voltar: Callable) -> void:
 	_largar_painel()
 	_voltar = voltar
+	_ate = ate
 	painel = Control.new()
 	painel.theme = _tema
 	painel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -593,16 +623,80 @@ func _tipo(nome: String, letra: int, altos: float, raio: int, cores: Array, tint
 
 # --- desenhos próprios -----------------------------------------------------
 
+## Escurece o cimo do ecrã, para se ler o nome do jogo por cima das janelas.
+class Veu extends Control:
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		set_anchors_preset(PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		var cheio := Color(Desenho.TINTA, 0.80)
+		var nada := Color(Desenho.TINTA, 0.0)
+		draw_polygon([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 210), Vector2(0, 210)], [cheio, cheio, nada, nada])
+
+## Uma peça do tabuleiro: carrega-se nela ou na placa com o nome. A figura é desenhada em 3D, no castelo.
+class BotaoPeca extends Button:
+	## Meia largura e altura da figura por cima da base, em píxeis.
+	const TAMANHOS := {"Jogar": [75, 165], "Campanha": [64, 150], "Baralho": [55, 140], "Aprender": [60, 104], "Opções": [60, 68], "Sair": [45, 104]}
+	var nome := ""
+	var _c: Campanha
+	var _letra := 20
+	var _placa: Rect2
+
+	func _init(n: String, base: Vector2, c: Campanha) -> void:
+		nome = n
+		_c = c
+		flat = true
+		_letra = 34 if nome == "Jogar" else 20
+		accessibility_name = nome if c == null else "Campanha, %d taças" % c.tacas
+		for e in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			add_theme_stylebox_override(e, StyleBoxEmpty.new())
+		var larg := TITULO.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, _letra).x + _letra * 1.1
+		var meia: float = maxf(TAMANHOS[nome][0], larg / 2 + 6)
+		var alta: float = TAMANHOS[nome][1]
+		var placa := _letra * 1.4 + (0.0 if c == null else 21.0)
+		var de := -7.0 if nome == "Jogar" else 5.0
+		position = (base - Vector2(meia, alta)).round()
+		size = Vector2(meia * 2, alta + de + placa + 6).round()
+		_placa = Rect2(meia - larg / 2, alta + de, larg, placa)
+		for s: Signal in [focus_entered, focus_exited, button_down, button_up]:
+			s.connect(queue_redraw)
+
+	func _draw() -> void:
+		var sol := nome == "Jogar"
+		if has_focus():
+			draw_style_box(Desenho.placa(Color.TRANSPARENT, 16, Desenho.CARTA), _placa.grow(5))
+		var fundo := Desenho.SOL if sol else Color(Desenho.TINTA, 0.90)
+		if button_pressed or is_pressed():
+			fundo = fundo.darkened(0.12)
+		elif has_focus() and not sol:
+			fundo = Color(Desenho.TINTA.lightened(0.12), 0.95)
+		draw_style_box(Desenho.placa(Color("fff0c4") if sol else Color(Desenho.SOL, 0.85), int(_letra * 0.45), Color.TRANSPARENT, 5), _placa)
+		draw_style_box(Desenho.placa(Color(fundo, 1.0), int(_letra * 0.45) - 2), _placa.grow(-2))
+		var tinta := Desenho.TINTA if sol else Desenho.VIDRADO
+		draw_string(TITULO, _placa.position + Vector2(0, _letra * 1.05), nome, HORIZONTAL_ALIGNMENT_CENTER, _placa.size.x, _letra, tinta)
+		if _c != null:
+			var t := str(_c.tacas)
+			var larg := TITULO.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			var x := _placa.get_center().x - (larg + 22) / 2
+			Desenho.taca(self, Vector2(x + 7, _placa.end.y - 12), Desenho.SOL, 0.6)
+			draw_string(TITULO, Vector2(x + 22, _placa.end.y - 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Desenho.SOL)
+
 ## Escolha do mar: a onda desenhada mostra a dificuldade.
 class BotaoMar extends Button:
 	var qual := ""
+	var _baixo := false   # a versão do menu inicial, por cima da toalha
 	var _t := 0.0
 
-	func _init(q: String) -> void:
+	func _init(q: String, baixo := false) -> void:
 		qual = q
+		_baixo = baixo
 		toggle_mode = true
 		theme_type_variation = "Opcao"
-		custom_minimum_size = Vector2(0, 104)
+		custom_minimum_size = Vector2(0, 66 if baixo else 104)
+		if baixo:
+			add_theme_stylebox_override("normal", Menus._caixa(Color(Desenho.TINTA, 0.82), 12, 14, 4))
+			add_theme_stylebox_override("hover", Menus._caixa(Color(Desenho.TINTA.lightened(0.12), 0.9), 12, 14, 4))
 		size_flags_horizontal = SIZE_EXPAND_FILL
 		accessibility_name = "Mar %s, %s" % [MARES[q][0].to_lower(), MARES[q][1].to_lower()]
 		toggled.connect(func(_sim: bool): queue_redraw())
@@ -621,8 +715,12 @@ class BotaoMar extends Button:
 			var a := x * TAU * 2.0 + _t
 			# cristas mais altas e inclinadas quanto mais bravo o mar
 			var y := sin(a) + forca * 0.35 * sin(a * 2.0 + 0.9)
-			onda.append(Vector2(16 + x * (size.x - 32), 27 - y * (3.0 + 9.0 * forca)))
-		draw_polyline(onda, tinta, 4.0, true)
+			onda.append(Vector2(20 + x * (size.x - 40), 16 - y * (2.5 + 5.0 * forca)) if _baixo else Vector2(16 + x * (size.x - 32), 27 - y * (3.0 + 9.0 * forca)))
+		draw_polyline(onda, tinta, 3.0 if _baixo else 4.0, true)
+		if _baixo:
+			draw_string(TITULO, Vector2(0, 43), MARES[qual][0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, tinta)
+			draw_string(LETRA, Vector2(0, 59), MARES[qual][1], HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, tinta)
+			return
 		draw_string(TITULO, Vector2(0, 72), MARES[qual][0], HORIZONTAL_ALIGNMENT_CENTER, size.x, 25, tinta)
 		draw_string(LETRA, Vector2(0, 93), MARES[qual][1], HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, tinta)
 
@@ -647,25 +745,6 @@ class BaralhoResumo extends Button:
 			var r := Rect2(13 + i * passo + 2, 39, passo - 4, 44)
 			draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO) if Cartas.feitico(_baralho[i]) else Desenho.placa(Desenho.JANELA, 8), r)
 			CartaMenu.retrato(self, _retratos[_baralho[i]], r.grow(-3))
-
-## Entrada da campanha, no menu inicial: arena, taças e o caminho já feito.
-class BotaoCampanha extends Button:
-	var _c: Campanha
-
-	func _init(c: Campanha) -> void:
-		_c = c
-		custom_minimum_size.y = 58
-		accessibility_name = "Campanha, %d taças" % c.tacas
-
-	func _draw() -> void:
-		draw_string(TITULO, Vector2(16, 31), "Campanha", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Desenho.VIDRADO)
-		draw_string(TITULO, Vector2(0, 31), str(_c.tacas), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 27, Desenho.SOL)
-		var larg := TITULO.get_string_size(str(_c.tacas), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
-		Desenho.taca(self, Vector2(size.x - larg - 34, 22), Desenho.SOL, 0.95)
-		var r := Rect2(16, 41, size.x - 32, 8)
-		draw_style_box(Desenho.placa(Color(1, 1, 1, 0.16), 4), r)
-		if _c.tacas > 0:
-			draw_style_box(Desenho.placa(Desenho.SOL, 4), Rect2(r.position, Vector2(maxf(9, r.size.x * _c.tacas / Campanha.META), 8)))
 
 ## O caminho das taças da arena em que se está, com as cartas no sítio onde se ganham. Por baixo, todas as arenas.
 class Estrada extends Control:

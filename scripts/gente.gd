@@ -19,6 +19,14 @@ static var _bola: Mesh
 static func modelo(tipo: String, perto: bool) -> PackedScene:
 	return load(PASTA + tipo + ("_perto.glb" if perto else ".glb"))
 
+## Começa a ler, por trás, os modelos detalhados que vão fazer falta.
+static func pedir(tipos: Array) -> void:
+	for t: String in tipos:
+		ResourceLoader.load_threaded_request(PASTA + t + "_perto.glb")
+
+static func a_ler(tipos: Array) -> bool:
+	return tipos.any(func(t: String) -> bool: return ResourceLoader.load_threaded_get_status(PASTA + t + "_perto.glb") == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+
 static func arrumar() -> void:
 	_feitos.clear()
 	_bola = null

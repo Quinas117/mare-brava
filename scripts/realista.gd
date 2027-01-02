@@ -316,7 +316,7 @@ static func castelo_de_teresa() -> Node3D:
 ## perto: versão detalhada, para o menu e para as imagens das cartas. As partidas usam a leve.
 static func figura(tipo: String, lado: int, perto := false) -> Node3D:
 	var lista: Array = _livres.get(_chave(tipo, lado, perto), [])
-	var f: Node3D = lista.pop_back() if not lista.is_empty() else _nova_figura(tipo, lado, perto)
+	var f: Node3D = lista.pop_back() if not lista.is_empty() else nova_figura(tipo, lado, perto)
 	f.position = Vector3.ZERO
 	f.rotation = Vector3.ZERO
 	f.scale = Vector3.ONE * TAMANHO * ESCALA.get(tipo, 1.0)
@@ -336,7 +336,7 @@ static func _chave(tipo: String, lado: int, perto: bool) -> String:
 	return "%s%d%s" % [tipo, lado, "p" if perto else ""]
 
 static func reservar(tipo: String, lado: int) -> void:
-	recolher(_nova_figura(tipo, lado))
+	recolher(nova_figura(tipo, lado))
 
 static func recolher(f: Node3D) -> void:
 	cobrir(f, null)
@@ -349,7 +349,7 @@ static func cobrir(f: Node3D, capa: Material) -> void:
 	for m: MeshInstance3D in f.get_meta("malhas"):
 		m.material_overlay = capa
 
-static func _nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
+static func nova_figura(tipo: String, lado: int, perto := false) -> Node3D:
 	var f: Node3D = Gente.modelo(tipo, perto).instantiate()
 	var malhas := f.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.name != "sombra")
 	Gente.vestir(malhas, tipo, lado, perto)

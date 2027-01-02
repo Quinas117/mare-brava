@@ -24,6 +24,7 @@ var _cenario: Cenario
 var _mundo: Environment
 var _sol: DirectionalLight3D
 var _nuvens: MeshInstance3D
+var castelo: Environment    # o ar do menu inicial
 var _soma := 0.0
 var _conta := 0
 var _lentas := 0
@@ -40,7 +41,7 @@ var _todas := {"tempo": 0.0, "imagens": 0, "pior": 0.0, "paragens": 0}
 func montar(cenario: Cenario) -> void:
 	atual = self
 	_cenario = cenario
-	_mundo = cenario.mundo.environment
+	_mundo = cenario.ar
 	_sol = cenario.sol
 	_nuvens = cenario.vida.nuvens
 	var o := ConfigFile.new()
@@ -129,6 +130,9 @@ func aplicar() -> void:
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if alto else DirectionalLight3D.SHADOW_ORTHOGONAL
 	RenderingServer.directional_shadow_atlas_set_size(2048 if nivel == 0 else 4096, true)
 	_nuvens.visible = nivel > 0
+	if castelo != null:
+		castelo.ssao_enabled = alto
+		castelo.glow_enabled = nivel > 0  # o halo das velas
 	_contornos()
 	_escala()
 

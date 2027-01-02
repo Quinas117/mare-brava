@@ -9,6 +9,8 @@ extends CanvasLayer
 
 signal pronta
 static var imediata := false  # os testes não esperam pela cortina
+var castelo: Castelo      # o menu inicial
+var fica_no_castelo := true  # falso quando a seguir vem a apresentação
 var _arena: Arena
 var _montra := Node3D.new()
 var _imagens := 0
@@ -28,7 +30,8 @@ const VEZES := 6         # imagens de cada arena em cada nível, da primeira vez
 const NIVEIS := [[0, 2], [0, 0], [1, 0], [2, 0]]
 const LIMITE := 90.0     # segundos ao fim dos quais já não espera mais pela placa
 const RESERVA := {"sardinhas": 6, "caretos": 3, "forcados": 4}  # quantas entram de cada vez
-const INICIO := 0.42  # a água já tapa o sítio do título
+const INICIO := 0.84  # a água já tapa o sítio do título
+const CASTELO := -1      # em _quais, o menu inicial em vez de uma arena
 
 func montar(arena: Arena, letra: Font) -> void:
 	_arena = arena
@@ -43,12 +46,12 @@ func montar(arena: Arena, letra: Font) -> void:
 	add_child(areia)
 	_mare.cobertura = INICIO
 	add_child(_mare)
-	for x in [["Maré\nBrava", preload("res://fontes/titulo.woff2"), 116, 23.0], ["A preparar o jogo, só desta vez.\nNo fim, reinicia-se sozinho." if _primeira else "A preparar a arena", letra, 24, 598.0 if _primeira else 640.0]]:
+	add_child(Menus.titulo_do_jogo())
+	for x in [["A preparar o jogo, só desta vez.\nNo fim, reinicia-se sozinho." if _primeira else "A preparar a arena", letra, 24, 598.0 if _primeira else 640.0]]:
 		var l := Label.new()
 		l.text = x[0]
 		l.add_theme_font_override("font", x[1])
 		l.add_theme_font_size_override("font_size", x[2])
-		l.add_theme_constant_override("line_spacing", -44 if x[2] > 100 else 0)
 		l.add_theme_color_override("font_color", Desenho.CARTA)
 		l.position = Vector2(Menus.X, x[3])
 		add_child(l)
@@ -77,8 +80,10 @@ func montar(arena: Arena, letra: Font) -> void:
 				_tarefas.append(func(): _por(Realista.torre(tipo, lado, i)))
 	_tarefas.append(func(): _por(Realista.castelo_de_teresa()))
 	_tarefas.append(_efeitos)
+	_tarefas.append(castelo.montar)
 	for i in _quais:
 		_tarefas.append(arena.cenario.construir.bind(i))
+	_quais.append(CASTELO)
 	_total = _tarefas.size()
 	if imediata:
 		ja()
@@ -220,14 +225,19 @@ func _process(dt: float) -> void:
 			if qual >= _quais.size() * NIVEIS.size():
 				_acabar_primeira(dt)
 			elif (_imagens - 1) % VEZES == 0:
-				_arena.cenario.vestir(_quais[qual % _quais.size()])
+				var vista: int = _quais[qual % _quais.size()]
+				castelo.mostrar(vista == CASTELO)
+				if vista != CASTELO:
+					_arena.cenario.vestir(vista)
 				var n: Array = NIVEIS[qual / _quais.size()]
 				if Qualidade.pode_preparar():
 					Qualidade.atual.experimentar(n[0], n[1])
 					_ocupada = true
 					await Qualidade.sossego(get_tree())
 					_ocupada = false
-		elif _imagens >= 6:
+		elif _imagens == 6:
+			castelo.mostrar(true)
+		elif _imagens >= 12:
 			_acabar()
 
 func _esperar_pela_placa() -> void:
@@ -251,6 +261,7 @@ func _acabar() -> void:
 			Realista.recolher(n)
 	_montra.queue_free()
 	set_process(false)
+	castelo.mostrar(fica_no_castelo)
 	Qualidade.atual.poupar_menu = true
 	pronta.emit()
 	queue_free()

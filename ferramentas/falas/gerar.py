@@ -52,24 +52,27 @@ VOZES = {
     "teresa": ("Afonso! Já para casa! Quem manda aqui sou eu!", "A proud medieval queen in her forties, offended mother, strong theatrical commanding female voice, scolding loudly."),
 }
 
-# Algumas palavras vão escritas como se dizem, para a voz as ler bem ("môlho", "nêvoeiro"). No jogo não aparecem escritas.
+# Cuidado com o sotaque: frases curtas com poucas vogais fechadas ("Terra à vista!", "Já para casa!") saem com sotaque do Brasil,
+# mesmo com a referência certa. Ajuda juntar uma palavra que só se diz à nossa maneira ("depressa", "meninas") e gravar mais
+# tentativas. Confere-se com o modelo lgris/portuguese-accent-classifier, também no som já acabado (nos coros, só na primeira voz).
+# Algumas palavras vão escritas como se dizem, para a voz as ler bem ("moulho", "nevueiro": com ê saía "nê-voeiro"). No jogo não aparecem escritas.
 # Na primeira do Dom Sebastião cortou-se o "Então": serve só para a pergunta subir no fim.
 FALAS = {
-    "craque": ["Passa a bola, que eu resolvo!", "Esta vai ao ângulo!"],
+    "craque": ["Passa-me a bola, que eu resolvo!", "Esta vai ao ângulo!"],
     "padeira": ["Quem quer levar com a pá?", "Já despachei sete. Venha o oitavo!"],
     "adamastor": ["Quem ousa passar o meu cabo?", "Eu sou a tormenta!"],
     "viriato": ["Roma não passa aqui!", "Comigo, lusitanos!"],
     "fadista": ["Silêncio, que se vai cantar o fado.", "Chorem, que eu canto."],
     "mister": ["Linhas juntas, rapazes!", "Está tudo estudado."],
-    "sebastiao": ["Então disseram que eu não vinha?", "Voltei, com o nêvoeiro."],
+    "sebastiao": ["Então disseram que eu não vinha?", "Voltei, com o nevueiro."],
     "caretos": ["Fujam, que vêm os caretos!", "Hoje ninguém dorme!"],
     "galo": ["Acordem, preguiçosos!", "Quem canta aqui sou eu!"],
-    "sardinhas": ["Todas ao môlho!", "Cuidado com as espinhas!"],
+    "sardinhas": ["Meninas, todas ao moulho!", "Cuidado c'as espinhas!"],
     "eletrico": ["Próxima paragem: vocês!", "Saiam da linha!"],
-    "caravela": ["Terra à vista!", "Daqui ninguém passa!"],
+    "caravela": ["Terra à vista, rapazes! Depressa!", "Daqui ninguém passa!"],
     "pastel": ["Sai um pastel quentinho!", "Com canela, faz milagres!"],
     "francesinha": ["Sai uma francesinha!", "Cuidado, que o moulho queima!"],
-    "zepovinho": ["Queres fiado? Toma!", "Quem paga sou sempre eu!"],
+    "zepovinho": ["Queres fiado? Toma!", "Quem paga é sempre o mesmo!"],
     "forcados": ["Eh, toiro! Anda cá!", "Esta é de caras, rapazes!"],
     "varina": ["Sardinha fresquinha!", "Venha à canastra, freguês!"],
     "queijo": ["Cuidado! Eu venho a rolar!", "Provem lá este queijo!"],
@@ -88,7 +91,7 @@ FALAS = {
                "Falta o castelo. Quem o deitar abaixo ganha logo.",
                "Acontece. Outra vez.",
                "E foi mesmo. Obrigado. Agora já sabes: o cais é teu."],
-    "teresa": ["Afonso! Já para casa!", "Fica lá com o condado! Eu vou para a Galiza."],
+    "teresa": ["Afonso, já para casa, e depressa!", "Fica lá com o condado! Eu vou para a Galiza."],
 }
 
 
