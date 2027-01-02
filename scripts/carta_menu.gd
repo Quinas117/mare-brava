@@ -52,17 +52,6 @@ static func retrato(tela: CanvasItem, t: Texture2D, r: Rect2) -> void:
 	var tam := c.size * k
 	tela.draw_texture_rect_region(t, Rect2(r.get_center() - tam / 2, tam), c)
 
-## Carta em miniatura, sem nome nem custo: o feitiço com a cercadura azul, a tropa com o meio do cenário dela.
-static func mini(tela: CanvasItem, id: String, t: Texture2D, r: Rect2) -> void:
-	if Cartas.feitico(id):
-		tela.draw_style_box(Desenho.placa(Desenho.CARTA, 3, Desenho.COBALTO), r)
-		retrato(tela, t, r.grow(-4))
-		return
-	tela.draw_style_box(Desenho.placa(Desenho.CARTA, 8), r)
-	var onde := r.grow(-3)
-	var parte := onde.size * minf(t.get_width() / onde.size.x, t.get_height() / onde.size.y)
-	tela.draw_texture_rect_region(t, onde, Rect2((t.get_size() - parte) * Vector2(0.5, 0.15), parte))  # mais para cima, para não cortar as cabeças
-
 static func custo(tela: CanvasItem, c: Vector2, valor: int, k := 1.0) -> void:
 	tela.draw_circle(c, 18 * k, Desenho.TINTA, true, -1, true)
 	tela.draw_circle(c, 15 * k, Desenho.ESPUMA, true, -1, true)
