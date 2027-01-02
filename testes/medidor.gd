@@ -118,12 +118,12 @@ func _minuto_final(a: int) -> void:
 	if a: Preparacao.trocar(j.arena, a)
 	var ia := Adversario.new(j.p, 0, "bravo")
 	await _espera(1); tempos.clear()
-	for i in 60:  # o sol leva 30 s a descer
+	for i in 60:
 		if i == 10: _fecha("arena %d: de dia, torres inteiras" % a); await _foto("9-arena%d-dia" % a)
 		if i in [10, 13]:  # as duas fases de estragos
 			for u in j.p.tropas:
 				if u.torre: u.vida = minf(u.vida, u.d.vida * (0.5 if i == 10 else 0.24))
-		if i == 16: _fecha("arena %d: torres a partir-se" % a); j.p.t = maxf(j.p.t, Partida.DURACAO - 0.1)
+		if i == 16: _fecha("arena %d: torres a partir-se" % a); j.p.t = maxf(j.p.t, Partida.DURACAO - 0.1); j.arena.cenario.tarde = 0.7  # o resto da descida vê-se em meio minuto
 		for u in j.p.tropas:  # que ninguém ganhe antes de tempo
 			if u.torre and i > 13: u.vida = maxf(u.vida, u.d.vida * 0.2)
 		await _espera(0.7)
