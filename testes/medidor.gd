@@ -118,7 +118,7 @@ func _minuto_final(a: int) -> void:
 	if a: Preparacao.trocar(j.arena, a)
 	var ia := Adversario.new(j.p, 0, "bravo")
 	await _espera(1); tempos.clear()
-	for i in 46:
+	for i in 60:  # o sol leva 30 s a descer
 		if i == 10: _fecha("arena %d: de dia, torres inteiras" % a); await _foto("9-arena%d-dia" % a)
 		if i in [10, 13]:  # as duas fases de estragos
 			for u in j.p.tropas:
