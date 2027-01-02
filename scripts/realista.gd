@@ -22,6 +22,7 @@ const PANCADA := 0.34      # segundos que dura a reação
 
 static var _feitos := {}
 static var _arenas := {}   # modelo de cada arena, por número
+static var _partidas := {} # torres estragadas de cada arena, por número
 static var _livres := {}   # figuras já feitas, à espera de entrar em campo
 static var _ruido: NoiseTexture2D
 
@@ -51,6 +52,9 @@ static func arrumar() -> void:
 	for a in _arenas.values():
 		a.free()
 	_arenas.clear()
+	for a in _partidas.values():
+		a.free()
+	_partidas.clear()
 	for lista in _livres.values():
 		for f in lista:
 			f.free()
@@ -264,6 +268,7 @@ static func _novo_material(n: String) -> Material:
 static func peca(nome: String, arena := 0) -> Node3D:
 	if not _arenas.has(arena):
 		_arenas[arena] = load(PASTA + ("castelo_teresa.glb" if arena == DE_TERESA else Arenas.DADOS[arena].modelo)).instantiate()
+		_partidas[arena] = load(PASTA + ("estragos_teresa.glb" if arena == DE_TERESA else Arenas.DADOS[arena].estragos)).instantiate()  # já lidas quando a primeira torre se estragar
 	var n: Node3D = _arenas[arena].get_node(nome).duplicate()
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		var mt := String(m.name).get_slice("__", 1)
@@ -275,23 +280,39 @@ static func peca(nome: String, arena := 0) -> Node3D:
 ## Começa a ler o modelo de uma arena em segundo plano, para o jogo não parar quando ela aparecer.
 static func pedir(arena: int) -> void:
 	if not _arenas.has(arena):
-		ResourceLoader.load_threaded_request(PASTA + Arenas.DADOS[arena].modelo)
+		for f in [Arenas.DADOS[arena].modelo, Arenas.DADOS[arena].estragos]:
+			ResourceLoader.load_threaded_request(PASTA + f)
 
 static func a_ler(arena: int) -> bool:
-	return not _arenas.has(arena) and ResourceLoader.load_threaded_get_status(PASTA + Arenas.DADOS[arena].modelo) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	return not _arenas.has(arena) and [Arenas.DADOS[arena].modelo, Arenas.DADOS[arena].estragos].any(func(f): return ResourceLoader.load_threaded_get_status(PASTA + f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 
 ## Deita fora o modelo de uma arena. Os materiais ficam guardados.
 static func largar(arena: int) -> void:
 	if _arenas.has(arena):
 		_arenas[arena].free()
 		_arenas.erase(arena)
+		_partidas[arena].free()
+		_partidas.erase(arena)
+
+## Veste uma torre com os estragos de uma fase: 0 inteira, 1 a meia vida, 2 perto do fim. Só troca as malhas, nos mesmos materiais.
+static func estragar(t: Node3D, fase: int) -> void:
+	var peca_: String = t.get_meta("torre")
+	var arena: int = t.get_meta("modelo")
+	for m: MeshInstance3D in t.find_children(peca_ + "__*", "MeshInstance3D", false, false):
+		if not m.has_meta("inteira"):
+			m.set_meta("inteira", m.mesh)
+		var outra: MeshInstance3D = _partidas[arena].get_node_or_null("%s_%d/%s_%d__%s" % [peca_, fase, peca_, fase, String(m.name).get_slice("__", 1)]) if fase > 0 else null
+		m.mesh = outra.mesh if outra != null else m.get_meta("inteira")
 
 static func ruina(lado: int, arena: int) -> Node3D:
 	return peca("ruina_" + "ab"[lado], Arenas.DADOS[arena].torres)
 
 static func torre(tipo: String, lado: int, arena := 0) -> Node3D:
 	var t: String = "ab"[lado]
-	var n := peca(tipo + "_" + t, arena if arena == DE_TERESA else Arenas.DADOS[arena].torres)
+	var modelo: int = arena if arena == DE_TERESA else Arenas.DADOS[arena].torres
+	var n := peca(tipo + "_" + t, modelo)
+	n.set_meta("torre", tipo + "_" + t)
+	n.set_meta("modelo", modelo)
 	if tipo == "castelo":
 		n.rotation.y = 0.0 if lado == 0 else PI
 		var b := peca("bandeira_" + t)

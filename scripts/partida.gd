@@ -220,6 +220,9 @@ func passo() -> void:
 			if u.tipo == "guarita" and not castelo_acordado[u.lado]:
 				castelo_acordado[u.lado] = true
 				_evento("acordar", espelho(u.lado, Vector2(2.5, 7)), {"lado": u.lado})
+		elif u.torre and u.fase() > u.estrago:
+			u.estrago = u.fase()
+			_evento("estrago", u.pos, {"lado": u.lado, "quem": u.tipo, "fase": u.estrago})  # só para o aspeto e o som: não mexe nas regras
 	tropas = tropas.filter(func(u): return u.vida > 0)
 	_arbitrar()
 
