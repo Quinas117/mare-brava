@@ -27,6 +27,7 @@ func _process(_d: float) -> bool:
 		j.set_process(false)
 		j._comecar("bravo")
 		j.p = Partida.new(7, [["craque", "zepovinho", "varina", "adamastor", "galo", "francesinha", "queijo", "sebastiao"], ["forcados", "baleeiro", "viriato", "sardinhas", "eletrico", "francesinha", "fadista", "caravela"]], [2.5, 2.5])
+		j.p.t = Partida.DURACAO - 20.0  # para apanhar também o pôr do sol do minuto e meio final
 		j.ia = Adversario.new(j.p, 1, "bravo")
 		ia = Adversario.new(j.p, 0, "bravo")
 		j.arena.p = j.p
@@ -69,11 +70,13 @@ func _process(_d: float) -> bool:
 					vistos[c[0]] = true
 	if n < 220 and not j.p.acabou:
 		return false
+	if j.arena.cenario.tarde > 0:
+		vistos["tarde"] = true
 	a_parar = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) - a_parar
 	por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) - por_tras
 	print("materiais preparados a meio da partida: %d a parar, %d por trás; %d descidas de gráficos em %.0f s de jogo" % [a_parar, por_tras, degraus, j.p.t])
 	print("efeitos desenhados: ", vistos.keys())
-	quit(1 if a_parar > 0 or vistos.size() < 9 else 0)
+	quit(1 if a_parar > 0 or vistos.size() < 10 else 0)
 	return true
 
 func _licao() -> bool:

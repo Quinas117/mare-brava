@@ -12,6 +12,7 @@ uniform vec3 leito = vec3(0.52, 0.53, 0.46);
 uniform vec3 passagem = vec3(1.70, 0.46, 0.30);   // o que cada cor perde por metro de fundo
 uniform float vagas = 1.0;
 uniform float espumar = 1.0;
+uniform float tarde = 0.0;   // 1 com o sol em baixo, um pouco mais nos gráficos máximos: a água escurece e as vagas apanham a cor dele
 varying vec3 w;
 void vertex(){ w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float caixa(vec2 p, vec2 a, vec2 b){ vec2 d = max(a - p, p - b); return length(max(d, 0.0)); }
@@ -47,6 +48,8 @@ void fragment(){
 	float vaga = sin(p.y * 1.25 + p.x * 0.28 + (largo + r * 0.35) * 9.0 + TIME * 0.8);
 	float aberto = smoothstep(0.8, 3.0, muro) * vagas;
 	c += vec3(0.004, 0.050, 0.052) * smoothstep(0.1, 1.0, vaga) * aberto;
+	c *= mix(vec3(1.0), vec3(0.95, 0.80, 0.98), min(tarde, 1.0));
+	c += vec3(0.15, 0.060, 0.022) * tarde * (0.25 + 0.75 * smoothstep(-0.2, 1.0, vaga)) * smoothstep(0.35, 0.75, largo * 0.5 + r * 0.5) * smoothstep(0.3, 2.5, muro);
 	n.y += cos(p.y * 1.25 + p.x * 0.28 + (largo + r * 0.35) * 9.0 + TIME * 0.8) * 0.07 * aberto;
 	d += n.x * 0.5;
 	volta += n.x * 0.4;
@@ -58,10 +61,10 @@ void fragment(){
 	float anel = smoothstep(0.20, 0.02, volta) * (0.30 + 0.5 * renda) * smoothstep(0.30, 0.55, r);
 	float crista = smoothstep(0.90, 1.0, vaga) * smoothstep(0.60, 0.74, r) * aberto * smoothstep(0.25, 0.8, renda);
 	float espuma = clamp(orla * (0.55 + 0.45 * r) + resto * 0.6 + anel + crista * 0.55, 0.0, 0.92) * espumar;
-	ALBEDO = mix(c, vec3(0.80, 0.85, 0.84), espuma);
+	ALBEDO = mix(c, mix(vec3(0.80, 0.85, 0.84), vec3(0.86, 0.74, 0.68), min(tarde, 1.0)), espuma);
 	// centelhas: só as facetas viradas para o sol, a acender e a apagar
 	float cent = texture(ruido, p * 1.9 + vec2(0.05, 0.02) * TIME).r * texture(ruido, p.yx * 2.3 - vec2(0.03, 0.05) * TIME).r;
-	EMISSION = vec3(1.0, 0.93, 0.78) * smoothstep(0.44, 0.56, cent) * smoothstep(-0.2, 0.9, vaga) * aberto * (1.0 - espuma) * clamp(0.03 / fwidth(p.x), 0.0, 1.0) * 0.9;
+	EMISSION = mix(vec3(1.0, 0.93, 0.78), vec3(1.6, 0.72, 0.28), min(tarde, 1.0)) * smoothstep(0.44, 0.56, cent) * smoothstep(-0.2, 0.9, vaga) * aberto * (1.0 - espuma) * clamp(0.03 / fwidth(p.x), 0.0, 1.0) * 0.9;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(n.x, 1.0, n.y)), 0.0)).xyz);
 	ROUGHNESS = mix(0.09, 0.7, espuma);
 	SPECULAR = 0.5;

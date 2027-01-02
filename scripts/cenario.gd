@@ -21,7 +21,10 @@ var plano := []        # onde está a câmara, para onde olha e a abertura, enqu
 var luz_do_ceu := 0.7:   # vem dos níveis gráficos; cada arena multiplica-a pela sua claridade
 	set(v):
 		luz_do_ceu = v
-		ar.ambient_light_energy = v * Arenas.DADOS[arena].get("claridade", 1.0)
+		_iluminar()
+var azul_do_ceu := 1.0        # também dos níveis gráficos: quanto da luz das sombras vem do céu desenhado
+var entardece := false        # no minuto e meio final
+var tarde := 0.0              # 0 de dia, 1 com o sol em baixo
 ## O ar de origem. Cada arena muda o que quiser em "ar".
 const AR := {"tonemap_exposure": 0.95, "background_energy_multiplier": 1.0, "glow_intensity": 0.35, "sdfgi_energy": 1.0, "fog_enabled": false, "fog_light_color": Color("cfdceb"), "fog_density": 0.0012, "fog_sky_affect": 0.5}
 const CAMARA := Vector3(16, 43.1, 29.4)
@@ -78,11 +81,29 @@ func vestir(qual: int) -> void:
 	var d: Dictionary = Arenas.DADOS[qual]
 	_areia.material_override = Realista.material(d.get("banco", "areia"))
 	_peixes.visible = d.get("peixes", true)
-	sol.light_color = d.sol
-	sol.light_energy = d.forca
 	for k in AR:
 		ar.set(k, d.get("ar", {}).get(k, AR[k]))
-	luz_do_ceu = luz_do_ceu
+	_iluminar()
+
+## A luz desta arena à hora que for. Ver tarde.gd.
+func _iluminar() -> void:
+	var d: Dictionary = Arenas.DADOS[arena]
+	var f := Tarde.de(arena, azul_do_ceu == 1.0)
+	var k := smoothstep(0.0, 1.0, tarde)
+	var do_ar: Dictionary = AR.merged(d.get("ar", {}), true)
+	sol.light_color = d.sol.lerp(f.sol, k)
+	sol.light_energy = d.forca * lerpf(1.0, f.forca, k)
+	sol.rotation_degrees = Tarde.DIA.lerp(f.rumo, k)
+	ar.ambient_light_energy = luz_do_ceu * d.get("claridade", 1.0) * lerpf(1.0, f.ceu, k)
+	ar.ambient_light_color = Tarde.CEU.lerp(f.sombra, k)
+	ar.ambient_light_sky_contribution = azul_do_ceu * lerpf(1.0, f.mistura, k)
+	ar.background_energy_multiplier = do_ar.background_energy_multiplier * lerpf(1.0, f.fundo, k)
+	ar.fog_light_color = do_ar.fog_light_color.lerp(f.nevoeiro, k)
+	var n: ShaderMaterial = vida.nuvens.material_override
+	n.set_shader_parameter("claro", Tarde.CLARO.lerp(f.claro, k))
+	n.set_shader_parameter("escuro", Tarde.ESCURO.lerp(f.escuro, k))
+	if not d.has("agua_de"):
+		_agua.material_override.set_shader_parameter("tarde", k * f.agua)
 
 ## Aproxima a câmara das figuras no menu e afasta-a para jogar.
 func enquadrar(menu: bool) -> void:
@@ -93,6 +114,10 @@ func abalar(forca := 1.0) -> void:
 
 func avancar(dt: float, nivel: float) -> void:
 	_t += dt
+	var hora := move_toward(tarde, 1.0 if entardece else 0.0, dt / (Tarde.SOBE if entardece else Tarde.DESCE))
+	if hora != tarde:
+		tarde = hora
+		_iluminar()
 	_abalo = maxf(0, _abalo - dt * 2.0)
 	camara.h_offset = sin(_t * 47) * 0.22 * _abalo
 	camara.v_offset = sin(_t * 61) * 0.22 * _abalo

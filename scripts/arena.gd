@@ -190,6 +190,7 @@ func avancar(dt: float) -> void:
 	t += dt
 	if p == null:
 		return
+	cenario.entardece = p.prolongamento
 	cenario.avancar(dt, p.mare().nivel)
 	festa.avancar(p, dt)
 	var vivas := {}

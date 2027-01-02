@@ -90,7 +90,7 @@ static func ambiente() -> Environment:
 
 static func sol() -> DirectionalLight3D:
 	var s := DirectionalLight3D.new()
-	s.rotation_degrees = Vector3(-46, -40, 0)
+	s.rotation_degrees = Tarde.DIA
 	s.light_color = Arenas.DADOS[0].sol
 	s.light_energy = Arenas.DADOS[0].forca
 	s.shadow_enabled = true
