@@ -50,6 +50,11 @@ func _process(_d: float) -> bool:
 		j.p.vencedor = 0
 		j.arena.festa.comecar(j.p)
 		vistos["festa"] = true
+	if n in [60, 100]:  # as torres passam pelas duas fases de estragos
+		for u in j.p.tropas:
+			if u.torre:
+				u.vida = minf(u.vida, u.d.vida * (0.5 if n == 60 else 0.25))
+				vistos["estragos %d" % n] = true
 	for i in 6:
 		if not j.p.acabou:
 			ia.passo()
@@ -68,7 +73,7 @@ func _process(_d: float) -> bool:
 	por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) - por_tras
 	print("materiais preparados a meio da partida: %d a parar, %d por trás; %d descidas de gráficos em %.0f s de jogo" % [a_parar, por_tras, degraus, j.p.t])
 	print("efeitos desenhados: ", vistos.keys())
-	quit(1 if a_parar > 0 or vistos.size() < 7 else 0)
+	quit(1 if a_parar > 0 or vistos.size() < 9 else 0)
 	return true
 
 func _licao() -> bool:

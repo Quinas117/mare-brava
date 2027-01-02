@@ -253,6 +253,7 @@ func _novo_real(u: Tropa) -> Dictionary:
 		x.fig = Realista.castelo_de_teresa() if dela else Realista.torre(u.tipo, u.lado, cenario.arena)
 		x.dama = x.fig.get_node_or_null("Teresa")
 		x.arena = cenario.arena
+		x.fase = 0
 		x.bandeira = x.fig.get_node_or_null("Bandeira")
 	else:
 		x.fig = Realista.figura(u.tipo, u.lado, u.pose != INF)  # só as figuras do menu têm pose fixa
@@ -291,6 +292,9 @@ func _mostrar_real(u: Tropa, dt: float) -> void:
 			ap.advance(dt)
 		if x.bandeira != null:  # arriada enquanto o castelo não entra na defesa
 			x.bandeira.position.y = move_toward(x.bandeira.position.y, 5.1 if p.castelo_acordado[u.lado] else 4.3, dt)
+		if x.fase != u.fase():
+			x.fase = u.fase()
+			Realista.estragar(x.fig, x.fase)
 		if u.vida < u.d.vida * 0.45 and fmod(t + u.id * 0.13, 0.26) < dt:
 			_nuvem(x.no.position + Vector3(randf_range(-.4, .4), 2.4 if u.tipo == "guarita" else 3.4, randf_range(-.3, .3)), CINZA, 0.36, Vector3(0.5, 1.5, 0), 1.3)
 		return
@@ -607,6 +611,11 @@ func acontecer(e: Dictionary) -> void:
 				cenario.abalar(0.4)
 			elif e.quem == "galo":
 				_partir(q + Vector3(0, 1.4, 0), 16, [Color("16181f"), Color("d2352c"), Desenho.OCRE], 0.5, 2.0)
+		"estrago":  # saltam lascas do lado de onde lhe batem, com pó
+			var alto := Vector3(0.5 if e.lado == 0 else -0.5, 2.3 if e.quem == "guarita" else 3.2, 0.6)
+			_partir(q + alto, 14 if e.fase == 1 else 26, Arenas.DADOS[cenario.arena].cacos + [Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 0.9 if e.fase == 1 else 1.3, 3.0)
+			for i in 6 if e.fase == 1 else 10:
+				_nuvem(q + alto + Vector3(randf_range(-.5, .5), randf_range(-.6, .3), randf_range(-.2, .4)), PO, 0.34, Vector3(randf_range(-1, 1), randf_range(0, .9), randf_range(-.3, 1)), 0.8)
 		"torre":
 			_partir(q + Vector3(0, 1.4, 0), 70, Arenas.DADOS[cenario.arena].cacos + [Color("8d3f1c") if e.lado == 1 else Color("1b3f8c")], 2.0, 5.5)
 			_abrir_anel(q, 3.5, Desenho.VIDRADO, 0.6)

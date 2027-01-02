@@ -272,6 +272,7 @@ func acontecer(e: Dictionary) -> void:
 		"entrada": tocar("carta", 1.0, x)
 		"queda": tocar("peixe" if e.quem == "sardinhas" else "cair", 0.7 if e.quem in ["adamastor", "caravela"] else 1.0, x)
 		"torre": tocar("torre_cai", 0.85 if e.quem == "castelo" else 1.0, x)
+		"estrago": tocar("partir", (0.62 if e.quem == "castelo" else 0.72) - (0.08 if e.fase == 2 else 0.0), x)
 		"renascer": tocar("galo", 1.0, x)
 		"eletrico": tocar("eletrico", 1.0, x)
 		"queijo": tocar("queijo", 1.0, x)
