@@ -1,6 +1,6 @@
 // Faz as imagens das cartas de feitiço em realista/. Corre com: node ferramentas/cartas/gerar.js (precisa do Playwright)
 const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=require('url');
-const NOMES=['azulejo_francesinha','azulejo_pastel','azulejo_francesinha_mao','azulejo_pastel_mao','janela_sebastiao','janela_sebastiao_mao'];
+const NOMES=['azulejo_francesinha','azulejo_pastel','azulejo_francesinha_mao','azulejo_pastel_mao'];
 (async()=>{
   const b=await chromium.launch({args:['--allow-file-access-from-files']});
   for(const n of NOMES){
