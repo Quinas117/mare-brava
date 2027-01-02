@@ -7,8 +7,8 @@ class_name Tarde
 ## fundo: força do céu, que se vê nos reflexos da água. manchas: cor do que fica ao sol e do que fica à sombra das nuvens.
 ## agua: quanto a água apanha a cor do sol. nevoeiro: cor do ar, nas arenas que o têm.
 
-const SOBE := 30.0   # segundos até o sol ficar em baixo
-const DESCE := 1.5   # a voltar ao dia, quando a partida acaba e a câmara se aproxima
+const SOBE := 80.0   # segundos até o sol ficar em baixo: quase o minuto e meio todo, para ninguém dar pela mudança
+const DESCE := 4.0   # a voltar ao dia, quando a partida acaba e a câmara se aproxima
 const DIA := Vector3(-46, -40, 0)
 const CEU := Color("8fa6c8")
 
