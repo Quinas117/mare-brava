@@ -335,6 +335,10 @@ static func figura(tipo: String, lado: int, perto := false) -> Node3D:
 static func _chave(tipo: String, lado: int, perto: bool) -> String:
 	return "%s%d%s" % [tipo, lado, "p" if perto else ""]
 
+## Se há uma destas já feita, para quem não pode esperar por uma nova.
+static func ha_livre(tipo: String, lado: int) -> bool:
+	return not _livres.get(_chave(tipo, lado, false), []).is_empty()
+
 static func reservar(tipo: String, lado: int) -> void:
 	recolher(nova_figura(tipo, lado))
 

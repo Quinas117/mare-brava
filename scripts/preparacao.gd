@@ -123,6 +123,7 @@ func _efeitos() -> void:
 	_arena._por_poca(q, 0.5, 0.8)
 	_arena._por_nevoa(q, _arena.PO, 1.0, 0.8, 0.5, 0.0)
 	_arena._estrela(q, 0.4, Desenho.OCRE)
+	_arena.festa.ensaiar(q)
 
 ## O que tem de ser igual para a placa já conhecer tudo: a versão do jogo e a placa.
 static func _marca() -> String:

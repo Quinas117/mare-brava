@@ -46,6 +46,10 @@ func _process(_d: float) -> bool:
 		j.qualidade.preparar_degrau()
 	if n > 40 and n % 20 == 0 and j.qualidade.baixar():  # desce todos os degraus gráficos pelo caminho
 		degraus += 1
+	if n == 205:  # a festa da vitória, com os papelinhos
+		j.p.vencedor = 0
+		j.arena.festa.comecar(j.p)
+		vistos["festa"] = true
 	for i in 6:
 		if not j.p.acabou:
 			ia.passo()
@@ -64,7 +68,7 @@ func _process(_d: float) -> bool:
 	por_tras = Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) - por_tras
 	print("materiais preparados a meio da partida: %d a parar, %d por trás; %d descidas de gráficos em %.0f s de jogo" % [a_parar, por_tras, degraus, j.p.t])
 	print("efeitos desenhados: ", vistos.keys())
-	quit(1 if a_parar > 0 or vistos.size() < 6 else 0)
+	quit(1 if a_parar > 0 or vistos.size() < 7 else 0)
 	return true
 
 func _licao() -> bool:

@@ -15,6 +15,8 @@ var balao := preload("res://scripts/balao.gd").new()
 var sair_licao: Saltar
 var progresso := Campanha.new()
 var resto := 0.0
+var _festa := 0.0     # segundos que faltam para o ecrã do resultado
+var _resultado: Callable  # abre esse ecrã
 var _pedido := 0      # a última troca de arena pedida
 var premida := Vector2.ZERO
 var arrasta := false
@@ -131,6 +133,7 @@ func _campanha() -> void:
 ## Acaba a partida que houver.
 func _parar() -> void:
 	a_jogar = false
+	_festa = 0.0
 	qualidade.relatar()
 	_largar_licao()
 	mao.p = null
@@ -337,10 +340,26 @@ func _final() -> void:
 	sons.tocar("vitoria" if p.vencedor == 0 else "derrota")
 	sons.musica("menu")
 	$Interface.visible = false
-	if em_campanha:
-		menus.final_campanha(p, progresso.acabar(p.vencedor))
-	else:
-		menus.final(p)
+	# as taças contam já, para não se perderem se a janela se fechar a meio da festa
+	_resultado = menus.final_campanha.bind(p, progresso.acabar(p.vencedor)) if em_campanha else menus.final.bind(p)
+	if p.vencedor < 0 or Preparacao.imediata:
+		_resultado.call()
+		return
+	arena.festa.comecar(p)
+	_festa = Festa.DURA if p.vencedor == 0 else Festa.DURA_DERROTA
+
+## Mostra o resultado. As tropas continuam a festejar por trás da água.
+func _acabar_festa() -> void:
+	_festa = 0.0
+	_resultado.call()
+
+## Um clique ou uma tecla passa a festa à frente, mas não logo: podia ser ainda uma carta a ser jogada.
+func _saltar_festa(e: InputEvent) -> bool:
+	var quer: bool = e is InputEventMouseButton and e.pressed or e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+	if not quer or arena.festa.t < Festa.SALTAR:
+		return false
+	_acabar_festa()
+	return true
 
 ## Sair a meio de uma partida da campanha conta como derrota, pelo menu ou a fechar a janela.
 func _desistir() -> void:
@@ -367,6 +386,10 @@ func _process(dt: float) -> void:
 				_fim_licao()
 			else:
 				_final()
+	elif _festa > 0:
+		_festa -= dt
+		if _festa <= 0:
+			_acabar_festa()
 	arena.rato = get_viewport().get_mouse_position()
 	if castelo.a_vista:
 		castelo.avancar(dt)
@@ -436,6 +459,8 @@ func _casa_da_tecla(tecla: int) -> int:
 func _unhandled_input(e: InputEvent) -> void:
 	if filme != null and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		filme.acabar()
+		return
+	if _festa > 0 and _saltar_festa(e):
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_F11:
