@@ -55,7 +55,7 @@ VOZES = {
 # Cuidado com o sotaque: frases curtas com poucas vogais fechadas ("Terra à vista!", "Já para casa!") saem com sotaque do Brasil,
 # mesmo com a referência certa. Ajuda juntar uma palavra que só se diz à nossa maneira ("depressa", "meninas") e gravar mais
 # tentativas. Confere-se com o modelo lgris/portuguese-accent-classifier, também no som já acabado (nos coros, só na primeira voz).
-# Algumas palavras vão escritas como se dizem, para a voz as ler bem ("môlho", "nêvoeiro"). No jogo não aparecem escritas.
+# Algumas palavras vão escritas como se dizem, para a voz as ler bem ("moulho", "nevueiro": com ê saía "nê-voeiro"). No jogo não aparecem escritas.
 # Na primeira do Dom Sebastião cortou-se o "Então": serve só para a pergunta subir no fim.
 FALAS = {
     "craque": ["Passa-me a bola, que eu resolvo!", "Esta vai ao ângulo!"],
@@ -64,7 +64,7 @@ FALAS = {
     "viriato": ["Roma não passa aqui!", "Comigo, lusitanos!"],
     "fadista": ["Silêncio, que se vai cantar o fado.", "Chorem, que eu canto."],
     "mister": ["Linhas juntas, rapazes!", "Está tudo estudado."],
-    "sebastiao": ["Então disseram que eu não vinha?", "Voltei, com o nêvoeiro."],
+    "sebastiao": ["Então disseram que eu não vinha?", "Voltei, com o nevueiro."],
     "caretos": ["Fujam, que vêm os caretos!", "Hoje ninguém dorme!"],
     "galo": ["Acordem, preguiçosos!", "Quem canta aqui sou eu!"],
     "sardinhas": ["Meninas, todas ao moulho!", "Cuidado c'as espinhas!"],
