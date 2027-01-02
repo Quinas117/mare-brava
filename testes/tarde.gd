@@ -62,7 +62,13 @@ func _contas() -> void:
 		_andar(5)
 		_confirmar(c.tarde == 0.0 and _luz() == dia, "de dia a luz não mexe (arena %d)" % a)
 		j.p.prolongamento = true
-		_andar(Tarde.SOBE / 2)
+		var antes: float = c.sol.rotation_degrees.x
+		var salto := 0.0
+		for s in roundi(Tarde.SOBE / 2):
+			_andar(1.0)
+			salto = maxf(salto, absf(c.sol.rotation_degrees.x - antes))
+			antes = c.sol.rotation_degrees.x
+		_confirmar(salto < 0.5, "o sol desce devagar: %.2f graus no segundo mais rápido (arena %d)" % [salto, a])
 		_confirmar(absf(c.tarde - 0.5) < 0.02, "a meio da descida o sol vai a meio (arena %d)" % a)
 		_andar(Tarde.SOBE / 2 + 1)
 		_confirmar(c.tarde == 1.0 and _luz() != dia, "o sol chega abaixo (arena %d)" % a)
@@ -83,6 +89,7 @@ func _contas() -> void:
 		j.p.passo()
 	j.arena.avancar(0.1)
 	_confirmar(c.entardece and c.tarde > 0.0, "começa quando a energia dobra")
+	_confirmar(Tarde.SOBE < Partida.EXTRA, "o sol chega abaixo antes de o tempo acabar")
 	print("pôr do sol: %s" % ("tudo certo" if falhas == 0 else "%d falhas" % falhas))
 
 func _fotografar() -> bool:
