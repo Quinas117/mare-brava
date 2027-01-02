@@ -186,6 +186,7 @@ func avancar(dt: float) -> void:
 	t += dt
 	if p == null:
 		return
+	cenario.entardece = p.prolongamento
 	cenario.avancar(dt, p.mare().nivel)
 	var vivas := {}
 	for u in p.tropas:
